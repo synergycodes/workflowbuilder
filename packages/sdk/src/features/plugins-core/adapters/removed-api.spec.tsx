@@ -35,7 +35,7 @@ afterEach(() => {
 
 describe('registerComponentDecorator with a slot 4.0 removed', () => {
   it.each([
-    ['OptionalAppBarTools', ['EditorHeaderToolsContent', 'builtInControls={{ save: false }}']],
+    ['OptionalAppBarTools', ['EditorHeaderToolsContent', 'builtInControls={{ save: false }}', 'autoSave: false']],
     ['OptionalAppBarControls', ['EditorHeaderControlsContent']],
     ['OptionalFooterContent', ['PaletteFooterContent']],
     [

@@ -2,7 +2,7 @@
 const REMOVED_SLOTS = new Map<string, string>([
   [
     'OptionalAppBarTools',
-    'Render <EditorHeaderToolsContent> instead; builtInControls={{ save: false }} hides the Save button.',
+    'Render <EditorHeaderToolsContent> instead; builtInControls={{ save: false }} hides the Save button, and autoSave: false in integration stops the automatic saves, which run from <WorkflowBuilder.Root>.',
   ],
   ['OptionalAppBarControls', 'Render <EditorHeaderControlsContent> instead.'],
   ['OptionalFooterContent', 'Render <PaletteFooterContent> instead.'],
