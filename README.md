@@ -310,7 +310,7 @@ For the full command reference, see the table in [`CLAUDE.md`](./CLAUDE.md).
 
 The execution backend, the Temporal Worker and AI Studio are not on npm. They live in this repo as open code, yours to own: run them, fork them, or replace them with your own service against the same ports.
 
-Changelogs: [sdk](./packages/sdk/CHANGELOG.md) · [temporal](./packages/temporal/CHANGELOG.md) · [ui](./packages/ui/CHANGELOG.md). Moving from 2.x to 3.0: [upgrade guide](./apps/docs/src/content/docs/get-started/upgrade-to-3.md).
+Changelogs: [sdk](./packages/sdk/CHANGELOG.md) · [temporal](./packages/temporal/CHANGELOG.md) · [ui](./packages/ui/CHANGELOG.md). Moving from 3.x to 4.0: [upgrade guide](./apps/docs/src/content/docs/get-started/upgrade-to-4.md). Moving from 2.x to 3.0: [upgrade guide](./apps/docs/src/content/docs/get-started/upgrade-to-3.md).
 
 ## Repository structure
 

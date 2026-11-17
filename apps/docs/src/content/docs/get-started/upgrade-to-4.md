@@ -1,22 +1,229 @@
 ---
 title: Upgrade to 4.0
-description: What changed between @workflowbuilder/sdk 3.0.0 and 4.0.0, and how to migrate an editor, its styles and the workflows it saved.
+description: What changed between @workflowbuilder/sdk 3.0.0 and 4.0.0, and between @workflowbuilder/ui 1.0.0 and 2.0.0, and how to migrate an app.
 sidebar:
   order: 7
 ---
 
-Version 4.0 settles the public API on one vocabulary and replaces the 3.x extension slots
-with `builtInControls`, the `…Content` and `…MenuItem` components and the
-`useWorkflowBuilderState()` / `useWorkflowBuilderActions()` hooks. Those are code changes:
-TypeScript reports a renamed export, and the editor logs a `console.warn` naming the
-replacement when it meets a removed slot or prop. The
-[4.0 changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/CHANGELOG.md)
-lists every one of them with its replacement.
+Version 4.0 gives the editor header, the palette and the properties panel one extension model,
+renames public names to one vocabulary, and moves auto-save and the initial load to
+`<WorkflowBuilder.Root>`. `@workflowbuilder/ui` moves to 2.0.0 in the same release. Every
+section below matches one breaking entry in the
+[SDK changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/CHANGELOG.md)
+or the [UI changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/CHANGELOG.md),
+with the same names and the same step. An app that uses only the default layout and no plugins
+mostly needs the sections on saving and loading.
 
-Some changes are silent or reported only in part: one separates the editor's styles from the
-host page's, one reaches saved workflows rather than code, one changes a path that TypeScript
-does not check, and the [node output schema](#node-output-schema) takes a new format. The
-sections below walk through them. `@workflowbuilder/ui` moves to 2.0.0 in the same release.
+## Renamed names
+
+Public names follow one vocabulary: the bar above the canvas is the editor header, and what the
+user names is the workflow. The old names have no aliases.
+
+| 3.0                         | 4.0                                   |
+| --------------------------- | ------------------------------------- |
+| `WorkflowBuilder.TopBar`    | `WorkflowBuilder.EditorHeader`        |
+| `WorkflowBuilderTopBar`     | `WorkflowBuilderEditorHeader`         |
+| store `documentName`        | `workflowName`                        |
+| store `setDocumentName`     | `setWorkflowName`                     |
+| action `toggleDarkMode`     | `toggleTheme`                         |
+| slot `'PropertiesBar'`      | `'PropertiesPanel'`                   |
+| `PropertiesBarProps`        | `WorkflowBuilderPropertiesPanelProps` |
+| slot `'DiagramContainer'`   | `'Canvas'`                            |
+| `DiagramContainerProps`     | `WorkflowBuilderCanvasProps`          |
+| `WorkflowNodeTemplateProps` | `WorkflowBuilderNodeTemplateProps`    |
+
+The `PropertiesBar` component is no longer exported: mount `<WorkflowBuilder.PropertiesPanel />`
+and decorate the `'PropertiesPanel'` slot instead. A decorator registered on `'PropertiesBar'` or
+`'DiagramContainer'` registers nothing and logs a `console.warn` naming the new slot.
+
+## Removed slots and props
+
+The 3.x way of extending the editor header, the palette and the properties panel is removed.
+`builtInControls`, the `…Content` and `…MenuItem` components, `useWorkflowBuilderState()` and
+`useWorkflowBuilderActions()` replace it; see
+[Configuring the editor](/guides/configuring-the-editor/) and
+[Build a plugin](/guides/build-a-plugin/). Using a removed element logs a `console.warn` naming
+its replacement, in production too.
+
+| Removed                                                                | Replacement                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OptionalAppBarTools` slot                                             | `EditorHeaderToolsContent`; `builtInControls={{ save: false }}` hides Save, and `autoSave: false` in `integration` stops the automatic saves                                                                                                                                   |
+| `OptionalAppBarControls` slot                                          | `EditorHeaderControlsContent`                                                                                                                                                                                                                                                  |
+| `OptionalFooterContent` slot                                           | `PaletteFooterContent`                                                                                                                                                                                                                                                         |
+| `getControlsDotsItems` function decorator                              | `WorkflowMenuItem`; `builtInControls` hides `export` and `import`                                                                                                                                                                                                              |
+| `onDuplicateClick` on `ProjectSelectionProps`                          | `WorkflowMenuItem`                                                                                                                                                                                                                                                             |
+| `onMenuHeaderClick` on `WorkflowBuilderPropertiesPanelProps`           | `PropertiesPanelMenuItem`                                                                                                                                                                                                                                                      |
+| `PropertiesPanelFooter`                                                | `PropertiesPanelFooterContent`, which also renders from outside the panel's content                                                                                                                                                                                            |
+| `ProjectSelection`, `ProjectSelectionProps`, `'ProjectSelection'` slot | No direct replacement: menu items go through `WorkflowMenuItem`, `builtInControls` hides `settings` and `workflowRename`, and an own title is built from `useWorkflowBuilderState().workflowName` with `setWorkflowName` and `openSettings` from `useWorkflowBuilderActions()` |
+
+A plugin that added a Save button of its own through `OptionalAppBarTools` usually took over
+saving too. In 4.0 auto-save does not depend on the header (see
+[Auto-save runs from Root](#auto-save-runs-from-root)), so such an app also needs
+`autoSave: false`:
+
+```tsx
+<WorkflowBuilder.Root
+  builtInControls={{ save: false }}
+  integration={{ strategy: 'props', onDataSave, autoSave: false }}
+>
+  <EditorHeaderToolsContent>
+    <MySaveButton />
+  </EditorHeaderToolsContent>
+</WorkflowBuilder.Root>
+```
+
+## Store fields
+
+Store fields read through `useStore` are renamed:
+
+| 3.0                     | 4.0              |
+| ----------------------- | ---------------- |
+| `isSidebarExpanded`     | `isPaletteOpen`  |
+| `toggleSidebar`         | `setPaletteOpen` |
+| `isReadOnlyMode`        | `isReadOnly`     |
+| `setToggleReadOnlyMode` | `setReadOnly`    |
+
+`setReadOnly` and `setPaletteOpen` take the new value. To toggle, call `toggleReadOnly()` or
+`togglePalette()` from `useWorkflowBuilderActions()`. `useWorkflowBuilderState()` and
+`useWorkflowBuilderActions()` are the supported way to read and change this state.
+
+## Saving and loading
+
+### Auto-save runs from Root
+
+Auto-save, the save after a change and the save on tab close, runs from
+`<WorkflowBuilder.Root>` instead of the Save button. In 3.0 it ran only while the built-in Save
+button was mounted, so a custom layout without the editor header and an app that replaced the
+Save button did not save automatically. In 4.0 they do. Pass `autoSave: false` in `integration`
+to keep saving manual; the Save button and `save()` still write:
+
+```tsx
+<WorkflowBuilder.Root integration={{ strategy: 'api', endpoints, autoSave: false }} />
+```
+
+### Automatic saves write only unsaved changes
+
+Automatic saves, after a change and on tab close, write only unsaved changes, so an integration
+no longer receives a save when an untouched editor closes. If your backend relied on that save,
+call `save()` from `useWorkflowBuilderActions()` where it needs one.
+
+### The initial load
+
+The initial load changes in three ways:
+
+- A `name` prop no longer counts as diagram data, so an empty diagram with only a name gets the
+  welcome template selector. Pass an `onLoad` that does not call `actions.openTemplates()` to
+  keep it closed.
+- Until the initial load finishes, auto-save waits and `save()` resolves `'error'` without
+  sending data. Save from `onLoad` or later.
+- With `strategy: 'api'`, the `name`, `initialNodes`, `initialEdges` and `layoutDirection` props
+  reach the store only after the load request settles, not at mount. Read them from the store in
+  `onLoad` or later.
+
+```tsx
+<WorkflowBuilder.Root
+  name="Order approval"
+  onLoad={({ isEmpty, loadFailed, actions }) => {
+    if (isEmpty && !loadFailed) {
+      // Seed the diagram instead of offering the template selector.
+    }
+  }}
+/>
+```
+
+### A failed `api` load
+
+After a failed `api` load (a non-2xx status, a network error or a body that is not JSON), the
+editor no longer opens the template selector and refuses to save for the rest of that
+`<WorkflowBuilder.Root>` mount, so it can no longer overwrite the workflow on the server that it
+could not load. A manual save shows the save error. Actions from `useWorkflowBuilderActions()` do
+nothing once their Root unmounts, and `save()` then resolves `'error'` without sending data.
+
+Read `loadFailed` in `onLoad` to tell the user and offer a reload: a new Root mount loads again.
+
+## Read-only mode
+
+In read-only mode `setLayoutDirection` and `toggleLayoutDirection` from
+`useWorkflowBuilderActions()` do nothing, and the template selector, including the welcome one on
+an empty diagram, does not open. Leave read-only mode before changing the layout direction or
+opening the templates.
+
+## Editor header and properties panel
+
+### Export, Import and the toggles
+
+Export and Import moved from the ⋮ menu to the workflow menu next to the workflow name, and the
+read-only and theme toggles are a `SegmentPicker` each instead of an `IconSwitch`. Update user
+guides and UI tests that open Export or Import from the ⋮ menu or look for the toggles as
+switches.
+
+### The properties panel header label
+
+`headerLabel` on `WorkflowBuilderPropertiesPanelProps` is shown only while nothing is selected;
+with a selection the header shows the selected node or edge, and `headerLabel` still names the
+panel region for screen readers. Render own header text that must stay visible with
+`PropertiesPanelHeaderContent`.
+
+## Forms and editors
+
+### `RichText` keeps only inline formatting
+
+The `RichText` form element sanitizes its `text` with DOMPurify and keeps only inline formatting
+(`b`, `strong`, `i`, `em`, `u`, `s`, `code`, `br`) and links (`a` with `href`, `target` and
+`rel`). Other tags, such as `p`, `ul` or `img`, and every other attribute, such as `class` or
+`style`, are removed. Split block content into several `RichText` or `Label` elements.
+
+### immer auto-freeze
+
+The SDK no longer calls immer's `setAutoFreeze(false)` when it loads, so an app that shares its
+immer instance with the SDK gets immer's default auto-freeze back. Call `setAutoFreeze(false)` in
+the app if its own code writes into objects produced by immer.
+
+### Ace worker
+
+The SDK sets Ace's session default `useWorker` to `false`, so an app that shares the SDK's
+`ace-builds` instance gets no Ace worker in its own editors. Set `useWorker: true` on those
+editors.
+
+## Design tokens
+
+### Edge stroke tokens
+
+`--wb-ds-canvas-edge-stroke-bold` and `--wb-ds-canvas-edge-stroke-critical` are removed, and
+`--wb-ds-canvas-edge-stroke-regular` is 1px instead of 2px, so an edge label's border is 1px,
+also when selected (2px and 3px before).
+
+| Previous value                        | Use                                                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `--wb-ds-canvas-edge-stroke-bold`     | `var(--wb-ds-size-37)` (3px)                                                  |
+| `--wb-ds-canvas-edge-stroke-regular`  | `var(--wb-ds-size-25)` (2px)                                                  |
+| `--wb-ds-canvas-edge-stroke-critical` | `var(--wb-ds-colors-red-500)` in Light, `var(--wb-ds-colors-red-400)` in Dark |
+
+To keep the previous label borders:
+
+```css
+.workflow-builder-root {
+  --wb-public-edge-label-border-size: var(--wb-ds-size-25);
+  --wb-public-edge-label-border-size-selected: var(--wb-ds-size-37);
+}
+```
+
+## UI library
+
+### `Menu` radio items
+
+A `Menu` item renders as a radio item only when it defines `selected`. In 1.0.0, one item with
+`selected` made every item of the menu a radio item. Give every item of a selectable group
+`selected`, `true` or `false`:
+
+```tsx
+const items: MenuItemProps[] = [
+  { label: 'Compact', selected: density === 'compact', onClick: () => setDensity('compact') },
+  { label: 'Comfortable', selected: density === 'comfortable', onClick: () => setDensity('comfortable') },
+  { type: 'separator' },
+  { label: 'Reset view', onClick: resetView },
+];
+```
 
 ## Style boundary between the editor and the host page
 
@@ -437,6 +644,9 @@ is local to its node: remove it where you pass it.
 
 ## Where to go next
 
+- [Configuring the editor](/guides/configuring-the-editor/) for `builtInControls`, the `…Content`
+  and `…MenuItem` components, and the load and save behaviour.
+- [Build a plugin](/guides/build-a-plugin/) for extending the editor from a plugin.
 - [Theming](/get-started/theming/) for the override surface.
 - [Design tokens](/ui-library/design-tokens/) for the token set.
 - [Use the variable picker](/guides/use-variable-picker/) for the `VariableDynamic` control
