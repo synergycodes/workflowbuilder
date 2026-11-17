@@ -66,6 +66,7 @@ saving too. In 4.0 auto-save does not depend on the header (see
   builtInControls={{ save: false }}
   integration={{ strategy: 'props', onDataSave, autoSave: false }}
 >
+  <WorkflowBuilder.DefaultLayout />
   <EditorHeaderToolsContent>
     <MySaveButton />
   </EditorHeaderToolsContent>
@@ -116,9 +117,11 @@ The initial load changes in three ways:
   keep it closed.
 - Until the initial load finishes, auto-save waits and `save()` resolves `'error'` without
   sending data. Save from `onLoad` or later.
-- With `strategy: 'api'`, the `name`, `initialNodes`, `initialEdges` and `layoutDirection` props
-  reach the store only after the load request settles, not at mount. Read them from the store in
-  `onLoad` or later.
+- With `strategy: 'api'`, a successful load response replaces the `name`, `initialNodes`,
+  `initialEdges` and `layoutDirection` props instead of being laid over them, so a field the
+  response leaves out falls back to its default. The props apply only when the response has no body or the load
+  fails. Return those fields from the load endpoint, or set them in `onLoad` with
+  `setWorkflowName` and `setLayoutDirection`.
 
 ```tsx
 <WorkflowBuilder.Root
@@ -181,7 +184,8 @@ the app if its own code writes into objects produced by immer.
 
 ### Ace worker
 
-The SDK sets Ace's session default `useWorker` to `false`, so an app that shares the SDK's
+Once the SDK's code editor in the Import or Export window first loads, it sets Ace's session
+default `useWorker` to `false`, so an app that shares the SDK's
 `ace-builds` instance gets no Ace worker in its own editors. Set `useWorker: true` on those
 editors.
 
