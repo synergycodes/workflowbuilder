@@ -16,10 +16,7 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "jsx": "react-jsx",
-    "types": ["node"],
-    "paths": {
-      "@workflowbuilder/sdk": ["packages/sdk/src/index.ts"]
-    }
+    "types": ["node"]
   },
   "exclude": ["node_modules", "tmp"]
 }

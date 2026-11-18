@@ -13,12 +13,12 @@ const VENDORED_FILES = /node_modules[\\/](react-day-picker|@xyflow)[\\/]/;
 export const UI_SCOPE_PREFIX_OPTIONS: ScopePrefixOptions = { strength: 'ui', vendoredFiles: VENDORED_FILES };
 
 // What the SDK bundle owns: its own files, the icons workspace it bundles and the vendored @xyflow stylesheet.
-// The in-repo apps run this on their whole CSS, so app CSS and the built UI CSS must fall outside it.
+// An app dev server in SDK source mode runs this on its whole CSS, so app CSS and the built UI CSS must fall outside it.
 const SDK_FILES = /(?:packages[\\/]sdk|apps[\\/]icons)[\\/]src[\\/]|node_modules[\\/]@xyflow[\\/]/;
 
 /**
  * The PostCSS plugins that finish one package's CSS. `ui`: the UI library build and its raw `styles.css`
- * step. `sdk`: the SDK build and the in-repo apps that alias the SDK source.
+ * step. `sdk`: the SDK build and an app dev server in SDK source mode (`packages/sdk/serve-sdk.mts`).
  */
 export function editorPostcssPlugins(bundle: 'ui' | 'sdk'): Plugin[] {
   if (bundle === 'ui') {

@@ -39,6 +39,7 @@ async function startStack(cleanups: Cleanup[]) {
   }
   assertBuilt('packages/temporal', 'pnpm build:temporal');
   assertBuilt('packages/ui', 'pnpm build:ui');
+  assertBuilt('packages/sdk', 'pnpm build:lib');
   await assertPortFree(settings.backendPort, 'e2e backend', 'E2E_BACKEND_PORT');
   await assertPortFree(settings.appPort, 'e2e AI Studio', 'E2E_APP_PORT');
   await assertPortFree(settings.fakeLlmPort, 'fake LLM', 'E2E_LLM_PORT');
