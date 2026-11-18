@@ -8,7 +8,7 @@ sidebar:
 Version 4.0 gives the editor header, the palette and the properties panel one extension model,
 renames public names to one vocabulary, and moves auto-save and the initial load to
 `<WorkflowBuilder.Root>`. `@workflowbuilder/ui` moves to 2.0.0 in the same release. Every
-section below matches one breaking entry in the
+section before [What looks different](#what-looks-different) matches one breaking entry in the
 [SDK changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/CHANGELOG.md)
 or the [UI changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/CHANGELOG.md),
 with the same names and the same step. An app that uses only the default layout and no plugins
@@ -560,6 +560,32 @@ data.properties.customErrors = [
 
 The message comes from the error itself; a `MessageOnError` of your own can still set `text`
 to override it.
+## What looks different
+
+These changes need no action. They are listed so that a screenshot test or a user guide that
+shows the 3.0 editor does not come as a surprise.
+
+- **Editor header.** The header adapts to its own width: on a narrow header a ⋮ menu collects
+  Clean up and Light / Dark.
+- **Properties panel header.** It shows the selected node's icon, label and type label, or the
+  selected edge's icon, label and "Link", with the collapse toggle on the right.
+- **Node icons.** A node definition's `accent` colors the icon on the canvas and in the palette,
+  and the AI Agent icon uses the `violet-gradient` accent.
+- **Node spacing and colors.** Node headers, bodies and rows follow the Node v2 spacing. In Dark,
+  status text and icons use stronger colors and the node outline moves from gray-600 to
+  gray-650. The warning, critical and success badges on nodes have new colors.
+- **Popups.** Menu and Select popups get a 1px subtle border, themeable with
+  `--wb-public-list-box-border-color`. The Date Picker dropdown uses the subtle stroke and the
+  `shadow/ui/m` shadow.
+- **Text fields.** Input, Text area, Select and Date Picker trigger borders get stronger on hover
+  instead of fading. The Date Picker trigger reads `--wb-public-input-root-border-color-hover`,
+  so an override of it also restyles the Date Picker.
+- **Snackbars.** They fade in and rise 8px into place, and fade out where they stand, instead of
+  sliding from the bottom of the viewport.
+
+One behaviour change needs no step but can surprise a custom form control: the properties form
+mounts anew for each selected node, so a custom `jsonForm` renderer loses its local state and runs
+its mount and unmount effects on every selection change.
 
 ## Where to go next
 
