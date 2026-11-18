@@ -24,9 +24,17 @@ export default {
       ignoreDependencies: ['anymatch', 'javascript-obfuscator', 'html-to-image', 'jspdf', 'libavoid-js', 'web-worker'],
     },
     'apps/e2e': {
-      // Playwright loads global-setup.ts by the path in its config, so nothing imports it.
-      entry: ['playwright.config.ts', 'src/stack/global-setup.ts', 'tests/**/*.spec.ts'],
-      project: ['src/**/*.ts', 'tests/**/*.ts', 'playwright.config.ts'],
+      // Playwright loads each global-setup.ts by the path in its config, so nothing imports it.
+      // packages-consumer/ is a template copied out of the repo and installed there, not workspace code.
+      entry: [
+        'playwright.config.ts',
+        'playwright.packages.config.ts',
+        'src/stack/global-setup.ts',
+        'src/packages/global-setup.ts',
+        'tests/**/*.spec.ts',
+        'packages-tests/**/*.spec.ts',
+      ],
+      project: ['src/**/*.ts', 'tests/**/*.ts', 'packages-tests/**/*.ts', 'playwright.*.ts'],
     },
     'apps/tools': {
       entry: ['src/scripts/*.ts'],

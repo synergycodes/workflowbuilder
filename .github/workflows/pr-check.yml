@@ -13,7 +13,9 @@ name: PR Check
 # ai-studio are not linted or type-checked here — they're internal and have their
 # own broken-state tolerances — but their CSS goes through the style lint below
 # like every other workspace's. ai-studio is built and driven in a browser by the
-# e2e job, on the full stack (backend, Temporal, worker) with a fake LLM.
+# e2e job, on the full stack (backend, Temporal, worker) with a fake LLM. The
+# e2e-packages job packs the SDK and the UI library, installs both tarballs into
+# a consumer app outside the repo and drives that app in a browser.
 
 # PRs into main and release get checks. Add an integration branch here for
 # the time it is the base of stacked PRs.
@@ -471,6 +473,50 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-report
+          path: |
+            apps/e2e/playwright-report/
+            apps/e2e/test-results/
+          retention-days: 7
+
+  e2e-packages:
+    name: Packed SDK and UI in a consumer app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # No services: the consumer app needs no backend. apps/e2e/README.md, "Packed packages".
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          # The consumer app runs code installed from the registry outside the lockfile; it must not find the token.
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: npm i -g corepack@latest
+
+      - name: Install pnpm
+        run: corepack prepare
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @workflow-builder/e2e exec playwright install --with-deps chromium
+
+      - name: Browser check of the packed packages
+        timeout-minutes: 10
+        run: pnpm e2e:packages
+
+      - name: Upload the Playwright report and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-packages-report
           path: |
             apps/e2e/playwright-report/
             apps/e2e/test-results/
