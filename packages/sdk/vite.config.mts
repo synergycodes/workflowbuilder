@@ -104,6 +104,45 @@ function isOnDisk(filePath: string, content: string | Uint8Array): boolean {
   return fs.readFileSync(filePath).equals(typeof content === 'string' ? Buffer.from(content) : content);
 }
 
+const watcherLock = path.resolve(import.meta.dirname, 'node_modules/.sdk-watcher.pid');
+
+function watcherLockOwner(): number | undefined {
+  return fs.existsSync(watcherLock) ? Number(fs.readFileSync(watcherLock, 'utf8')) : undefined;
+}
+
+function isRunning(processId: number): boolean {
+  try {
+    process.kill(processId, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+// Two watchers on one `dist` break each other's declaration build, so a later one leaves the job to the first.
+function claimWatcherLock() {
+  const owner = watcherLockOwner();
+  if (owner !== undefined && owner !== process.pid && isRunning(owner)) {
+    console.log(`sdk watcher already running (pid ${owner}); this one exits and the apps keep using its dist`);
+    // eslint-disable-next-line unicorn/no-process-exit -- code 0, so the dev command that started it keeps its app
+    process.exit(0);
+  }
+
+  fs.writeFileSync(watcherLock, String(process.pid));
+  process.on('exit', () => {
+    if (watcherLockOwner() === process.pid) fs.rmSync(watcherLock);
+  });
+  // A signal's default action skips the 'exit' handlers.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.once(signal, () => process.exit());
+  }
+}
+
+// The app keeps the last good `dist` and shows no error overlay, so this line is the only signal of a failure.
+function reportFailedRebuild() {
+  console.error('sdk dist failed');
+}
+
 /**
  * `vite build --watch` only. An app dev server reads `dist` while this rebuilds, so `dist` is never emptied,
  * unchanged files are not rewritten (each write is a reload in the app), and the entry and stylesheet the app
@@ -116,13 +155,20 @@ function watchOutput(): Plugin {
   return {
     name: 'wb-sdk:watch-output',
     apply: (config, { command }) => command === 'build' && Boolean(config.build?.watch),
-    config: () => ({
-      logLevel: 'warn',
-      build: { emptyOutDir: false, sourcemap: true, reportCompressedSize: false },
-    }),
+    config() {
+      claimWatcherLock();
+      return {
+        logLevel: 'warn',
+        build: { emptyOutDir: false, sourcemap: true, reportCompressedSize: false },
+      };
+    },
     buildStart() {
       isWritten = false;
     },
+    buildEnd(error) {
+      if (error) reportFailedRebuild();
+    },
+    renderError: reportFailedRebuild,
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
