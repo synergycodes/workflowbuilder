@@ -28,10 +28,12 @@ CSS modules runs before the project plugins, which work in `OnceExit`, so the pl
 already-hashed selectors; that is why a foreign class has to be in `:global()`. The UI dist passes
 through the SDK build unchanged, because the plugins recognise their own prefix.
 
-The demo and AI Studio skip stage 3 in dev and production builds alike: they alias
-`@workflowbuilder/sdk` to its source and run `editorPostcssPlugins('sdk')` themselves, so the checker
-never sees their output. Run `pnpm build:lib` before pushing an SDK style change; `pr-check.yml`
-runs it on every PR.
+The demo and AI Studio take the output of stage 3: they import `@workflowbuilder/sdk` through its
+package `exports`, so in dev and production builds alike they load `dist/style.css`. The SDK
+watcher behind their dev commands (`pnpm dev:sdk`) rebuilds `dist` on save without running the
+checker, so run `pnpm build:lib` before pushing an SDK style change; `pr-check.yml` runs it on
+every PR. Only the opt-in `WB_SDK_SOURCE=1` dev mode skips stage 3: the app's dev server then runs
+`editorPostcssPlugins('sdk')` itself (`packages/sdk/serve-sdk.mts`).
 
 ## Where a value comes from
 

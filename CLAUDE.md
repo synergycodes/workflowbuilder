@@ -35,7 +35,7 @@ App builds and dev servers consume the prebuilt `packages/ui/dist` (created on i
 
 The same applies to `@workflowbuilder/temporal`: the worker and the backend import its built `dist`, so after editing `packages/temporal/src` run `pnpm build:temporal` (or keep `pnpm --filter @workflowbuilder/temporal dev` watching) before `pnpm dev:worker` picks the change up.
 
-The SDK works the same way. Demo and AI Studio import `@workflowbuilder/sdk` through its package `exports`, so they run `packages/sdk/dist`, the build that gets published, in dev and in production builds. `pnpm dev:demo` and `pnpm dev:ai-studio` start the SDK watcher (`pnpm dev:sdk`) next to the app: after a save in `packages/sdk/src` the app reloads in about 4-5 seconds (a stylesheet-only change updates without a reload), and the declarations follow a few seconds later. Run `pnpm dev:sdk` yourself only when you start an app some other way.
+The SDK works the same way. Demo and AI Studio import `@workflowbuilder/sdk` through its package `exports`, so they run `packages/sdk/dist`, the build that gets published, in dev and in production builds. `pnpm dev:demo` and `pnpm dev:ai-studio` start the SDK watcher (`pnpm dev:sdk`) next to the app: after a save in `packages/sdk/src` the app reloads in about 4-5 seconds (a stylesheet-only change updates without a reload), and the declarations follow a few seconds later. Run `pnpm dev:sdk` yourself only when you start an app some other way. Without the watcher running, or after switching branches, run `pnpm build:lib` before `pnpm typecheck`, `pnpm test`, an app build or `pnpm e2e`: they read `packages/sdk/dist` and do not rebuild it.
 
 `WB_SDK_SOURCE=1 pnpm dev:demo` (or `dev:ai-studio`) serves the SDK from source with HMR instead, for quick visual work. It is best effort: no guarantee that it matches the published package, types still come from `dist`, and `vite build` ignores the flag. Check the result in the default mode before pushing.
 
@@ -45,14 +45,14 @@ The SDK works the same way. Demo and AI Studio import `@workflowbuilder/sdk` thr
 
 Long-running processes already emit stable log lines that scripts and agents can grep for:
 
-| Process              | Ready signal                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev:demo`      | `VITE vX.Y.Z  ready in NNN ms` and `Local:   http://localhost:4200/`, with `[demo]` and `[sdk]` prefixes                 |
-| `pnpm dev:sdk`       | `sdk dist ready`, after every rebuild of `dist`, declarations included                                                   |
-| `pnpm dev:backend`   | `backend listening` (structured: `{"component":"backend","url":"..."}`)                                                  |
-| `pnpm dev:worker`    | `execution worker started` (structured: `{"taskQueue":"workflow-execution"}`)                                            |
-| `pnpm dev:ai-studio` | The backend, worker, SDK and Vite lines above, interleaved with `[backend]`, `[worker]`, `[sdk]`, `[ai-studio]` prefixes |
-| `pnpm infra:wait`    | `Temporal ready`                                                                                                         |
+| Process              | Ready signal                                                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev:demo`      | `VITE vX.Y.Z  ready in NNN ms` and `Local:   http://localhost:4200/`, with `[demo]` and `[sdk]` prefixes                                                                                                                                             |
+| `pnpm dev:sdk`       | `sdk dist ready`, after every rebuild of `dist`, declarations included. `sdk dist failed` when a rebuild fails: the app keeps the last good build and shows no error. `sdk watcher already running` when another watcher owns `dist`: this one exits |
+| `pnpm dev:backend`   | `backend listening` (structured: `{"component":"backend","url":"..."}`)                                                                                                                                                                              |
+| `pnpm dev:worker`    | `execution worker started` (structured: `{"taskQueue":"workflow-execution"}`)                                                                                                                                                                        |
+| `pnpm dev:ai-studio` | The backend, worker, SDK and Vite lines above, interleaved with `[backend]`, `[worker]`, `[sdk]`, `[ai-studio]` prefixes                                                                                                                             |
+| `pnpm infra:wait`    | `Temporal ready`                                                                                                                                                                                                                                     |
 
 Grep for the message text only, not for a rendered sentence: the backend and worker log through a structured logger, so the fields arrive as JSON after the message and their order is not guaranteed. These lines are lowercase.
 
