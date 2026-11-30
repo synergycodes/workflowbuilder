@@ -33,9 +33,11 @@ import type { CSSProperties } from 'react';
 
 <Chip
   label="Beta"
-  style={{ '--wb-public-chip-background-color': tag.color, '--wb-public-chip-color': '#fff' } as CSSProperties}
+  style={{ '--wb-public-chip-background-color': '#0f766e', '--wb-public-chip-color': '#fff' } as CSSProperties}
 />;
 ```
+
+A raw value does not follow the theme. If your app has Light and Dark, set a pair for each, for example under `[data-theme='dark']`.
 
 Those two variables colour the `solid` treatment. The `outline` treatment has its own pair: `--wb-public-chip-color-outline` paints the text, the border ring and the fill, and `--wb-public-chip-background-color-outline` is a wash laid over that fill. A translucent value tints over the text colour; an opaque one replaces the fill.
 
