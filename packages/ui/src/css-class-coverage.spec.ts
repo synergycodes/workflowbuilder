@@ -57,6 +57,7 @@ const cases: [file: string, values: readonly string[]][] = [
   ['shared/styles/field-control-height.module.css', FIELD_SIZES],
   ['shared/styles/list-item-size.module.css', ITEM_SIZES],
   ['shared/styles/list-item.module.css', ['critical']],
+  ['components/text-area/text-area.module.css', ['font-l', 'font-m', 'font-s']],
 ];
 
 describe.each(cases)('%s', (file, values) => {

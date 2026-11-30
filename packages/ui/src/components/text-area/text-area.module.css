@@ -67,6 +67,16 @@
   min-height: var(--wb-ds-size-1000);
 }
 
+/* Still the Label roles; single-line fields moved to Body (follow-up: text-area-ds2-typography). */
+.font-l {
+  composes: wb-text-label-l from global;
+}
+
+.font-m,
+.font-s {
+  composes: wb-text-label-m from global;
+}
+
 .text-area {
   min-width: 0;
   flex: 1;
