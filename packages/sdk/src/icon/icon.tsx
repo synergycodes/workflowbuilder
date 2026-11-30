@@ -4,7 +4,7 @@ import { type SVGProps, useEffect } from 'react';
 
 import { type WBIcon, findIcon } from './icon-registry';
 
-type IconSize = 'extra-large' | 'large' | 'medium' | 'small' | 'inherit';
+type IconSize = 'xl' | 'l' | 'm' | 's' | 'inherit';
 
 type IconSource =
   | {
@@ -25,10 +25,10 @@ type IconProps = IconSource & {
 } & Omit<SVGProps<SVGSVGElement>, 'name' | 'children' | 'dangerouslySetInnerHTML'>;
 
 const iconSizes: Record<IconSize, string> = {
-  small: '0.5rem',
-  medium: '1rem',
-  large: '1.5rem',
-  'extra-large': '2rem',
+  s: '0.5rem',
+  m: '1rem',
+  l: '1.5rem',
+  xl: '2rem',
   inherit: '1em',
 };
 
@@ -38,7 +38,7 @@ const iconSizes: Record<IconSize, string> = {
  *
  * @category Icons
  */
-export function Icon({ name, icon, size = 'medium', color, style, ...svgProps }: IconProps) {
+export function Icon({ name, icon, size = 'm', color, style, ...svgProps }: IconProps) {
   const data = icon ?? (name === undefined ? undefined : findIcon(name));
 
   useEffect(() => {

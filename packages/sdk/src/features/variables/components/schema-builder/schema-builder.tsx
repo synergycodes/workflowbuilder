@@ -110,7 +110,7 @@ export function SchemaBuilder({ isDisabled, value, onChange, nodeId }: Props) {
     <div className={styles['container']}>
       {variables.length === 0 && (
         <button className={styles['button-empty']} onClick={handleAddVariable} type="button">
-          <Icon icon={infoIcon} size="large" />
+          <Icon icon={infoIcon} size="l" />
           <span>{t('variables.addVariableToContinue')}</span>
         </button>
       )}

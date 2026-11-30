@@ -41,7 +41,7 @@ export function TemplateSelector() {
         <div className={styles['templates']}>
           {getTemplates().map(({ icon, id, name, value }) => (
             <Tile
-              icon={<Icon name={icon} size="large" />}
+              icon={<Icon name={icon} size="l" />}
               key={id}
               title={name}
               subTitle={`${value.diagram.nodes.length} nodes`}
@@ -49,7 +49,7 @@ export function TemplateSelector() {
             />
           ))}
           <Tile
-            icon={<Icon icon={cornersOutIcon} size="large" />}
+            icon={<Icon icon={cornersOutIcon} size="l" />}
             title={t('templateSelector.emptyCanvas')}
             outlined={true}
             onClick={selectTemplate}
