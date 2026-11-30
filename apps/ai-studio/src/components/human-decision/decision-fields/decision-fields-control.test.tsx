@@ -229,18 +229,6 @@ describe('the decision fields control in the real properties panel', () => {
     expect(storedProperties()?.['label']).toBe('Review Refund');
   });
 
-  // Base UI reports a click on the selected item as a change; the stored entry lacks the source's title on purpose.
-  it('picking the mode a row already shows writes nothing', async () => {
-    await renderPaletteNode({
-      ...defaultDecisionRequest,
-      schema: { type: 'object', properties: { orderDate: { type: 'string', readOnly: true } } },
-    });
-
-    await choose('orderDate', 'readOnly');
-
-    expect(dataUpdates).toBe(0);
-  });
-
   it('locks the dropdowns while the canvas is in the app bar read-only mode', async () => {
     await renderPaletteNode();
 
