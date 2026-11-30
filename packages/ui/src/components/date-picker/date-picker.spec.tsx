@@ -77,3 +77,18 @@ it('reports the picked date through onValueChange', () => {
   expect(onValueChange).toHaveBeenCalledOnce();
   expect(onValueChange.mock.calls[0]?.[0]).toEqual(new Date(2026, 10, 12));
 });
+
+// The 4.0 upgrade guide has users re-pick a stored date to rewrite it in the new format.
+it('reports the selected date again when it is picked again', () => {
+  const onValueChange = vi.fn();
+  const button = trigger({ defaultValue: new Date(2026, 10, 10), onValueChange });
+
+  act(() => button.click());
+  const day = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+    (candidate) => candidate.textContent === '10',
+  )!;
+  act(() => day.click());
+
+  expect(onValueChange).toHaveBeenCalledOnce();
+  expect(onValueChange.mock.calls[0]?.[0]).toEqual(new Date(2026, 10, 10));
+});
