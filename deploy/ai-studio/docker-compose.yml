@@ -116,7 +116,8 @@ services:
       AI_API_KEY: ${AI_API_KEY:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
-      # optional - empty disables the AI Agent's web search tool
+      # optional - Keenable is used when set, else Tavily; both empty disables the AI Agent's web search tool
+      KEENABLE_API_KEY: ${KEENABLE_API_KEY:-}
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
     volumes: *temporal-tls-volumes
     depends_on:

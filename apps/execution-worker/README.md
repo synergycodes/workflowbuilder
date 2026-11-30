@@ -36,7 +36,8 @@ See `.env.example`. Everything the bundled dev stack needs has a working default
 | `AI_API_KEY`         | LLM for AI Agent nodes (optional)     | — (AI Agent nodes fail)                              |
 | `AI_BASE_URL`        | Any OpenAI-compatible endpoint        | — (AI Agent nodes fail)                              |
 | `AI_MODEL`           | Model id, as the endpoint spells it   | — (AI Agent nodes fail)                              |
-| `TAVILY_API_KEY`     | AI Agent's web-search tool (optional) | — (tool disabled)                                    |
+| `KEENABLE_API_KEY`   | AI Agent's web-search tool (optional) | — (falls back to Tavily, else tool disabled)         |
+| `TAVILY_API_KEY`     | Web search via Tavily (optional)      | — (used only when `KEENABLE_API_KEY` is unset)       |
 
 The three `AI_*` variables are optional by design, but all-or-nothing — the contract is described
 once in [`@workflow-builder/ai-config`](../../packages/ai-config/README.md), which both apps read
@@ -46,8 +47,8 @@ reached fails with the `ai_not_configured` code rather than taking the whole wor
 
 Point `AI_BASE_URL` at any OpenAI-compatible server — a gateway, or a model hosted inside your
 own network — and model requests stay inside it. That covers the model only: the optional
-web-search tool calls Tavily's API whenever `TAVILY_API_KEY` is set, a node enables web search and
-the model invokes the tool, so leave the key unset if nothing may call out; Temporal and the
+web-search tool calls Keenable's API (or Tavily's, when only `TAVILY_API_KEY` is set) whenever a key
+is set, a node enables web search and the model invokes the tool, so leave both keys unset if nothing may call out; Temporal and the
 database go wherever `TEMPORAL_ADDRESS` and `DATABASE_URL` point. There is no built-in endpoint or model:
 `.env.example` pre-fills the OpenRouter values the worker used before they became configurable.
 
