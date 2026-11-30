@@ -47,8 +47,8 @@
   width: 100%;
   height: 100%;
   /* Just below the dialog window: at a lower value the host's own panels
-     stack above it, so they stay undimmed and swallow the clicks that should
-     dismiss the dialog. */
+       stack above it, so they stay undimmed and swallow the clicks that should
+       dismiss the dialog. */
   z-index: 1000;
   inset: 0;
   background-color: color-mix(in srgb, var(--wb-public-modal-backdrop-background), transparent 50%);
@@ -161,7 +161,7 @@
   }
 }
 
-.large {
+.l {
   width: var(--wb-public-modal-large-width);
 
   .header {

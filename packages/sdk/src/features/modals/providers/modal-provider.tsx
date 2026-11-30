@@ -35,7 +35,7 @@ export function ModalProvider() {
   // Transitions only run when `open` toggles on an already-mounted root.
   return (
     <Modal
-      size="large"
+      size="l"
       open={isOpen && !!modal}
       icon={activeModal?.icon}
       onClose={activeModal?.isCloseButtonVisible ? closeModal : undefined}

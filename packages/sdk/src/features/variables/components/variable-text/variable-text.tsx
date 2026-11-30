@@ -1,5 +1,5 @@
 import xIcon from '@iconify-icons/ph/x';
-import { NavButton, SnackbarType, usePortalContainer } from '@workflowbuilder/ui';
+import { NavButton, usePortalContainer } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 import { type ReactElement, type ReactNode, cloneElement, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -251,7 +251,7 @@ export function VariableText({
         showTranslatedSnackbar({
           title: 'variablesListIsEmpty',
           subtitle: 'variables.variablesListIsEmptyHint',
-          variant: SnackbarType.WARNING,
+          tone: 'warning',
         });
       }
 

@@ -19,7 +19,7 @@ vi.mock('../features/plugins-core/components/app/optional-app-children', () => (
 
 function ShowsSnackbarOnMount() {
   useEffect(() => {
-    showSnackbar({ variant: 'info', title: 'Shown on mount', autoHideDuration: null });
+    showSnackbar({ tone: 'info', title: 'Shown on mount', autoHideDuration: null });
   }, []);
   return null;
 }
