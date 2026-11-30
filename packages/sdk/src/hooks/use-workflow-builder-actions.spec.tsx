@@ -15,10 +15,11 @@ import { EditorHeaderPublish } from '../features/ui-extensions/components/editor
 import { EditorHeaderSaveAsPdf } from '../features/ui-extensions/components/editor-header-save-as-pdf';
 import { EditorHeaderVersion } from '../features/ui-extensions/components/editor-header-version';
 import { renderInRoot } from '../features/ui-extensions/test-utils';
-import { openModalWorkflowSettings } from '../features/variables/modals/modal-settings';
+import { openModalWorkflowSettings } from '../features/variables/modals/global/modal-settings';
 import type { DiagramModel } from '../node/common';
 import { useStore } from '../store/store';
 import { getTheme } from './theme';
+import { resetThemeStore } from './theme.test-utils';
 import { type WorkflowBuilderActions, useWorkflowBuilderActions } from './use-workflow-builder-actions';
 
 vi.mock('../features/integration/components/import-export/export-modal/open-export-modal', () => ({
@@ -33,7 +34,7 @@ vi.mock('../features/modals/template-selector/open-template-selector-modal', () 
   openTemplateSelectorModal: vi.fn(),
 }));
 
-vi.mock('../features/variables/modals/modal-settings', () => ({
+vi.mock('../features/variables/modals/global/modal-settings', () => ({
   openModalWorkflowSettings: vi.fn(),
 }));
 
@@ -122,8 +123,7 @@ describe('useWorkflowBuilderActions', () => {
     // internal read-only guard, so restore the plain stub for every other test.
     vi.mocked(openTemplateSelectorModal).mockReset();
     vi.mocked(trackFutureChange).mockReset();
-    localStorage.clear();
-    delete document.documentElement.dataset.theme;
+    resetThemeStore();
     useStore.setState({
       isReadOnly: false,
       isPaletteOpen: false,
@@ -141,7 +141,6 @@ describe('useWorkflowBuilderActions', () => {
 
   afterEach(() => {
     localStorage.clear();
-    delete document.documentElement.dataset.theme;
   });
 
   it('renders without a ReactFlowProvider ancestor', () => {
@@ -501,7 +500,6 @@ describe('useWorkflowBuilderActions', () => {
       actions.current!.setTheme('dark');
 
       expect(getTheme()).toBe('dark');
-      expect(document.documentElement.dataset.theme).toBe('dark');
     });
 
     it('toggleTheme flips theme', () => {

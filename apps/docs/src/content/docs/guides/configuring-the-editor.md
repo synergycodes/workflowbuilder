@@ -36,6 +36,8 @@ Every prop is optional. The **Type** column links to the auto-generated [SDK API
 | `initialEdges`      | [`WorkflowBuilderEdge[]`](/api/types/workflowbuilderedge/)                               | Initial edges for the `props` integration strategy. Defaults to `[]`. See [`props`](#props).                                                                                                                                                                                                                                                                                                        |
 | `isValidConnection` | [`WorkflowBuilderIsValidConnection`](/api/core/workflowbuilderisvalidconnection/)        | Validate connections as the user draws them. See [Connection validation](#connection-validation).                                                                                                                                                                                                                                                                                                   |
 | `reactFlowProps`    | [`WorkflowBuilderReactFlowProps`](/api/core/workflowbuilderreactflowprops/)              | Escape hatch forwarding extra props to the underlying ReactFlow canvas. See [Advanced: ReactFlow props](#advanced-reactflow-props).                                                                                                                                                                                                                                                                 |
+| `theme`             | `'light' \| 'dark'`                                                                      | Controlled theme: the editor shows the host's value and never saves its own. Pass `onThemeChange` to follow the editor's toggle; without it the theme is pinned.                                                                                                                                                                                                                                    |
+| `onThemeChange`     | `(theme: Theme) => void`                                                                 | Called with the requested theme when the user toggles it while `theme` is controlled.                                                                                                                                                                                                                                                                                                               |
 | `builtInControls`   | [`BuiltInControls`](/api/core/builtincontrols/)                                          | Hides built-in controls by key (`logo`, `folderName`, `workflowName`, `version`, `save`, `cleanUp`, `saveAsPdf`, `publish`, `readOnlyToggle`, `themeToggle`, `languageSelector`, `settings`, `workflowRename`, `export`, `import`, `templates`, `paletteToggle`, `delete`, `propertiesPanelToggle`); every key defaults to `true`. Hiding a control does not block its action or keyboard shortcut. |
 | `edgeEndpoint`      | [`EdgeEndpoint`](/ui-api/edge/edgeendpoint/)                                             | Terminator at the target, in the line colour: `'arrow'`, `'circle'` or `'none'` (default). Covers built-in and connecting edges and custom edges on `OptionalEdgePath` / `EdgePath`; `EnhancedBaseEdge` takes `endpoint` with the `useEdgeStyle` style. Per edge: [Build a plugin](/guides/build-a-plugin/).                                                                                        |
 | `children`          | `ReactNode`                                                                              | Custom layout. Omit for the default floating-overlay layout. See [Compound subcomponents](#compound-subcomponents).                                                                                                                                                                                                                                                                                 |
@@ -52,23 +54,50 @@ Build your own layout by composing the namespaced subcomponents:
 | `WorkflowBuilder.PropertiesPanel` | Properties sidebar driven by JsonForms.                     |
 | `WorkflowBuilder.DefaultLayout`   | The default floating-overlay arrangement of the four above. |
 
-Pass children to skip the default layout and compose your own:
+Pass children to skip the default layout and compose your own. The canvas fills the element around it, so the layout has to give that element a height:
 
 ```tsx
 <WorkflowBuilder.Root nodeTypes={myNodeTypes}>
-  <header>
-    <WorkflowBuilder.EditorHeader />
-  </header>
-  <aside>
-    <WorkflowBuilder.Palette />
-  </aside>
-  <main>
-    <WorkflowBuilder.Canvas />
-  </main>
-  <aside>
-    <WorkflowBuilder.PropertiesPanel />
-  </aside>
+  <div className="editor-layout">
+    <header>
+      <WorkflowBuilder.EditorHeader />
+    </header>
+    <aside>
+      <WorkflowBuilder.Palette />
+    </aside>
+    <main>
+      <WorkflowBuilder.Canvas />
+    </main>
+    <aside>
+      <WorkflowBuilder.PropertiesPanel />
+    </aside>
+  </div>
 </WorkflowBuilder.Root>
+```
+
+```css
+.editor-layout {
+  display: grid;
+  grid-template:
+    'header header header' auto
+    'palette canvas properties' minmax(0, 1fr) / auto 1fr auto;
+  height: 100%;
+}
+.editor-layout > * {
+  min-height: 0;
+}
+.editor-layout > header {
+  grid-area: header;
+}
+.editor-layout > aside:first-of-type {
+  grid-area: palette;
+}
+.editor-layout > main {
+  grid-area: canvas;
+}
+.editor-layout > aside:last-of-type {
+  grid-area: properties;
+}
 ```
 
 To extend the default layout instead of replacing it (e.g. add a banner alongside), mount `DefaultLayout` explicitly:
@@ -118,7 +147,7 @@ function MyToolbar() {
 
 - Call both from a descendant of `<WorkflowBuilder.Root>`. `save` reads the active [integration strategy](#integration-strategies) through context, so outside Root `save()` logs an error and resolves to `'error'`. `deleteSelection` does nothing until `<WorkflowBuilder.Canvas />` has mounted.
 - Besides the editor header's commands, the actions hook also covers the palette and the properties panel: `togglePalette`/`setPaletteOpen`, `togglePropertiesPanel`/`setPropertiesPanelOpen`, `setPaletteFilter` (filters the palette's node list by a case-insensitive match on each item's translated label, without touching node definitions, validation or forms), `setLanguage`, and layout-direction control, which the editor header surfaces as the Clean up menu while `<EditorHeaderCleanUp>` is mounted: `setLayoutDirection('RIGHT' | 'DOWN')` (idempotent) and `toggleLayoutDirection({ flipPositions?, fitView? })`. `flipPositions` mirrors each node's `x`/`y` as a naive axis swap. It is not auto-layout and ignores node sizes, so pair it with `fitView`. That is why it lives only on the toggle, not on `setLayoutDirection`.
-- `openTemplates`, `openImport`, `loadWorkflow`, `setWorkflowName`, `deleteSelection`, `setLayoutDirection`, `toggleLayoutDirection` and `cleanUp` change the persisted diagram, so they do nothing while `isReadOnly` is `true`, the same guard the built-in buttons apply. Every other action, including `save`, `openExport`, the theme toggle and both sidebar toggles, always runs; this includes `openSettings`, which does change the persisted global variables but is not read-only-guarded today. Hide it explicitly where that matters, e.g. `builtInControls={{ settings: canEdit }}`.
+- `openTemplates`, `openImport`, `loadWorkflow`, `setWorkflowName`, `deleteSelection`, `setLayoutDirection`, `toggleLayoutDirection` and `cleanUp` change the persisted diagram, so they do nothing while `isReadOnly` is `true`, the same guard the built-in buttons apply. Every other action, including `save`, `openExport`, the theme toggle and both sidebar toggles, always runs. `openSettings` opens in read-only mode too, but the modal then only lets you inspect the global variables: adding, editing and deleting are disabled.
 - To select from your own controls, use `useSetSelection()`: `setSelection({ nodeIds, edgeIds })` replaces the selection as a click does, and returns `false` when the canvas lacks any of the ids.
 - The editor header also shows and edits the workflow name. Read it with `useWorkflowBuilderState()`'s `workflowName` and change it with `useWorkflowBuilderActions()`'s `setWorkflowName(name)`, up to 128 characters; a longer name is ignored (with a console warning) rather than truncated, and the call does nothing in read-only mode.
 - To put a diagram of your own into the editor, for example from your own template picker, call `loadWorkflow(model)` with a [`DiagramModel`](/api/types/diagrammodel/). It replaces the nodes, edges, name and layout direction the way the built-in template selector does: nodes snap to the canvas grid (`reactFlowProps.snapGrid`, 18 px by default; none with `snapToGrid: false`), the change is recorded for undo, and the view fits the new diagram if the canvas has mounted. Called before that, for example straight from `onLoad`, it leaves the fit to the canvas's own first fit (`reactFlowProps.fitView`, on by default). Global variables are kept. Pass the action itself only where the caller hands it a `DiagramModel`, as `onPick` does [below](#load-behavior). `onClick` would hand it the click event, so wrap it there: `onClick={() => actions.loadWorkflow(template)}`.
