@@ -1,3 +1,5 @@
+import { ITEM_SIZES } from '@ui/shared/types/item-size';
+import { SELECTOR_SIZES } from '@ui/shared/types/selector-size';
 import { type ReactElement, act } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
 
@@ -39,11 +41,11 @@ function classesOf(element: ReactElement, selector: string) {
 type Case = [string, readonly string[], (size: string) => ReactElement, string];
 
 const cases: Case[] = [
-  ['Checkbox', ['xs', 's', 'm'], (s) => <Checkbox size={s as never} />, 'input'],
-  ['Radio', ['xs', 's', 'm'], (s) => <Radio size={s as never} name="r" value="a" />, 'input'],
-  ['Switch', ['xs', 's', 'm'], (s) => <Switch size={s as never} />, '[role="switch"]'],
-  ['Select', ['s', 'm', 'l'], (s) => <Select size={s as never} items={[]} />, 'button'],
-  ['DatePicker', ['s', 'm', 'l'], (s) => <DatePicker size={s as never} />, 'button'],
+  ['Checkbox', SELECTOR_SIZES, (s) => <Checkbox size={s as never} />, 'input'],
+  ['Radio', SELECTOR_SIZES, (s) => <Radio size={s as never} name="r" value="a" />, 'input'],
+  ['Switch', SELECTOR_SIZES, (s) => <Switch size={s as never} />, '[role="switch"]'],
+  ['Select', ITEM_SIZES, (s) => <Select size={s as never} items={[]} />, 'button'],
+  ['DatePicker', ITEM_SIZES, (s) => <DatePicker size={s as never} />, 'button'],
   ['Avatar', ['s', 'm', 'l', 'xl'], (s) => <Avatar size={s as never} username="Ada" />, 'div'],
   ['EdgeLabel', ['xs', 's', 'm'], (s) => <EdgeLabel size={s as never}>Label</EdgeLabel>, 'div'],
   [
