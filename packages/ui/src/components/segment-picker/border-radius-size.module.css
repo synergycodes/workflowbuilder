@@ -1,4 +1,4 @@
-:root {
+[data-wb-theme] {
   --wb-public-segment-picker-border-radius-extra-large: var(--wb-ds-radius-150);
   --wb-public-segment-picker-border-radius-large: var(--wb-ds-radius-150);
   --wb-public-segment-picker-border-radius-medium: var(--wb-ds-radius-125);
@@ -8,32 +8,30 @@
   --wb-public-segment-picker-border-radius-xxx-small: var(--wb-ds-radius-100);
 }
 
-@layer ui.component {
-  .xl {
-    border-radius: var(--wb-public-segment-picker-border-radius-extra-large);
-  }
+.xl {
+  border-radius: var(--wb-public-segment-picker-border-radius-extra-large);
+}
 
-  .l {
-    border-radius: var(--wb-public-segment-picker-border-radius-large);
-  }
+.l {
+  border-radius: var(--wb-public-segment-picker-border-radius-large);
+}
 
-  .m {
-    border-radius: var(--wb-public-segment-picker-border-radius-medium);
-  }
+.m {
+  border-radius: var(--wb-public-segment-picker-border-radius-medium);
+}
 
-  .s {
-    border-radius: var(--wb-public-segment-picker-border-radius-small);
-  }
+.s {
+  border-radius: var(--wb-public-segment-picker-border-radius-small);
+}
 
-  .xs {
-    border-radius: var(--wb-public-segment-picker-border-radius-extra-small);
-  }
+.xs {
+  border-radius: var(--wb-public-segment-picker-border-radius-extra-small);
+}
 
-  .xxs {
-    border-radius: var(--wb-public-segment-picker-border-radius-xx-small);
-  }
+.xxs {
+  border-radius: var(--wb-public-segment-picker-border-radius-xx-small);
+}
 
-  .xxxs {
-    border-radius: var(--wb-public-segment-picker-border-radius-xxx-small);
-  }
+.xxxs {
+  border-radius: var(--wb-public-segment-picker-border-radius-xxx-small);
 }

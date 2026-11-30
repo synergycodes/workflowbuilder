@@ -1,5 +1,6 @@
 import { Menu as MenuBase } from '@base-ui/react/menu';
-import { Check } from '@phosphor-icons/react';
+import checkBoldIcon from '@iconify-icons/ph/check-bold';
+import { Icon } from '@ui/components/icon';
 import type { ItemSize } from '@ui/shared/types/item-size';
 import clsx from 'clsx';
 
@@ -38,7 +39,7 @@ export function MenuItem({
         {icon}
         {label}
         <MenuBase.RadioItemIndicator className={listItemStyles['indicator']}>
-          <Check weight="bold" />
+          <Icon icon={checkBoldIcon} />
         </MenuBase.RadioItemIndicator>
       </MenuBase.RadioItem>
     );

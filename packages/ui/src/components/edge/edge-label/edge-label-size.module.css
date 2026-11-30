@@ -1,4 +1,4 @@
-:root {
+[data-wb-theme] {
   --wb-public-edge-label-medium-label-padding: calc(
       var(--wb-ds-canvas-edge-label-m-v-pad-1) - var(--wb-public-edge-label-border-size)
     )
@@ -44,76 +44,74 @@
   --wb-public-edge-label-extra-small-icon-size: 0.875rem;
 }
 
-@layer ui.component {
-  .m {
-    border-radius: var(--wb-public-edge-label-medium-border-radius);
-    composes: wb-text-label-m from global;
+.m {
+  border-radius: var(--wb-public-edge-label-medium-border-radius);
+  composes: wb-text-label-m from global;
 
-    svg {
-      width: var(--wb-public-edge-label-medium-icon-size);
-      height: var(--wb-public-edge-label-medium-icon-size);
-    }
+  svg {
+    width: var(--wb-public-edge-label-medium-icon-size);
+    height: var(--wb-public-edge-label-medium-icon-size);
+  }
+}
+
+.s {
+  border-radius: var(--wb-public-edge-label-small-border-radius);
+  composes: wb-text-label-m from global;
+
+  svg {
+    width: var(--wb-public-edge-label-small-icon-size);
+    height: var(--wb-public-edge-label-small-icon-size);
+  }
+}
+
+.xs {
+  border-radius: var(--wb-public-edge-label-extra-small-border-radius);
+  composes: wb-text-label-s from global;
+
+  svg {
+    width: var(--wb-public-edge-label-extra-small-icon-size);
+    height: var(--wb-public-edge-label-extra-small-icon-size);
+  }
+}
+
+.text {
+  &.m {
+    padding: var(--wb-public-edge-label-medium-label-padding);
   }
 
-  .s {
-    border-radius: var(--wb-public-edge-label-small-border-radius);
-    composes: wb-text-label-m from global;
-
-    svg {
-      width: var(--wb-public-edge-label-small-icon-size);
-      height: var(--wb-public-edge-label-small-icon-size);
-    }
+  &.s {
+    padding: var(--wb-public-edge-label-small-label-padding);
   }
 
-  .xs {
-    border-radius: var(--wb-public-edge-label-extra-small-border-radius);
-    composes: wb-text-label-s from global;
+  &.xs {
+    padding: var(--wb-public-edge-label-extra-small-label-padding);
+  }
+}
 
-    svg {
-      width: var(--wb-public-edge-label-extra-small-icon-size);
-      height: var(--wb-public-edge-label-extra-small-icon-size);
-    }
+.icon {
+  &.m {
+    padding: var(--wb-public-edge-label-medium-icon-padding);
   }
 
-  .text {
-    &.m {
-      padding: var(--wb-public-edge-label-medium-label-padding);
-    }
-
-    &.s {
-      padding: var(--wb-public-edge-label-small-label-padding);
-    }
-
-    &.xs {
-      padding: var(--wb-public-edge-label-extra-small-label-padding);
-    }
+  &.s {
+    padding: var(--wb-public-edge-label-small-icon-padding);
   }
 
-  .icon {
-    &.m {
-      padding: var(--wb-public-edge-label-medium-icon-padding);
-    }
+  &.xs {
+    padding: var(--wb-public-edge-label-extra-small-icon-padding);
+  }
+}
 
-    &.s {
-      padding: var(--wb-public-edge-label-small-icon-padding);
-    }
-
-    &.xs {
-      padding: var(--wb-public-edge-label-extra-small-icon-padding);
-    }
+.compound {
+  &.m {
+    padding: var(--wb-public-edge-label-medium-content-padding);
   }
 
-  .compound {
-    &.m {
-      padding: var(--wb-public-edge-label-medium-content-padding);
-    }
+  &.s {
+    padding: var(--wb-public-edge-label-small-content-padding);
+  }
 
-    &.s {
-      padding: var(--wb-public-edge-label-small-content-padding);
-    }
-
-    &.xs {
-      padding: var(--wb-public-edge-label-extra-small-content-padding);
-    }
+  &.xs {
+    padding: var(--wb-public-edge-label-extra-small-content-padding);
   }
 }

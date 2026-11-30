@@ -1,4 +1,5 @@
-import { ExclamationMark } from '@phosphor-icons/react';
+import exclamationMarkIcon from '@iconify-icons/ph/exclamation-mark';
+import { Icon } from '@ui/components/icon';
 import clsx from 'clsx';
 
 import styles from './status.module.css';
@@ -28,7 +29,7 @@ export function Status({ tone, className }: StatusProps) {
   if (tone === 'critical') {
     return (
       <span className={clsx(styles['status-container'], styles['status-container--critical'], className)}>
-        <ExclamationMark />
+        <Icon icon={exclamationMarkIcon} />
       </span>
     );
   }

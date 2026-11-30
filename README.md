@@ -126,6 +126,20 @@ export function App() {
 }
 ```
 
+The editor fills its parent, so the parent needs a height. For a full-window editor, add to your global stylesheet:
+
+```css
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+```
+
 It mounts the default layout (editor header, palette, canvas, properties panel) and persists to `localStorage` out of the box. The palette is empty until you pass `nodeTypes`. Full guide (props, persistence, theming, plugins, API reference): [React Component on the docs site](https://www.workflowbuilder.io/docs/get-started/quick-start/wb-as-react-component/). Or try it without installing:
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/fork/github/synergycodes/workflowbuilder/tree/main/examples/workflow-builder-starter?title=Workflow%20Builder%20Starter%20Example&file=src%2Fapp.tsx)
@@ -312,7 +326,6 @@ Every commit lands in this repository. Using `pnpm workspaces`, it is split into
 - [`apps/ai-studio`](./apps/ai-studio/README.md) - AI Studio, the AI workflow app behind the [hosted demo](https://aistudio.workflowbuilder.io/)
 - [`apps/demo`](./apps/demo/README.md) - editor showcase with the plugin set, example node types and templates
 - [`apps/docs`](./apps/docs) - documentation site
-- [`apps/icons`](./apps/icons/README.md) - lazy-loadable icons consumed by the SDK
 - [`deploy/ai-studio`](./deploy/ai-studio/README.md) - Docker Compose deployment of the whole stack
 
 Technical choices are documented in `*.decision-log.md` files next to the code. See the [decision logs list](./DECISION-LOGS.md).

@@ -9,7 +9,9 @@ import type {
   PluginTranslationResource,
 } from '../features/json-form/extension-registry';
 import type { BuiltInControls } from '../features/ui-extensions/built-in-controls';
+import type { Theme } from '../hooks/theme';
 import type { WorkflowBuilderActions } from '../hooks/use-workflow-builder-actions';
+import type { IconSet } from '../icon/icon-registry';
 import type { LayoutDirection, PaletteItemOrGroup, TemplateModel } from '../node/common';
 import type { WorkflowBuilderEdge, WorkflowBuilderNode } from '../node/node-data';
 import type { OnSaveExternal } from '../types/integration';
@@ -291,6 +293,12 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
   logoHref?: string;
   /** Initial layout direction (`'RIGHT'` or `'DOWN'`). */
   layoutDirection?: LayoutDirection;
+  /**
+   * Icons that nodes, palette items and templates refer to by name, built with `defineIcons`.
+   * They render synchronously and only these end up in the bundle.
+   * Read when an icon renders: set it once, a later change does not refresh icons already on the canvas.
+   */
+  icons?: IconSet;
   /** Initial nodes rendered on first mount. */
   initialNodes?: WorkflowBuilderNode[];
   /** Initial edges rendered on first mount. */
@@ -312,6 +320,17 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    * changes may not apply immediately.
    */
   reactFlowProps?: WorkflowBuilderReactFlowProps;
+  /**
+   * Controlled theme. When set, the editor renders this value and never persists its own; pass
+   * `onThemeChange` to follow the editor's theme toggle. Without it the theme is pinned.
+   */
+  theme?: Theme;
+  /**
+   * Called with the requested theme when the user toggles it (app bar or
+   * `useWorkflowBuilderActions().setTheme`) while `theme` is controlled. Not called for a `setTheme` made
+   * in a layout effect while the editor mounts; call it from `useEffect` or later.
+   */
+  onThemeChange?: (theme: Theme) => void;
   /**
    * Hides built-in controls of the editor header, the palette and the properties panel; the keys are
    * listed in {@link BuiltInControl}. Hiding `workflowName` (the title) also hides renaming. Every key defaults

@@ -1,9 +1,11 @@
 import { Select as SelectBase } from '@base-ui/react/select';
+import { usePortalContainer } from '@ui/shared/portal-container/portal-container';
 import clsx from 'clsx';
 import { type ReactNode, type SyntheticEvent, useRef } from 'react';
 
 import selectButtonStyles from './select-button/select-button.module.css';
 import style from './select.module.css';
+import inputHeightStyles from '@ui/shared/styles/field-control-height.module.css';
 import fieldControlSizeStyles from '@ui/shared/styles/field-control-size.module.css';
 import inputFontStyles from '@ui/shared/styles/input-font-size.module.css';
 import listBoxStyles from '@ui/shared/styles/list-box.module.css';
@@ -104,9 +106,12 @@ export function Select({
       [selectButtonStyles['container--error']]: state === 'critical',
     },
     inputFontStyles[size],
+    inputHeightStyles[size],
     fieldControlSizeStyles[size],
     className,
   );
+
+  const portalContainer = usePortalContainer();
 
   return (
     <Field id={id} label={label} helperText={helperText} required={required} state={state} disabled={disabled}>
@@ -141,7 +146,7 @@ export function Select({
                 )}
               </SelectBase.Value>
             </SelectBase.Trigger>
-            <SelectBase.Portal>
+            <SelectBase.Portal container={portalContainer}>
               <SelectBase.Positioner
                 className={clsx(listBoxStyles['popup'], style['popup'])}
                 alignItemWithTrigger={false}
