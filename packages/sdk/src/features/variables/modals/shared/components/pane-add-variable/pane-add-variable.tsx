@@ -1,4 +1,3 @@
-import { SnackbarType } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
@@ -28,7 +27,7 @@ export function PaneAddVariable({ className, setActivePane }: Props) {
       if (variableWithName) {
         showTranslatedSnackbar({
           title: 'variableNameAlreadyExists',
-          variant: SnackbarType.ERROR,
+          tone: 'critical',
         });
 
         throw 'variableNameAlreadyExists';

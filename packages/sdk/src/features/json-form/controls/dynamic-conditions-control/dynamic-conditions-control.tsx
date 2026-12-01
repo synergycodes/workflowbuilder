@@ -49,7 +49,7 @@ function DynamicConditionsControl(props: DynamicConditionsControlProps) {
           onClick={openEditorModal}
           tooltip={t('title')}
           disabled={isDisabled}
-          prefixIcon={<Icon icon={frameCornersIcon} size="small" />}
+          prefixIcon={<Icon icon={frameCornersIcon} size="s" />}
         />
       </div>
       <Dependencies conditions={data} onClick={openEditorModal} disabled={isDisabled} />

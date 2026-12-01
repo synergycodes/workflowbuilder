@@ -30,7 +30,6 @@ type Props = {
   /** Render the Node Disabled variant (palette entries that cannot be added). */
   disabled?: boolean;
   layoutDirection?: LayoutDirection;
-  isConnecting?: boolean;
   showHandles?: boolean;
   isValid?: boolean;
   decisionBranches?: DecisionBranch[];
@@ -74,7 +73,7 @@ export const DecisionNodeTemplate = memo(
           <NodeDescription label={label} description={description} disabled={disabled} />
           {isCanvasNode && <OptionalNodeHeaderEnd nodeId={id} />}
         </NodePanel.Header>
-        <NodePanel.Content isVisible={isCanvasNode}>
+        <NodePanel.Content visible={isCanvasNode}>
           <OptionalNodeContent nodeId={id}>
             <BranchesContainer
               layoutDirection={layoutDirection}
@@ -84,13 +83,13 @@ export const DecisionNodeTemplate = memo(
             />
           </OptionalNodeContent>
         </NodePanel.Content>
-        <NodePanel.Footer isVisible={isCanvasNode}>
+        <NodePanel.Footer visible={isCanvasNode}>
           <OptionalNodeFooter nodeId={id} />
         </NodePanel.Footer>
-        <NodePanel.Overlay isVisible={isCanvasNode}>
+        <NodePanel.Overlay visible={isCanvasNode}>
           <NodeOverlaySlots nodeId={id} isValid={isValid} />
         </NodePanel.Overlay>
-        <NodePanel.Handles isVisible={isCanvasNode} alignment={handlesAlignment}>
+        <NodePanel.Handles visible={isCanvasNode} alignment={handlesAlignment}>
           <Handle id={handleTargetId} position={handleTargetPosition} type="target" />
         </NodePanel.Handles>
       </NodePanel.Root>

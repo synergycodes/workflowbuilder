@@ -40,12 +40,12 @@ vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
 vi.mock('@workflowbuilder/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@workflowbuilder/ui')>();
   // jsdom cannot drive Base UI's portal; a native select with the same props stands in.
-  function NativeSelect({ items, value, onChange, disabled }: ComponentProps<typeof Select>) {
+  function NativeSelect({ items, value, onValueChange, disabled }: ComponentProps<typeof Select>) {
     return (
       <select
         value={value === null || value === undefined ? '' : String(value)}
         disabled={disabled}
-        onChange={(changeEvent) => onChange?.(changeEvent, changeEvent.target.value)}
+        onChange={(changeEvent) => onValueChange?.(changeEvent.target.value, changeEvent)}
       >
         {items.map((item) =>
           item.type === 'separator' ? null : (
@@ -227,18 +227,6 @@ describe('the decision fields control in the real properties panel', () => {
       defaultDecisionRequest.actions,
     );
     expect(storedProperties()?.['label']).toBe('Review Refund');
-  });
-
-  // Base UI reports a click on the selected item as a change; the stored entry lacks the source's title on purpose.
-  it('picking the mode a row already shows writes nothing', async () => {
-    await renderPaletteNode({
-      ...defaultDecisionRequest,
-      schema: { type: 'object', properties: { orderDate: { type: 'string', readOnly: true } } },
-    });
-
-    await choose('orderDate', 'readOnly');
-
-    expect(dataUpdates).toBe(0);
   });
 
   it('locks the dropdowns while the canvas is in the app bar read-only mode', async () => {

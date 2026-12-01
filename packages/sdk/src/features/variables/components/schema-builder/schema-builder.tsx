@@ -1,6 +1,6 @@
 import infoIcon from '@iconify-icons/ph/info';
 import plusCircleIcon from '@iconify-icons/ph/plus-circle';
-import { Button, SnackbarType } from '@workflowbuilder/ui';
+import { Button } from '@workflowbuilder/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,7 +47,7 @@ export function SchemaBuilder({ isDisabled, value, onChange, nodeId }: Props) {
       if (!value[variableId]) {
         showTranslatedSnackbar({
           title: 'variableWasNotFound',
-          variant: SnackbarType.ERROR,
+          tone: 'critical',
         });
 
         return;
@@ -110,7 +110,7 @@ export function SchemaBuilder({ isDisabled, value, onChange, nodeId }: Props) {
     <div className={styles['container']}>
       {variables.length === 0 && (
         <button className={styles['button-empty']} onClick={handleAddVariable} type="button">
-          <Icon icon={infoIcon} size="large" />
+          <Icon icon={infoIcon} size="l" />
           <span>{t('variables.addVariableToContinue')}</span>
         </button>
       )}

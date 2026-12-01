@@ -10,13 +10,14 @@ export const NavButton = forwardRef<HTMLButtonElement, NavButtonProps>((buttonPr
   const {
     children,
     className,
-    isSelected = false,
+    selected = false,
     prefixIcon,
+    shape = 'square',
     size = 'm',
     suffixIcon,
     tooltip,
-    variant = 'square',
     'aria-label': ariaLabel,
+    variant = 'default',
     ...props
   } = buttonProps;
   const renderableChildren = Children.toArray(children).filter((child) => child !== '');
@@ -26,9 +27,10 @@ export const NavButton = forwardRef<HTMLButtonElement, NavButtonProps>((buttonPr
     <BaseButton
       ref={ref}
       className={className}
-      styles={clsx(styles['nav-button'], styles[size], styles[variant], {
+      styles={clsx(styles['nav-button'], styles[size], styles[shape], {
+        [styles['plain']]: variant === 'plain',
         [styles['icon-only']]: isIconOnly,
-        [styles['selected']]: isSelected,
+        [styles['selected']]: selected,
       })}
       tooltip={tooltip}
       // Icon-only: a labelled button is named by its text, which an aria-label would replace.

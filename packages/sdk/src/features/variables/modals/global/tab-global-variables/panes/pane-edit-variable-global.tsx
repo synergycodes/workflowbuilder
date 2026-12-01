@@ -1,4 +1,3 @@
-import { SnackbarType } from '@workflowbuilder/ui';
 import { useCallback, useMemo } from 'react';
 
 import { getStoreVariables, saveVariableDefinition } from '../../../../../../store/slices/diagram-slice/actions';
@@ -33,7 +32,7 @@ export function PaneEditVariableGlobal({ className, setActivePane, id, isReadOnl
       if (variableWithName) {
         showTranslatedSnackbar({
           title: 'variableNameAlreadyExists',
-          variant: SnackbarType.ERROR,
+          tone: 'critical',
         });
 
         throw 'variableNameAlreadyExists';

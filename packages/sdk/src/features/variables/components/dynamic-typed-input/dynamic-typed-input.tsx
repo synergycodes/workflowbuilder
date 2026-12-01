@@ -117,11 +117,11 @@ export function DynamicTypedInput({
     return (
       <div className={styles['container--select']}>
         <Select
-          error={isError}
+          state={isError ? 'critical' : 'default'}
           className={clsx(styles['select'], className)}
           value={booleanValue}
           items={itemsForBoolean}
-          onChange={(_event, value) => {
+          onValueChange={(value) => {
             onChange(value as string);
 
             if (onBlur) {
@@ -140,7 +140,7 @@ export function DynamicTypedInput({
     return (
       <div className={styles['date-with-reset-container']}>
         <DatePicker
-          error={isError}
+          state={isError ? 'critical' : 'default'}
           key={value}
           className={clsx(
             styles['date-picker'],
@@ -149,7 +149,7 @@ export function DynamicTypedInput({
             className,
           )}
           value={getDateIfValid(value)}
-          onChange={(pickedDate) => {
+          onValueChange={(pickedDate) => {
             const newValue = getDateYYYYMMDD(pickedDate as Date | null) ?? '';
 
             onChange(newValue);
@@ -188,11 +188,11 @@ export function DynamicTypedInput({
     return (
       <div className={styles['row']}>
         <DatePicker
-          error={isError}
+          state={isError ? 'critical' : 'default'}
           key={value}
           className={clsx(styles['date-picker'], styles['date-picker--date'], className)}
           value={date}
-          onChange={(pickedDate) => {
+          onValueChange={(pickedDate) => {
             const newValue = getDateTimeISO(pickedDate as Date | null, time, timeForRawDates) ?? '';
 
             onChange(newValue);

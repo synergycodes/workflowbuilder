@@ -1,6 +1,5 @@
 import pencilSimpleIcon from '@iconify-icons/ph/pencil-simple';
 import plusCircleIcon from '@iconify-icons/ph/plus-circle';
-import { SnackbarType } from '@workflowbuilder/ui';
 import i18n from 'i18next';
 import { useCallback } from 'react';
 
@@ -30,7 +29,7 @@ function ModalSchemaBuilderVariableConfig(props: Props) {
       if (props.variant === VARIABLE_FORM_VARIANT.ADD && props.variablesById[floorIdForAPI]) {
         showTranslatedSnackbar({
           title: 'variableNameAlreadyExists',
-          variant: SnackbarType.ERROR,
+          tone: 'critical',
         });
 
         throw 'variableNameAlreadyExists';
