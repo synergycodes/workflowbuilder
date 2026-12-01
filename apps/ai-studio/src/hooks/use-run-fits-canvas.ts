@@ -7,13 +7,14 @@ type PanelsBeforeRun = { isPaletteOpen: boolean; isPropertiesPanelOpen: boolean 
 
 /**
  * A run collapses the node library and the properties panel once, when it starts, and fits the diagram into the room
- * they leave; Reset brings back only a panel still collapsed, so what the person opened during the run stays open.
- * The selection stays as it is.
+ * they leave; Reset brings back only a panel still collapsed, so what the person opened during the run stays open,
+ * and fits the diagram again. The selection stays as it is.
  */
 export function useRunFitsCanvas() {
   const executionId = useExecutionStore((state) => state.executionId);
   const fitView = useFitView();
   const beforeRunRef = useRef<PanelsBeforeRun | undefined>(undefined);
+  const shownRunRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     const { isPaletteOpen, isPropertiesPanelOpen, setPaletteOpen, setPropertiesPanelOpen } = useStore.getState();
@@ -33,9 +34,10 @@ export function useRunFitsCanvas() {
     setPropertiesPanelOpen(false);
   }, [executionId]);
 
-  // After the effect above, so the fit measures the canvas without the panels. The callback changes with the React
-  // Flow instance, which a run opened from its address can wait for.
+  // After the effect above, so the fit measures the canvas the panels leave, on Run and on Reset. The callback changes
+  // with the React Flow instance, which a run opened from its address can wait for.
   useEffect(() => {
-    if (executionId !== undefined) fitView();
+    if (executionId !== undefined || shownRunRef.current !== undefined) fitView();
+    shownRunRef.current = executionId;
   }, [executionId, fitView]);
 }

@@ -104,11 +104,30 @@ describe('useRunFitsCanvas', () => {
     expect(fitView).toHaveBeenCalledTimes(1);
   });
 
-  it('fits the diagram for a second run, and not on Reset', () => {
+  it('fits the diagram for a second run and again on Reset', () => {
     mount();
     startRun('exec-1');
     startRun('exec-2');
     reset();
+
+    expect(fitView).toHaveBeenCalledTimes(3);
+  });
+
+  it('fits the diagram with the panels back on Reset', () => {
+    mount();
+    startRun();
+    let panelsAtFit: ReturnType<typeof panels> | undefined;
+    fitView.mockImplementationOnce(() => (panelsAtFit = panels()));
+    reset();
+
+    expect(panelsAtFit).toEqual({ library: true, properties: true });
+  });
+
+  it('does not fit again once the run is reset', () => {
+    mount();
+    startRun();
+    reset();
+    setReactFlowInstance({ ...reactFlowInstance });
 
     expect(fitView).toHaveBeenCalledTimes(2);
   });
