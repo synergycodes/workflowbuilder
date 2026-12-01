@@ -363,6 +363,16 @@ jobs:
         # the check:built-css guard.
         run: pnpm build:ui
 
+      - name: Verify the published types
+        working-directory: packages/ui
+        run: |
+          PACK_DIR=$(mktemp -d)
+          npm_config_ignore_scripts=true pnpm pack --pack-destination "$PACK_DIR"
+          pnpm dlx @arethetypeswrong/cli@0.18.5 "$PACK_DIR"/*.tgz --profile esm-only \
+            --exclude-entrypoints ./index.css ./styles.css ./fonts.css ./tokens.css \
+            --include-entrypoints $(ls dist/components | sed 's#^#./#')
+          pnpm check:consumer-types
+
       - name: Style lint (token usage + fallbacks)
         run: pnpm lint:styles
 
