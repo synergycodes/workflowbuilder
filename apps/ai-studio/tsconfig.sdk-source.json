@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@workflowbuilder/sdk": ["../../packages/sdk/src/index.ts"]
+    }
+  },
+  "include": ["types.d.ts", "src/**/*.sdk-source.test.ts", "src/**/*.sdk-source.test.tsx"],
+  "exclude": ["dist"]
+}

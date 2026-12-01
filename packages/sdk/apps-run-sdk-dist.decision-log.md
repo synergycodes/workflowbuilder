@@ -10,7 +10,7 @@
 `@workflowbuilder/temporal` were already consumed through their `dist`. Nothing in the repo ran the artifact npm
 consumers install, and two bugs went unseen by it:
 
-- The SDK's PostCSS plugins (`postcss-plugins.mts`) ran only in the SDK build, so the apps compiled SDK CSS without
+- The SDK's PostCSS plugins (`packages/ui/postcss-pipeline.mts`) ran only in the SDK build, so the apps compiled SDK CSS without
   them: transparent side panels and weak SDK rules, the deployed AI Studio included. The fix then was to repeat the
   plugins in both apps' Vite configs.
 - The SDK bundles its own copy of `@workflowbuilder/ui`. A consumer who also installs the UI library gets two copies of
@@ -35,9 +35,12 @@ consumers install, and two bugs went unseen by it:
 4. **`WB_SDK_SOURCE=1` serves the SDK from source in the dev server only**, with HMR and the SDK's PostCSS plugins, as
    a best-effort mode for visual work. `vite build` ignores it, so no image or CI build can ship an app built from
    source.
-5. **AI Studio's tests that render SDK internals run against source** in a second Vitest project; every other test runs
-   against `dist`. Such a test imports a component from `packages/sdk/src`, which reads the source store, while its
-   `useStore` from the public entry would read the one in `dist`.
+5. **AI Studio's tests that render SDK internals run against source** in a second Vitest project, and are named
+   `*.sdk-source.test.*`; every other test runs against `dist`. Such a test imports a component from
+   `packages/sdk/src`, which reads the source store, while its `useStore` from the public entry would read the one in
+   `dist`. Its types need the same treatment (`apps/ai-studio/tsconfig.sdk-source.json`), because an app's
+   `declare module '@workflowbuilder/sdk'` narrows the public entry only. A test on `dist` that imports SDK source
+   fails instead of running two copies of the SDK.
 6. **`pnpm e2e:packages` checks the published shape in a browser**: it packs the SDK and the UI library, installs both
    as separate packages into a consumer app outside the repo, and asserts the popup container and the SDK CSS from
    computed styles. CI runs it on every PR.

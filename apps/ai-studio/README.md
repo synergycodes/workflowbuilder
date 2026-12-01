@@ -43,11 +43,13 @@ Like a customer's app, AI Studio imports `@workflowbuilder/sdk` through the pack
 `packages/sdk/dist` in `vite build` and in the dev server. `pnpm dev:ai-studio` starts the SDK watcher, which rebuilds
 `dist` after an SDK edit; `WB_SDK_SOURCE=1` serves the SDK from source instead (root `CLAUDE.md`).
 
-The unit tests run in two Vitest projects (`vite.config.mts`). `sdk-dist` runs every test against the built SDK.
-`sdk-source` runs the tests that render SDK internals the package does not export (they import from
-`packages/sdk/src/`): such a test needs the SDK's source for the public entry too, or the internal component and
-`useStore` from `dist` would each hold their own store. A test lands in `sdk-source` by importing from
-`packages/sdk/src/`.
+The unit tests run in two Vitest projects (`vite.config.mts`). `sdk-dist` runs the tests against the built SDK.
+`sdk-source` runs the tests named `*.sdk-source.test.ts(x)`: they render SDK internals the package does not export
+(imports from `packages/sdk/src/`), so they need the SDK's source for the public entry too, or the internal
+component and `useStore` from `dist` would each hold their own store. The same holds for types: the app narrows the
+SDK's icon names through `declare module '@workflowbuilder/sdk'`, which reaches the public entry but not source files
+imported by path, so `tsconfig.sdk-source.json` typechecks these tests with the public entry mapped to source.
+A test on the built SDK that imports from `packages/sdk/src/` fails with a message naming the convention.
 
 ## Stopping and resetting a run
 

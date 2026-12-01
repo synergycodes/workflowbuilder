@@ -6,5 +6,5 @@
     "verbatimModuleSyntax": true,
     "types": ["node", "vite/client", "vite-plugin-svgr/client", "vitest/globals"]
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "src/**/*.sdk-source.test.ts", "src/**/*.sdk-source.test.tsx"]
 }
