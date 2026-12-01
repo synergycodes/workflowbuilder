@@ -34,3 +34,4 @@
 - _08.11.2026_: [Style boundary between the editor and the host page](./packages/ui/style-boundary.decision-log.md)
 - _16.11.2026_: [One properties form per node](./packages/sdk/src/features/json-form/form-per-node.decision-log.md)
 - _19.11.2026_: [Icons registered by the app instead of lazy-loaded one by one](./packages/sdk/icon-registry.decision-log.md)
+- _01.12.2026_: [The Run toolbar looks like the editor header, with 6 px padding](./apps/ai-studio/src/components/controls/run-toolbar-look.decision-log.md)
