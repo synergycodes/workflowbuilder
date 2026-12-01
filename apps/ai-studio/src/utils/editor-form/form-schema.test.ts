@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { workflowBuilderValidator } from '../../../../../packages/sdk/src/utils/validation/workflow-builder-validator';
+import { workflowBuilderValidator } from '../../../../../packages/sdk/src/utils/validation/workflow-builder-validator/workflow-builder-validator';
 import { decodePointerSegment, encodePointerSegment, invalidFieldsOf, isFormSchema, schemaFields } from './form-schema';
 
 describe('isFormSchema', () => {
@@ -44,7 +44,7 @@ describe('invalidFieldsOf', () => {
     expect(invalidFieldsOf([{ instancePath: '/a~1b/0', params: {} }])).toEqual(new Set(['a/b']));
   });
 
-  it("names the field of each key the editor's validator reports percent-encoded", () => {
+  it("names the field of each key the editor's validator reports, including ones a URI would escape", () => {
     const keys = ['reply draft', 'kwota_zł', '50%', 'a/b', 'a~b'];
     const field = { type: 'string', maxLength: 3 };
     const validate = workflowBuilderValidator.compile({

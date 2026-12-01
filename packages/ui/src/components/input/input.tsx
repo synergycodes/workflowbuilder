@@ -1,5 +1,6 @@
 import { Input as InputBase } from '@base-ui/react/input';
-import { X } from '@phosphor-icons/react';
+import xIcon from '@iconify-icons/ph/x';
+import { Icon } from '@ui/components/icon';
 import { Field } from '@ui/shared/components/field/field';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
@@ -23,7 +24,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     clearLabel = 'Clear input',
     label,
     helperText,
-    isRequired,
     className,
     disabled,
     readOnly,
@@ -37,14 +37,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 ) {
   const isReadOnly = !disabled && (state === 'read-only' || readOnly === true);
   const fieldState = disabled && state === 'read-only' ? 'default' : isReadOnly ? 'read-only' : state;
-  const isNativeRequired = required || isRequired;
 
   return (
     <Field
       id={id}
       label={label}
       helperText={helperText}
-      isRequired={isNativeRequired}
+      required={required}
       state={fieldState}
       disabled={disabled}
       ariaDescribedBy={ariaDescribedBy}
@@ -69,7 +68,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             id={controlId}
             disabled={disabled}
             readOnly={isReadOnly}
-            required={isNativeRequired}
+            required={required}
             aria-describedby={describedBy}
             aria-invalid={fieldState === 'critical' ? true : ariaInvalid}
             className={clsx(inputStyles['input'], inputFontStyles[size])}
@@ -84,7 +83,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
               onPointerDown={(event) => event.preventDefault()}
               onClick={onClear}
             >
-              <X />
+              <Icon icon={xIcon} />
             </button>
           )}
         </div>

@@ -1,14 +1,17 @@
 import { Popover } from '@base-ui/react/popover';
-import { CaretLeft, CaretRight } from '@phosphor-icons/react';
-import { FIELD_CONTROL_SIZE_BY_ITEM_SIZE } from '@ui/shared/styles/field-control-size';
+import caretLeftBoldIcon from '@iconify-icons/ph/caret-left-bold';
+import caretRightBoldIcon from '@iconify-icons/ph/caret-right-bold';
+import { Icon } from '@ui/components/icon';
+import { usePortalContainer } from '@ui/shared/portal-container/portal-container';
 import clsx from 'clsx';
 import { format } from 'date-fns';
 import { forwardRef, useCallback, useMemo, useState } from 'react';
 import { type DateRange, DayPicker, type Matcher } from 'react-day-picker';
 
 import styles from './date-picker.module.css';
-// variables.css also pulls react-day-picker's stylesheet into `ui.base`.
+// variables.css also pulls in react-day-picker's stylesheet, unlayered.
 import './variables.css';
+import inputHeightStyles from '@ui/shared/styles/field-control-height.module.css';
 import fieldControlSizeStyles from '@ui/shared/styles/field-control-size.module.css';
 import inputFontStyles from '@ui/shared/styles/input-font-size.module.css';
 import listBoxStyles from '@ui/shared/styles/list-box.module.css';
@@ -26,16 +29,15 @@ import type { DatePickerProps, DatePickerType } from './types';
  */
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   {
-    inputSize = 'medium',
+    size = 'm',
     valueFormat = 'DD/MM/YYYY',
     placeholder = 'dd/mm/yyyy',
     type = 'default',
     value,
     defaultValue,
-    error = false,
     disabled,
     readOnly,
-    onChange,
+    onValueChange,
     minDate,
     maxDate,
     id,
@@ -45,7 +47,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     label,
     helperText,
     state = 'default',
-    isRequired,
+    required,
   },
   ref,
 ) {
@@ -54,6 +56,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     normalizeInitialValue(defaultValue, type),
   );
   const [open, setOpen] = useState(false);
+  const portalContainer = usePortalContainer();
   // The public value type can't represent a partial range, hence a separate draft.
   const [rangeDraft, setRangeDraft] = useState<DateRange | undefined>();
 
@@ -71,9 +74,9 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
       if (!isControlled) {
         setInternalValue(next);
       }
-      onChange?.(next);
+      onValueChange?.(next);
     },
-    [isControlled, onChange],
+    [isControlled, onValueChange],
   );
 
   // react-day-picker does not derive the visible month from `selected`.
@@ -93,11 +96,12 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
   }, [minDate, maxDate]);
 
   const triggerClassName = clsx(
-    inputFontStyles[inputSize],
-    fieldControlSizeStyles[FIELD_CONTROL_SIZE_BY_ITEM_SIZE[inputSize]],
+    inputFontStyles[size],
+    inputHeightStyles[size],
+    fieldControlSizeStyles[size],
     styles['container'],
     {
-      [styles['container--error']]: error,
+      [styles['container--error']]: state === 'critical',
       [styles['container--placeholder']]: triggerLabel === null,
     },
     className,
@@ -172,13 +176,15 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     </>
   );
 
+  const isReadOnly = readOnly || state === 'read-only';
+
   return (
-    <Field id={id} label={label} helperText={helperText} isRequired={isRequired} state={state} disabled={disabled}>
-      {({ controlId, describedBy, required }) => (
+    <Field id={id} label={label} helperText={helperText} required={required} state={state} disabled={disabled}>
+      {({ controlId, describedBy, required: fieldRequired }) => (
         <Popover.Root
-          open={disabled || readOnly ? false : open}
+          open={disabled || isReadOnly ? false : open}
           onOpenChange={(nextOpen) => {
-            if (disabled || readOnly) return;
+            if (disabled || isReadOnly) return;
             setOpen(nextOpen);
             if (!nextOpen) {
               setRangeDraft(undefined);
@@ -189,17 +195,19 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
             ref={ref}
             id={controlId}
             aria-describedby={describedBy}
-            aria-required={required}
+            aria-required={fieldRequired}
             type="button"
             disabled={disabled}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledby}
-            aria-readonly={readOnly || undefined}
+            aria-readonly={isReadOnly || undefined}
+            aria-invalid={state === 'critical' || undefined}
+            data-state={isReadOnly ? 'read-only' : state}
             className={triggerClassName}
           >
             <span className={styles['trigger-label']}>{triggerLabel ?? placeholder}</span>
           </Popover.Trigger>
-          <Popover.Portal>
+          <Popover.Portal container={portalContainer}>
             <Popover.Positioner className={listBoxStyles['popup']} align="start">
               <Popover.Popup className={styles['calendar']}>{calendar}</Popover.Popup>
             </Popover.Positioner>
@@ -218,13 +226,13 @@ function CalendarChevron({
   className?: string;
 }) {
   if (orientation === 'left') {
-    return <CaretLeft className={className} weight="bold" />;
+    return <Icon icon={caretLeftBoldIcon} className={className} />;
   }
   if (orientation === 'right') {
-    return <CaretRight className={className} weight="bold" />;
+    return <Icon icon={caretRightBoldIcon} className={className} />;
   }
   // up/down used by dropdowns — fall back to a right-pointing caret rotated
-  return <CaretRight className={className} weight="bold" />;
+  return <Icon icon={caretRightBoldIcon} className={className} />;
 }
 
 function formatTriggerLabel(

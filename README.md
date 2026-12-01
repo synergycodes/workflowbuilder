@@ -13,8 +13,6 @@ Workflow Builder ships the full stack: a white-label React workflow builder for 
 [![npm downloads](https://img.shields.io/npm/dm/@workflowbuilder/sdk.svg?label=sdk%20downloads)](https://www.npmjs.com/package/@workflowbuilder/sdk)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2.svg)](https://discord.com/invite/FDMjRuarFb)
 
-![The Workflow Builder editor](docs/assets/workflow-builder-demo.gif)
-
 **[▶ Run a workflow in your browser](https://aistudio.workflowbuilder.io/)** · no install, no sign-up
 
 [Embed the editor](#path-a-embed-the-sdk) · [Orchestrate on your Temporal](#path-d-add-workflow-orchestration-on-your-temporal) · [Run the full stack](#path-c-run-the-full-stack-demo) · [Documentation](https://www.workflowbuilder.io/docs/overview/)
@@ -125,6 +123,20 @@ import '@workflowbuilder/sdk/style.css';
 
 export function App() {
   return <WorkflowBuilder.Root name="my-workflow" />;
+}
+```
+
+The editor fills its parent, so the parent needs a height. For a full-window editor, add to your global stylesheet:
+
+```css
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
 }
 ```
 
@@ -314,7 +326,6 @@ Every commit lands in this repository. Using `pnpm workspaces`, it is split into
 - [`apps/ai-studio`](./apps/ai-studio/README.md) - AI Studio, the AI workflow app behind the [hosted demo](https://aistudio.workflowbuilder.io/)
 - [`apps/demo`](./apps/demo/README.md) - editor showcase with the plugin set, example node types and templates
 - [`apps/docs`](./apps/docs) - documentation site
-- [`apps/icons`](./apps/icons/README.md) - lazy-loadable icons consumed by the SDK
 - [`deploy/ai-studio`](./deploy/ai-studio/README.md) - Docker Compose deployment of the whole stack
 
 Technical choices are documented in `*.decision-log.md` files next to the code. See the [decision logs list](./DECISION-LOGS.md).
