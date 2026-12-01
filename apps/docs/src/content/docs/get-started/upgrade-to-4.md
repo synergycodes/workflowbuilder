@@ -343,6 +343,60 @@ to override it.
 
 ## Nodes
 
+### Node output schema
+
+A node definition's `outputSchema` is now a JSON Schema per source handle. The flat
+`properties` shape that 3.0.0 read is no longer read: a node that still has it offers no
+variables to the nodes after it, and saved references to its variables show as missing until
+the definition is rewritten. TypeScript reports the old shape where it is written in the
+definition itself, but not when it comes from a separate constant. The editor logs one
+`console.warn` naming the node types, ending with `(migration: node-output-schema)`.
+
+Rewrite each `outputSchema`:
+
+| 3.0.0                                                        | 4.0                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
+| a key with dots, `'result.status'`                           | nested `properties`: `result: { type: 'object', properties: { status } }`                           |
+| `label`                                                      | `title`                                                                                             |
+| `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
+| `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
+| `variants: { name: { variantRule, properties } }`, an object | `variants: [{ variantRule, bySourceHandleType }]`, an array                                         |
+| `variantRule: { dataPropertyName, dataPropertyValue }`       | `variantRule: { onlyIfPropertyNameEquals: { path, value } }`                                        |
+| only the first matching variant applies                      | every matching variant applies, and their variables are merged                                      |
+
+```ts
+// 3.0.0
+outputSchema: {
+  type: 'default',
+  properties: {
+    status: { type: 'string', label: 'Status' },
+    errorMessage: { type: 'string', label: 'Error message' },
+  },
+}
+
+// 4.0
+outputSchema: {
+  type: 'default',
+  bySourceHandleType: {
+    settled: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', title: 'Status' },
+        errorMessage: { type: 'string', title: 'Error message' },
+      },
+    },
+  },
+}
+```
+
+`settled` gives the variables to every source handle, as 3.0.0 did. To give a handle its own
+variables, use `bySourceHandleType.success` and `bySourceHandleType.error` (a handle whose id
+contains `error`), or `bySourceHandle.<handleId>`. Variable references keep their form,
+`{{nodes.<nodeId>.result.status}}`, so saved workflows need no change once the definitions are
+rewritten. See
+[Use Variable Picker](/guides/use-variable-picker/) for the full format.
+
 ### Node spacing, width and stroke
 
 Built-in node templates and `NodePanel` follow DS Node v2: nodes are 258px wide instead of 241px,

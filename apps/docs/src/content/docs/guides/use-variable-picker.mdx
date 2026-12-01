@@ -31,7 +31,7 @@ Global variables (Settings → Global variables) appear in every picker as the f
 
 The chip is the editor view; the diagram stores the raw form `{{nodes.<nodeId>.<property>}}`.
 
-Suggestions come only from **ancestor** nodes - nodes reachable by following edges backward from the selected node. Each suggestion is built from the ancestor's `schemaOutput`, so a node only appears in the picker if it declares one.
+Suggestions come only from **ancestor** nodes - nodes reachable by following edges backward from the selected node. Each suggestion is built from the ancestor's `outputSchema`, so a node only appears in the picker if it declares one.
 
 ## Syntax
 
@@ -66,7 +66,7 @@ The SDK only stores these references as text on the diagram. Actual values are f
 
 ### `nodes.<nodeId>.<path>`
 
-Output of an ancestor node, keyed by the node's `id`. **Surfaced in the picker.** The available properties for each ancestor come from that node's `schemaOutput`.
+Output of an ancestor node, keyed by the node's `id`. **Surfaced in the picker.** The available properties for each ancestor come from that node's `outputSchema`.
 
 For example, an AI Agent node emits `response`, `tokensUsed`, and `model`, so a downstream field can reference any of:
 
@@ -181,12 +181,12 @@ The control behaves like the matching plain control, except `{{` opens the sugge
 
 ### Expose the node's outputs to downstream pickers
 
-Add a `schemaOutput` (type `NodeSchemaOutput`) to the node's `PaletteItem`. It describes what the node emits on each of its **source handles** as a JSON Schema, so the picker can offer the right properties depending on which port the downstream node is connected to (an `error` port does not receive the success-branch outputs).
+Add an `outputSchema` (type `NodeOutputSchema`) to the node's `PaletteItem`. It describes what the node emits on each of its **source handles** as a JSON Schema, so the picker can offer the right properties depending on which port the downstream node is connected to (an `error` port does not receive the success-branch outputs).
 
 ```typescript
-import type { NodeSchemaOutput, PaletteItem } from '@workflowbuilder/sdk';
+import type { NodeOutputSchema, PaletteItem } from '@workflowbuilder/sdk';
 
-const schemaOutput: NodeSchemaOutput = {
+const outputSchema: NodeOutputSchema = {
   type: 'default',
   bySourceHandleType: {
     success: {
@@ -208,7 +208,7 @@ const schemaOutput: NodeSchemaOutput = {
 
 export const myNode: PaletteItem = {
   // ...label, type, schema, defaults, uischema
-  schemaOutput,
+  outputSchema,
 };
 ```
 
@@ -221,14 +221,14 @@ How the schema is read:
 - Nested `object` properties are flattened to dot paths - `result.status` in the schema becomes `{{nodes.<id>.result.status}}` in the picker.
 - `$ref` is followed when it points inside the same schema (`#/$defs/name`, `#/definitions/name`); `title` and `description` next to the `$ref` override the definition's. A reference to another document (`/schemas/address`, a URL) cannot be resolved, so that property is skipped.
 
-Without a `schemaOutput`, the node never appears as a group in any downstream picker.
+Without an `outputSchema`, the node never appears as a group in any downstream picker.
 
 #### Outputs that depend on configuration
 
 If the node's outputs change with how it is configured (e.g. a Trigger node whose fields differ per trigger type), use the `variant` form. Every variant whose rule matches the node's current `properties` is merged into the suggestions; a variant with `variantRule: undefined` always applies:
 
 ```typescript
-const schemaOutput: NodeSchemaOutput = {
+const outputSchema: NodeOutputSchema = {
   type: 'variant',
   variants: [
     {
@@ -262,7 +262,7 @@ const schemaOutput: NodeSchemaOutput = {
 A variant can also take its properties from user-defined variables stored on the node instead of a static schema: `variantRule: { fromValueOfPropertyPath: 'outputs', toSourceHandles: undefined, toSourceHandlesTypes: ['success'] }` reads the variable definitions saved at `properties.outputs` and adds them to every success handle. `toSourceHandles` targets handle ids, `toSourceHandlesTypes` the same type keys as `bySourceHandleType`.
 
 :::note
-`outputSchema` (the previous flat `{ properties }` shape) is deprecated and still accepted, but will be removed in the next major release. Migrate to `schemaOutput`.
+SDK 3.0 read `outputSchema` in a flat `{ properties }` shape. 4.0 no longer reads it: see [Node output schema](/get-started/upgrade-to-4/#node-output-schema) in the upgrade guide.
 :::
 
 ## See also

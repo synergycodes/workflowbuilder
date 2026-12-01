@@ -1,7 +1,7 @@
 import type { JsonSchema7 } from '@jsonforms/core';
 import { describe, expect, it } from 'vitest';
 
-import { getSuggestionsFromSchemaOutput } from './get-suggestions-from-schema-output';
+import { getSuggestionsFromOutputSchema } from './get-suggestions-from-output-schema';
 
 const NODE_ID = 'node-1';
 const NODE_LABEL = 'Fetch';
@@ -11,10 +11,10 @@ function schema(properties: NonNullable<JsonSchema7['properties']>): JsonSchema7
 }
 
 function suggestions(properties: JsonSchema7, nodeLabel = NODE_LABEL) {
-  return getSuggestionsFromSchemaOutput({ nodeId: NODE_ID, nodeLabel, properties });
+  return getSuggestionsFromOutputSchema({ nodeId: NODE_ID, nodeLabel, properties });
 }
 
-describe('getSuggestionsFromSchemaOutput', () => {
+describe('getSuggestionsFromOutputSchema', () => {
   it('returns nothing for a schema without properties', () => {
     expect(suggestions(schema({}))).toEqual([]);
   });
