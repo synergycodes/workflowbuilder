@@ -9,8 +9,10 @@ import { serveSdk } from './serve-sdk.mjs';
 const sdkSource = path.resolve(import.meta.dirname, 'src/index.ts');
 const appConfig: InlineConfig = { configFile: false, logLevel: 'silent', plugins: [serveSdk()] };
 
-async function sdkEntryFor(command: 'serve' | 'build') {
-  const config = await resolveConfig(appConfig, command);
+type Run = { mode?: string; isPreview?: boolean };
+
+async function sdkEntryFor(command: 'serve' | 'build', { mode = 'development', isPreview = false }: Run = {}) {
+  const config = await resolveConfig(appConfig, command, mode, mode, isPreview);
   const entryAlias = config.resolve.alias.find(
     ({ find }) => typeof find !== 'string' && find.test('@workflowbuilder/sdk'),
   );
@@ -24,6 +26,8 @@ afterEach(() => {
 
 describe('serveSdk', () => {
   it('leaves the SDK to its package exports unless WB_SDK_SOURCE=1 is set', async () => {
+    vi.stubEnv('WB_SDK_SOURCE', '');
+
     expect(await sdkEntryFor('serve')).toBeUndefined();
   });
 
@@ -39,5 +43,12 @@ describe('serveSdk', () => {
     vi.stubEnv('WB_SDK_SOURCE', '1');
 
     expect(await sdkEntryFor('build')).toBeUndefined();
+  });
+
+  it('keeps tests and `vite preview` on the built SDK, even with WB_SDK_SOURCE=1 set', async () => {
+    vi.stubEnv('WB_SDK_SOURCE', '1');
+
+    expect(await sdkEntryFor('serve', { mode: 'test' })).toBeUndefined();
+    expect(await sdkEntryFor('serve', { mode: 'production', isPreview: true })).toBeUndefined();
   });
 });

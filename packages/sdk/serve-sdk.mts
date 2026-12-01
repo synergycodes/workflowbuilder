@@ -32,8 +32,9 @@ export function serveSdk(): Plugin {
   return {
     name: 'wb-sdk:serve-sdk',
     apply: 'serve',
-    config() {
-      if (!isSdkSourceMode()) return;
+    // Vitest and `vite preview` resolve their config as `serve` too.
+    config(_config, { mode, isPreview }) {
+      if (!isSdkSourceMode() || isPreview || mode === 'test') return;
       console.warn('[sdk] WB_SDK_SOURCE=1: serving the SDK from source. This is not the build that ships.');
       return {
         resolve: { alias: sdkSourceAlias() },
