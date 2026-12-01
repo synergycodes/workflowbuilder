@@ -27,10 +27,7 @@
   }
 }
 
-.l {
-  composes: wb-text-body-s from global;
-}
-
+.l,
 .m,
 .s {
   composes: wb-text-body-s from global;
