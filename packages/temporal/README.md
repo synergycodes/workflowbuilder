@@ -145,6 +145,8 @@ const prompt = resolveTemplate(node.config.systemPrompt, context);
 
 The picker writes `nodes` and `global` references; the resolver also reads `trigger` and `variables`, from the trigger payload and the run's variables. A plain reference that does not resolve throws. Two modifiers opt into a fallback instead: `{{nodes.writer-1.response?}}` yields `''`, and `{{nodes.writer-1.response | default:'n/a'}}` yields `n/a`. A value that is not a string is inserted as JSON.
 
+A reference is accepted only in the form the picker stores it: no whitespace inside the braces and no empty path segment. `{{ nodes.writer-1.response }}` fails as `template_malformed`, so a hand-written template that pads the braces has to drop the padding. Whitespace is allowed only around the `|` and `:` of the `default` modifier. The full grammar is in the execution-core README under ["Template references"](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/README.md#template-references).
+
 Both failures are a `PermanentNodeExecutionError`, so the node is not retried:
 
 - `template_malformed`: the reference does not follow the grammar, for example `{{nodes.writer?x}}`.
