@@ -21,6 +21,7 @@ const panels = () => {
 const openLibrary = (open: boolean) => act(() => useStore.getState().setPaletteOpen(open));
 const openProperties = (open: boolean) => act(() => useStore.getState().setPropertiesPanelOpen(open));
 const selectedInSdk = () => useStore.getState().selectedNodesIds;
+const select = (nodeIds: string[]) => act(() => useStore.setState({ selectedNodesIds: nodeIds }));
 const startRun = (id = 'exec-1') => act(() => setExecutionStarted(id, `/api/executions/${id}/stream`));
 const reset = () => act(() => resetExecution());
 
@@ -143,6 +144,39 @@ describe('useRunFitsCanvas', () => {
     act(() => applyEvent(event({ type: 'execution_completed', payload: undefined })));
 
     expect(panels()).toEqual({ library: true, properties: true });
+  });
+
+  it('opens the properties panel, and only it, when another node is selected during the run', () => {
+    mount();
+    startRun();
+    select(['other']);
+
+    expect(panels()).toEqual({ library: false, properties: true });
+  });
+
+  it('opens the properties panel for a node selected after the run ended', () => {
+    mount();
+    startRun();
+    act(() => applyEvent(event({ type: 'execution_completed', payload: undefined })));
+    select(['other']);
+
+    expect(panels().properties).toBe(true);
+  });
+
+  it('keeps the properties panel collapsed when the selection is cleared during the run', () => {
+    mount();
+    startRun();
+    select([]);
+
+    expect(panels().properties).toBe(false);
+  });
+
+  it('leaves the properties panel alone on a selection outside a run', () => {
+    openProperties(false);
+    mount();
+    select(['other']);
+
+    expect(panels().properties).toBe(false);
   });
 
   it('brings both panels back on Reset', () => {

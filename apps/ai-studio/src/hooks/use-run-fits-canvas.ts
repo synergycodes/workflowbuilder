@@ -8,13 +8,16 @@ type PanelsBeforeRun = { isPaletteOpen: boolean; isPropertiesPanelOpen: boolean 
 /**
  * A run collapses the node library and the properties panel once, when it starts, and fits the diagram into the room
  * they leave; Reset brings back only a panel still collapsed, so what the person opened during the run stays open,
- * and fits the diagram again. The selection stays as it is.
+ * and fits the diagram again. The selection stays as it is; selecting something else until Reset opens the properties
+ * panel again.
  */
 export function useRunFitsCanvas() {
   const executionId = useExecutionStore((state) => state.executionId);
+  const selection = useStore((state) => [...state.selectedNodesIds, ...state.selectedEdgesIds].join(','));
   const fitView = useFitView();
   const beforeRunRef = useRef<PanelsBeforeRun | undefined>(undefined);
   const shownRunRef = useRef<string | undefined>(undefined);
+  const shownSelectionRef = useRef(selection);
 
   useEffect(() => {
     const { isPaletteOpen, isPropertiesPanelOpen, setPaletteOpen, setPropertiesPanelOpen } = useStore.getState();
@@ -40,4 +43,13 @@ export function useRunFitsCanvas() {
     if (executionId !== undefined || shownRunRef.current !== undefined) fitView();
     shownRunRef.current = executionId;
   }, [executionId, fitView]);
+
+  // Keyed on the selection alone, so a run start, which keeps the selection, does not undo the collapse.
+  useEffect(() => {
+    if (selection === shownSelectionRef.current) return;
+    shownSelectionRef.current = selection;
+    if (selection && useExecutionStore.getState().executionId !== undefined) {
+      useStore.getState().setPropertiesPanelOpen(true);
+    }
+  }, [selection]);
 }
