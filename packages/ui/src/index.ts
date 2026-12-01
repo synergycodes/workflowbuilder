@@ -11,6 +11,7 @@ export * from './components/chip';
 export * from './components/collapsible';
 export * from './components/date-picker';
 export * from './components/edge';
+export * from './components/icon';
 export * from './components/input';
 export * from './components/menu';
 export * from './components/modal';
@@ -33,3 +34,6 @@ export * from './shared/types/popup-placement';
 export * from './shared/types/selector-size';
 export * from './shared/types/with-icon';
 export * from './shared/types/field';
+
+// Shared
+export * from './shared/portal-container/portal-container';

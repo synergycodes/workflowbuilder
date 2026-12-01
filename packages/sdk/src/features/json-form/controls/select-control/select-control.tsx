@@ -1,7 +1,6 @@
 import { Select, type SelectBaseProps } from '@workflowbuilder/ui';
 
-import { Icon } from '@workflow-builder/icons';
-
+import { Icon } from '../../../../icon/icon';
 import type { PrimitiveFieldSchema } from '../../../../node/node-schema';
 import type { SelectControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
@@ -20,7 +19,7 @@ function SelectControl(props: SelectControlProps) {
         },
   );
 
-  const onChange: SelectBaseProps['onChange'] = (_event, value) => {
+  const onValueChange: SelectBaseProps['onValueChange'] = (value) => {
     handleChange(path, value);
   };
 
@@ -30,7 +29,7 @@ function SelectControl(props: SelectControlProps) {
         value={data ?? null}
         items={items ?? []}
         disabled={isDisabled}
-        onChange={onChange}
+        onValueChange={onValueChange}
         placeholder={schema.placeholder}
       />
     </ControlWrapper>

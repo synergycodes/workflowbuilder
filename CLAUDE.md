@@ -23,7 +23,7 @@ Three onboarding paths (A installs from npm; B, C run the repo locally). README 
 | `pnpm build`                               | -    | Build the demo app                                                                                       |
 | `pnpm test`                                | -    | Run tests in every workspace that defines a `test` script (`pnpm -r test`)                               |
 | `pnpm e2e`                                 | -    | AI Studio browser tests on the full stack with a fake LLM. Needs `pnpm e2e:db:up` once (Postgres, 5442)  |
-| `pnpm check`                               | -    | Lint + typecheck + format + deploy Dockerfile air-gap guard                                              |
+| `pnpm check`                               | -    | Lint + Stylelint + typecheck + format + deploy Dockerfile air-gap guard                                  |
 | `pnpm release:version <pkg>`               | -    | Maintainer: consume one published package's changesets (computes `changeset version --ignore …`)         |
 | `pnpm release:tag <pkg>`                   | -    | Maintainer: create and push `@workflowbuilder/<pkg>@X.Y.Z` from the tip of `release`. The push publishes |
 
@@ -32,6 +32,8 @@ Path B is UI-only and does not need Docker. Path C requires `pnpm infra:up` befo
 App builds and dev servers consume the prebuilt `packages/ui/dist` (created on install). After editing `packages/ui/src`, run `pnpm build:ui` (or keep `pnpm --filter @workflowbuilder/ui dev` watching) - app commands do not rebuild it.
 
 The same applies to `@workflowbuilder/temporal`: the worker and the backend import its built `dist`, so after editing `packages/temporal/src` run `pnpm build:temporal` (or keep `pnpm --filter @workflowbuilder/temporal dev` watching) before `pnpm dev:worker` picks the change up.
+
+The SDK is the exception: demo and AI Studio alias `@workflowbuilder/sdk` to `packages/sdk/src`, so an SDK edit shows up at once with no build. The price is that nothing checks the shipped CSS until a build runs, so after editing SDK styles run `pnpm build:lib` before pushing - it rebuilds tokens, UI and SDK and runs the built-CSS checker on each. CI runs the same on every PR.
 
 ### Agent signals
 
@@ -62,7 +64,6 @@ apps/
   execution-worker/ - Temporal worker built on @workflowbuilder/temporal: node executors + DB store (task queue: workflow-execution)
   docs/             - Astro + Starlight documentation site
   e2e/              - Playwright tests for AI Studio on the full stack, with a fake LLM (own ports and database; not in `pnpm test`)
-  icons/            - Icon generation pipeline
   tools/            - @workflow-builder/tools workspace (decision-log collector, lint-staged config)
 packages/
   ai-config/        - Private, source-only: the AI_API_KEY / AI_BASE_URL / AI_MODEL contract, one copy shared by backend and worker
@@ -103,7 +104,7 @@ Each workspace has its own context. Read the relevant file before extending a wo
 Shared types: `packages/types/` (imported as `@workflow-builder/types/*`).
 AI configuration contract: `packages/ai-config/` (imported as `@workflow-builder/ai-config`; `aiConfig()` tells backend and worker whether the LLM is configured and what is missing).
 Temporal connection config: `packages/temporal-connection/` (imported as `@workflow-builder/temporal-connection`; `temporalConfig()` gives backend and worker their connect options and namespace).
-Icons: `apps/icons/` (imported as `@workflow-builder/icons`).
+Icons: the registry and `Icon` live in `packages/sdk/src/icon/` (exported from `@workflowbuilder/sdk`); the renderer for icon data is `Icon` in `packages/ui`. Glyphs come from `@iconify-icons/ph`; apps register the icons their data names through `<WorkflowBuilder.Root icons>`.
 SDK: `packages/sdk/` (imported as `@workflowbuilder/sdk`).
 UI: `packages/ui/` (imported as `@workflowbuilder/ui`; styles via `@workflowbuilder/ui/styles.css`, `/index.css`, `/tokens.css`).
 
@@ -125,6 +126,7 @@ Backend reads `DATABASE_URL` and `TEMPORAL_ADDRESS`; defaults work out of the bo
 | ESLint     | `pnpm lint` / `pnpm lint:fix` | Per-workspace configs                                                                                   |
 | Prettier   | `pnpm format`                 | Sorts imports via `@trivago/prettier-plugin-sort-imports`                                               |
 | TypeScript | `pnpm typecheck`              | Per-workspace `tsconfig.json`                                                                           |
+| Stylelint  | `pnpm lint:styles`            | Workspace CSS: every `var(--name)` must exist, see `packages/tokens/README.md`                          |
 | Knip       | `pnpm knip`                   | Detects unused exports/dependencies. Run by hand: not part of `pnpm check` or CI                        |
 | Vitest     | `pnpm test`                   | Runs in every workspace with a `test` script — recursive, so a new workspace is picked up automatically |
 | Playwright | `pnpm e2e`                    | AI Studio end to end; starts and stops its own stack. Not part of `pnpm test` or `pnpm check`           |

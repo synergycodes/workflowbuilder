@@ -66,10 +66,10 @@ describe('NodePanel.Overlay', () => {
     expect(shell.querySelector('[data-testid="ring"]')).not.toBeNull();
   });
 
-  it('renders nothing when isVisible is false', () => {
+  it('renders nothing when visible is false', () => {
     const shell = render(
       <NodePanel.Root selected={false}>
-        <NodePanel.Overlay isVisible={false}>
+        <NodePanel.Overlay visible={false}>
           <span data-testid="ring" />
         </NodePanel.Overlay>
       </NodePanel.Root>,
@@ -95,6 +95,51 @@ describe('NodePanel.Overlay', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('Unknown children detected'));
     expect(shell.querySelector('[data-testid="first"]')).not.toBeNull();
     expect(shell.querySelector('[data-testid="second"]')).toBeNull();
+  });
+});
+
+describe('NodePanel.Footer', () => {
+  it('is an accepted slot rendered after the content, also when the content is hidden', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const shell = render(
+      <NodePanel.Root selected={false}>
+        <NodePanel.Footer>
+          <span data-testid="footer" />
+        </NodePanel.Footer>
+        <NodePanel.Header>header</NodePanel.Header>
+        <NodePanel.Content>
+          <span data-testid="content" />
+        </NodePanel.Content>
+      </NodePanel.Root>,
+    );
+
+    expect(error).not.toHaveBeenCalled();
+    expect(shell.lastElementChild?.matches('[data-testid="footer"]')).toBe(true);
+    expect(shell.querySelector('[data-testid="content"]')).not.toBeNull();
+
+    act(() =>
+      root.render(
+        <NodePanel.Root selected={false}>
+          <NodePanel.Content visible={false}>content</NodePanel.Content>
+          <NodePanel.Footer>
+            <span data-testid="footer" />
+          </NodePanel.Footer>
+        </NodePanel.Root>,
+      ),
+    );
+    expect(shell.querySelector('[data-testid="footer"]')).not.toBeNull();
+  });
+
+  it('renders nothing when visible is false', () => {
+    const shell = render(
+      <NodePanel.Root selected={false}>
+        <NodePanel.Footer visible={false}>
+          <span data-testid="footer" />
+        </NodePanel.Footer>
+      </NodePanel.Root>,
+    );
+
+    expect(shell.querySelector('[data-testid="footer"]')).toBeNull();
   });
 });
 

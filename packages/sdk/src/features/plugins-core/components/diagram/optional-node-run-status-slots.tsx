@@ -46,8 +46,17 @@ export function NodeOverlaySlots({ nodeId, isValid }: { nodeId: string; isValid?
     <>
       <OptionalNodeOverlay nodeId={nodeId} />
       <OptionalNodeCorner nodeId={nodeId}>
-        <Status status={isValid === false ? 'invalid' : undefined} />
+        <Status tone={isValid === false ? 'critical' : undefined} />
       </OptionalNodeCorner>
     </>
   );
 }
+
+/**
+ * Plugin slot below the canvas node's content, inside `NodePanel.Footer`. Empty
+ * by default; decorate `'OptionalNodeFooter'` to add a `NodeFooter`. Receives
+ * `nodeId`.
+ *
+ * @category Components
+ */
+export const OptionalNodeFooter = withOptionalComponentPlugins(OptionalWrapper, 'OptionalNodeFooter');

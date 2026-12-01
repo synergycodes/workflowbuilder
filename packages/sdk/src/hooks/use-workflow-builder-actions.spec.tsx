@@ -15,9 +15,11 @@ import { EditorHeaderPublish } from '../features/ui-extensions/components/editor
 import { EditorHeaderSaveAsPdf } from '../features/ui-extensions/components/editor-header-save-as-pdf';
 import { EditorHeaderVersion } from '../features/ui-extensions/components/editor-header-version';
 import { renderInRoot } from '../features/ui-extensions/test-utils';
-import { openModalWorkflowSettings } from '../features/variables/modals/modal-settings';
+import { openModalWorkflowSettings } from '../features/variables/modals/global/modal-settings';
+import type { DiagramModel } from '../node/common';
 import { useStore } from '../store/store';
 import { getTheme } from './theme';
+import { resetThemeStore } from './theme.test-utils';
 import { type WorkflowBuilderActions, useWorkflowBuilderActions } from './use-workflow-builder-actions';
 
 vi.mock('../features/integration/components/import-export/export-modal/open-export-modal', () => ({
@@ -32,7 +34,7 @@ vi.mock('../features/modals/template-selector/open-template-selector-modal', () 
   openTemplateSelectorModal: vi.fn(),
 }));
 
-vi.mock('../features/variables/modals/modal-settings', () => ({
+vi.mock('../features/variables/modals/global/modal-settings', () => ({
   openModalWorkflowSettings: vi.fn(),
 }));
 
@@ -51,6 +53,16 @@ vi.mock('@/features/changes-tracker/stores/use-changes-tracker-store', () => ({
 }));
 
 const changeLanguage = vi.spyOn(i18n, 'changeLanguage').mockResolvedValue((() => '') as never);
+
+const model: DiagramModel = {
+  name: 'Onboarding',
+  layoutDirection: 'DOWN',
+  diagram: {
+    nodes: [{ id: 'n1', position: { x: 0, y: 0 }, data: { type: 'action', icon: 'Plus', properties: {} } }],
+    edges: [],
+    viewport: { x: 0, y: 0, zoom: 1 },
+  },
+};
 
 function silenceConsoleError() {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -111,8 +123,7 @@ describe('useWorkflowBuilderActions', () => {
     // internal read-only guard, so restore the plain stub for every other test.
     vi.mocked(openTemplateSelectorModal).mockReset();
     vi.mocked(trackFutureChange).mockReset();
-    localStorage.clear();
-    delete document.documentElement.dataset.theme;
+    resetThemeStore();
     useStore.setState({
       isReadOnly: false,
       isPaletteOpen: false,
@@ -130,7 +141,6 @@ describe('useWorkflowBuilderActions', () => {
 
   afterEach(() => {
     localStorage.clear();
-    delete document.documentElement.dataset.theme;
   });
 
   it('renders without a ReactFlowProvider ancestor', () => {
@@ -170,6 +180,15 @@ describe('useWorkflowBuilderActions', () => {
       expect(openImportModal).toHaveBeenCalledTimes(1);
     });
 
+    it('openImport reads read-only mode when called, not when the actions are created', () => {
+      const { actions } = renderHook(useWorkflowBuilderActions);
+      useStore.setState({ isReadOnly: true });
+
+      actions.current!.openImport();
+
+      expect(openImportModal).not.toHaveBeenCalled();
+    });
+
     it('openExport delegates to openExportModal', () => {
       const { actions } = renderHook(useWorkflowBuilderActions);
 
@@ -197,6 +216,31 @@ describe('useWorkflowBuilderActions', () => {
       actions.current!.openTemplates();
 
       expect(useModalStore.getState().isOpen).toBe(false);
+    });
+  });
+
+  describe('loadWorkflow', () => {
+    it('replaces the diagram in the editor', () => {
+      const { actions } = renderHook(useWorkflowBuilderActions);
+
+      actions.current!.loadWorkflow(model);
+
+      const { nodes, workflowName, layoutDirection } = useStore.getState();
+      expect(nodes.map(({ id }) => id)).toEqual(['n1']);
+      expect(workflowName).toBe('Onboarding');
+      expect(layoutDirection).toBe('DOWN');
+      expect(trackFutureChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('is a no-op in read-only mode', () => {
+      useStore.setState({ isReadOnly: true, workflowName: 'Invoice approval' });
+      const { actions } = renderHook(useWorkflowBuilderActions);
+
+      actions.current!.loadWorkflow(model);
+
+      expect(useStore.getState().nodes).toEqual([]);
+      expect(useStore.getState().workflowName).toBe('Invoice approval');
+      expect(trackFutureChange).not.toHaveBeenCalled();
     });
   });
 
@@ -456,7 +500,6 @@ describe('useWorkflowBuilderActions', () => {
       actions.current!.setTheme('dark');
 
       expect(getTheme()).toBe('dark');
-      expect(document.documentElement.dataset.theme).toBe('dark');
     });
 
     it('toggleTheme flips theme', () => {
@@ -581,12 +624,14 @@ describe('useWorkflowBuilderActions', () => {
       kept.togglePalette();
       kept.setWorkflowName('stale');
       kept.openSettings();
+      kept.loadWorkflow(model);
 
       expect(await kept.save()).toBe('error');
       expect(onSave).not.toHaveBeenCalled();
       expect(useStore.getState().isPaletteOpen).toBe(false);
       expect(useStore.getState().workflowName).toBe('');
       expect(openModalWorkflowSettings).not.toHaveBeenCalled();
+      expect(trackFutureChange).not.toHaveBeenCalled();
     });
 
     it('keep working after the StrictMode simulated unmount and remount', async () => {

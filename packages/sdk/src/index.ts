@@ -151,6 +151,7 @@ export type {
   LayoutDirection,
   NodeIconAccent,
   PaletteItem,
+  PaletteGroup,
   PaletteItemOrGroup,
   TemplateModel,
 } from './node/common';
@@ -186,6 +187,7 @@ export { OptionalNodeContent } from './features/plugins-core/components/diagram/
 export {
   NodeOverlaySlots,
   OptionalNodeCorner,
+  OptionalNodeFooter,
   OptionalNodeHeaderEnd,
   OptionalNodeOverlay,
 } from './features/plugins-core/components/diagram/optional-node-run-status-slots';
@@ -254,6 +256,7 @@ export {
 } from './features/diagram/listeners/node-drag-start-listeners';
 
 export { getHandleId } from './features/diagram/handles/get-handle-id';
+export { getNodeAncestors } from './features/variables/utils/diagram/get-node-ancestors';
 
 // =============================================================================
 // JsonForms helpers (plugin schema authoring)
@@ -282,7 +285,6 @@ export {
   EDGE_OFFSET,
   SELF_CONNECTING_EDGE_LABEL_OFFSET,
 } from './features/diagram/edges/edge.consts';
-export { VARIABLE_NODES_KEY } from './features/variables/constants';
 
 // =============================================================================
 // i18n
@@ -294,23 +296,39 @@ export type { TranslationKey } from './features/i18n/i18next';
 // Icons
 // =============================================================================
 
-// Re-exported so consumer code (incl. plugin source distributions) resolves icons
-// entirely through @workflowbuilder/sdk without needing to install
-// @workflow-builder/icons separately. Icons is bundled into dist at build time
-// and inlined into dist/index.d.ts via vite-plugin-dts bundledPackages.
+export { Icon } from './icon/icon';
+export {
+  defineIcons,
+  registerIcons,
+  type IconNamesOf,
+  type IconSet,
+  type PluginIconNames,
+  type Register,
+  type WBIcon,
+} from './icon/icon-registry';
+export type { IconData } from '@workflowbuilder/ui';
 
-/**
- * Renders an icon by name. Names are typed via {@link WBIcon} —
- * autocomplete shows every icon bundled with the SDK.
- *
- * @category Icons
- */
-export { Icon } from '@workflow-builder/icons';
+// =============================================================================
+// Elements
+// =============================================================================
+// Single element types, for consumers assembling a `UISchema` piecemeal.
 
-/**
- * Union of every icon name shipped with the SDK. Use it to constrain
- * props that accept an icon (`icon: WBIcon`).
- *
- * @category Icons
- */
-export type { WBIcon } from '@workflow-builder/icons';
+export type { UISchemaElement } from './types/uischema';
+
+// =============================================================================
+// Variables
+// =============================================================================
+
+// Prefix of a node-output reference (`{{nodes.<nodeId>.<property>}}`).
+export { VARIABLE_NODES_KEY } from './features/variables/constants';
+
+// Documented in the docs guide "Use Variable Picker"; the type's JSDoc carries the API reference.
+export type {
+  VariableType,
+  VariableTypePrimitive,
+  VariableReference,
+} from '@workflow-builder/types/variables/variables';
+export type { NodeSchemaOutput, SourceHandleType } from '@workflow-builder/types/variables/node-output-schema';
+export { useNodeVariables } from './features/variables/hooks/use-node-variables';
+// Non-React counterpart of `useNodeVariables`; `undefined` until the node is indexed.
+export { getNodeVariablesSuggestions } from './features/variables/stores/core/get-node-variables-suggestions';
