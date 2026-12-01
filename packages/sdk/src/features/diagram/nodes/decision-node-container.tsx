@@ -29,9 +29,10 @@ export const DecisionNodeContainer = memo(({ id, data, selected }: Props) => {
   const layoutDirection = useStore((store) => store.layoutDirection);
   const handleTargetPosition = getHandlePosition({ direction: layoutDirection, handleType: 'target' });
   const connectionBeingDragged = useStore((store) => store.connectionBeingDragged);
+  const isReadOnly = useStore((store) => store.isReadOnly);
 
   return (
-    <NodeAsPortWrapper isConnecting={!!connectionBeingDragged} targetPortPosition={handleTargetPosition}>
+    <NodeAsPortWrapper connecting={!!connectionBeingDragged} targetPortPosition={handleTargetPosition}>
       <DecisionNodeTemplate
         id={id}
         selected={selected}
@@ -43,6 +44,7 @@ export const DecisionNodeContainer = memo(({ id, data, selected }: Props) => {
         accent={accent}
         decisionBranches={decisionBranches}
         isValid={isValid}
+        isAddDisabled={isReadOnly}
         onAddBranch={() => addBranchToNode(id)}
       />
     </NodeAsPortWrapper>

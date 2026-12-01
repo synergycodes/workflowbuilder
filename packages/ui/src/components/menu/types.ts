@@ -1,4 +1,3 @@
-import { ItemSize } from '@ui/shared/types/item-size';
 import { ListItem } from '@ui/shared/types/list-item';
 
 export const MENU_ITEM_TONES = ['default', 'critical'] as const;
@@ -29,11 +28,10 @@ export type MenuItemProps = ListItem & {
   tone?: MenuItemTone;
   /**
    * Marks the item as the current choice. When any item of a menu defines
-   * `selected`, the menu renders its items as a radio group
-   * (`menuitemradio` with `aria-checked`) and highlights the selected one.
+   * `selected`, the menu wraps its items in a radio group and renders the
+   * items that define it as `menuitemradio` with `aria-checked`, highlighting
+   * the selected one. Items that leave it undefined stay plain `menuitem`s.
    */
   selected?: boolean;
   onClick?: () => void;
-  /** Ignored: `Menu` sizes every row with its own `size` prop. */
-  size?: ItemSize;
 };

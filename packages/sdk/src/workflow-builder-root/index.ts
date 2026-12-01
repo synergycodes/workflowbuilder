@@ -11,4 +11,5 @@ export type {
   WorkflowBuilderPlugin,
   WorkflowBuilderReactFlowProps,
   WorkflowBuilderRootProps,
+  WorkflowBuilderVersion,
 } from './workflow-builder-root.types';

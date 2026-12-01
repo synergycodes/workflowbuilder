@@ -3,16 +3,17 @@ name: PR Check
 # Runs on every PR to give reviewers fast feedback on whether the change
 # is safe to merge. Two things are gated here: the published packages
 # @workflowbuilder/sdk, @workflowbuilder/ui (plus its private
-# @workflowbuilder/ui-tokens build) and @workflowbuilder/temporal, and the
-# execution pipeline (execution-core, backend, execution-worker) — whose
-# determinism tests guard Temporal replay safety and so must not be able to
-# regress silently. Plus the deploy compose files, which ship to the demo VM on
+# @workflowbuilder/ui-tokens build), @workflowbuilder/temporal and
+# @workflowbuilder/mcp, and the execution pipeline (execution-core, backend,
+# execution-worker) — whose determinism tests guard Temporal replay safety and
+# so must not be able to regress silently. Plus the deploy compose files, which ship to the demo VM on
 # every deploy, the deploy Dockerfile's air-gap boundary (every RUN after
 # `pnpm fetch` must be --network=none), and global format consistency.
 # apps/docs has its own path-filtered workflow (pr-check-docs.yml); demo and
-# ai-studio are not built or type-checked here — they're internal and have their
+# ai-studio are not linted or type-checked here — they're internal and have their
 # own broken-state tolerances — but their CSS goes through the style lint below
-# like every other workspace's.
+# like every other workspace's. ai-studio is built and driven in a browser by the
+# e2e job, on the full stack (backend, Temporal, worker) with a fake LLM.
 
 # PRs into main and release get checks. Add an integration branch here for
 # the time it is the base of stacked PRs.
@@ -126,6 +127,40 @@ jobs:
       - name: Build
         run: npm run build
 
+  temporal-sample:
+    name: Temporal sample typecheck + build
+    runs-on: ubuntu-latest
+    # Two npm projects outside the pnpm workspace: deps come from npm like any consumer's.
+    # No tests by design: the sample demonstrates the plugin rather than testing it.
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            examples/workflow-builder-temporal/worker/package-lock.json
+            examples/workflow-builder-temporal/editor/package-lock.json
+
+      - name: Install worker dependencies
+        working-directory: examples/workflow-builder-temporal/worker
+        run: npm ci
+
+      - name: Typecheck worker
+        working-directory: examples/workflow-builder-temporal/worker
+        run: npm run typecheck
+
+      - name: Install editor dependencies
+        working-directory: examples/workflow-builder-temporal/editor
+        run: npm ci
+
+      - name: Build editor
+        working-directory: examples/workflow-builder-temporal/editor
+        run: npm run build
+
   temporal:
     name: Temporal plugin lint + typecheck + test + build
     runs-on: ubuntu-latest
@@ -206,6 +241,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: true
+          # smoke:package starts code installed from the registry outside the lockfile; it must not find the token.
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -222,19 +259,35 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: pnpm --filter mcp-server lint
+        run: pnpm --filter @workflowbuilder/mcp lint
 
       - name: Typecheck
-        run: pnpm --filter mcp-server typecheck
+        run: pnpm --filter @workflowbuilder/mcp typecheck
 
       - name: Test
-        run: pnpm --filter mcp-server test
+        run: pnpm --filter @workflowbuilder/mcp test
 
       - name: Build
-        run: pnpm --filter mcp-server build
+        run: pnpm --filter @workflowbuilder/mcp build
+
+      - name: Pack with the publish-time checks
+        # `prepack` for real: dist/ stamped with HEAD and a tree that install and build left clean.
+        # smoke:package packs with the clean-tree check off, so this is its only run before a tag.
+        working-directory: packages/mcp-server
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
 
       - name: Smoke test against the real docs and API
-        run: pnpm --filter mcp-server smoke
+        run: pnpm --filter @workflowbuilder/mcp smoke
+
+      - name: Smoke test the packed package outside the repo
+        # Installs the tarball with production dependencies only and starts it through npx, the way
+        # consumers do. Fails when the server imports a build-time module or dist/data is missing.
+        run: pnpm --filter @workflowbuilder/mcp smoke:package
+
+      - name: Verify the published shape
+        # Version pinned so a tool release cannot redden PRs on its own.
+        working-directory: packages/mcp-server
+        run: pnpm dlx publint@0.3.24
 
   deploy-compose:
     name: Deploy compose files parse
@@ -349,3 +402,66 @@ jobs:
 
       - name: Test
         run: pnpm --filter @workflow-builder/execution-core --filter @workflow-builder/ai-config --filter @workflow-builder/temporal-connection --filter @workflow-builder/backend --filter @workflow-builder/execution-worker test
+
+  e2e:
+    name: AI Studio end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The one job with infra it cannot start itself: Postgres. The suite starts the rest
+    # (Temporal's dev server, a fake LLM, backend, worker, the built AI Studio): apps/e2e/README.md.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wb
+          POSTGRES_PASSWORD: wb
+        ports:
+          - 5442:5432
+        options: >-
+          --health-cmd "pg_isready -U wb -d postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: npm i -g corepack@latest
+
+      - name: Install pnpm
+        run: corepack prepare
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm --filter @workflow-builder/e2e exec playwright install --with-deps chromium
+
+      - name: Lint
+        run: pnpm --filter @workflow-builder/e2e lint
+
+      - name: Typecheck
+        run: pnpm --filter @workflow-builder/e2e typecheck
+
+      - name: End-to-end tests
+        # Under the job's limit: a step timeout fails the step, so failure() below still uploads the logs.
+        timeout-minutes: 15
+        run: pnpm e2e
+
+      - name: Upload the Playwright report and stack logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            apps/e2e/playwright-report/
+            apps/e2e/test-results/
+          retention-days: 7

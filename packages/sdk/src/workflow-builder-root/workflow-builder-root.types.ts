@@ -1,3 +1,4 @@
+import type { EdgeEndpoint } from '@workflowbuilder/ui';
 import type { Connection, EdgeProps, ReactFlowProps } from '@xyflow/react';
 import type { ComponentType, PropsWithChildren, ReactElement } from 'react';
 
@@ -8,7 +9,9 @@ import type {
   PluginTranslationResource,
 } from '../features/json-form/extension-registry';
 import type { BuiltInControls } from '../features/ui-extensions/built-in-controls';
+import type { Theme } from '../hooks/theme';
 import type { WorkflowBuilderActions } from '../hooks/use-workflow-builder-actions';
+import type { IconSet } from '../icon/icon-registry';
 import type { LayoutDirection, PaletteItemOrGroup, TemplateModel } from '../node/common';
 import type { WorkflowBuilderEdge, WorkflowBuilderNode } from '../node/node-data';
 import type { OnSaveExternal } from '../types/integration';
@@ -71,10 +74,13 @@ export type WorkflowBuilderPlugin = () => void;
  * `localStorage` default.
  *
  * `autoSave` controls the automatic saves of every variant: the save after a
- * change that comes more than 10 seconds after the last successful save, and
- * the save on tab close. Defaults to `true`. They write only
+ * change that comes more than 10 seconds after the last successful save, the
+ * save on tab close, and the save when the Root unmounts (for example on a route
+ * change in a single-page app). Defaults to `true`. They write only
  * unsaved changes, so an editor that was only looked at never writes. `false`
- * turns both off; the built-in Save button and `actions.save()` still write.
+ * turns them all off; the built-in Save button and `actions.save()` still write.
+ * A change of `autoSave` in the same render that unmounts the Root does not
+ * apply: the save on unmount follows the previous value.
  *
  * @category Integration
  */
@@ -190,6 +196,18 @@ export type WorkflowBuilderReactFlowProps = Omit<
 export type WorkflowBuilderLogo = string | { light: string; dark: string } | ReactElement;
 
 /**
+ * Version shown in the editor header version chip, supplied through `<EditorHeaderVersion>`.
+ *
+ * @category Core
+ */
+export type WorkflowBuilderVersion = {
+  /** Version number shown in the chip. */
+  number: number;
+  /** Marks the version as an unpublished draft. */
+  isDraft: boolean;
+};
+
+/**
  * What `onLoad` on `<WorkflowBuilder.Root>` receives once the initial load finished.
  *
  * @category Core
@@ -240,9 +258,9 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    * `EdgeProps` directly). The only SDK-specific step is registering it here
    * instead of via ReactFlow's `edgeTypes`. See ReactFlow's "Custom Edges"
    * guide: https://reactflow.dev/learn/customization/custom-edges. To match the
-   * built-in selection and hover look, reuse the exported `useLabelEdgeHover`
-   * and `EnhancedBaseEdge`, or restyle selection globally via the
-   * `--wb-public-edge-color-select` CSS variable. A custom edge does not inherit
+   * built-in look and get run states set by plugins, draw the path with the
+   * exported `OptionalEdgePath` (`hovered` from `useLabelEdgeHover`), or
+   * `EdgePath` without the slot. A custom edge does not inherit
    * the built-in self-connecting loop or label rendering.
    *
    * **Must be a stable reference** (same rationale as `nodeTemplates`).
@@ -278,6 +296,12 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
   logoHref?: string;
   /** Initial layout direction (`'RIGHT'` or `'DOWN'`). */
   layoutDirection?: LayoutDirection;
+  /**
+   * Icons that nodes, palette items and templates refer to by name, built with `defineIcons`.
+   * They render synchronously and only these end up in the bundle.
+   * Read when an icon renders: set it once, a later change does not refresh icons already on the canvas.
+   */
+  icons?: IconSet;
   /** Initial nodes rendered on first mount. */
   initialNodes?: WorkflowBuilderNode[];
   /** Initial edges rendered on first mount. */
@@ -300,10 +324,20 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    */
   reactFlowProps?: WorkflowBuilderReactFlowProps;
   /**
-   * Hides built-in controls of the editor header, the palette and the properties panel. Keys: `save`,
-   * `readOnlyToggle`, `themeToggle`, `languageSelector`, `settings`, `workflowRename`, `export`,
-   * `import`, `templates`, `paletteToggle`, `delete`, `propertiesPanelToggle`. Every key defaults to
-   * `true` (shown); `false` hides the control. Hiding a control never blocks what it does: the
+   * Controlled theme. When set, the editor renders this value and never persists its own; pass
+   * `onThemeChange` to follow the editor's theme toggle. Without it the theme is pinned.
+   */
+  theme?: Theme;
+  /**
+   * Called with the requested theme when the user toggles it (app bar or
+   * `useWorkflowBuilderActions().setTheme`) while `theme` is controlled. Not called for a `setTheme` made
+   * in a layout effect while the editor mounts; call it from `useEffect` or later.
+   */
+  onThemeChange?: (theme: Theme) => void;
+  /**
+   * Hides built-in controls of the editor header, the palette and the properties panel; the keys are
+   * listed in {@link BuiltInControl}. Hiding `workflowName` (the title) also hides renaming. Every key defaults
+   * to `true` (shown); `false` hides the control. Hiding a control never blocks what it does: the
    * action stays reachable programmatically (e.g. `useWorkflowBuilderActions`), and its keyboard
    * shortcut (if any - e.g. the Delete key) keeps working. The palette starts collapsed, so hiding
    * `paletteToggle` means it never opens unless the app calls `setPaletteOpen(true)` itself, e.g.
@@ -319,4 +353,10 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    * ```
    */
   builtInControls?: BuiltInControls;
+  /**
+   * Terminator every edge ends with at its target: `'arrow'`, `'circle'` or `'none'` (the default). It has
+   * the colour of the line in every state. Applies to the built-in edges, the edge drawn while connecting and any
+   * custom edge drawn with `OptionalEdgePath` or `EdgePath`; an `endpoint` passed to those wins for that edge.
+   */
+  edgeEndpoint?: EdgeEndpoint;
 }>;

@@ -45,23 +45,24 @@ The undo/redo stack is powered by the [Undo/Redo plugin](/plugins/undo-redo/).
 
 ## Auto-save
 
-Workflow Builder automatically persists workflow changes in the background without interrupting the user experience: after a change that comes more than 10 seconds after the last save, and before the user exits the application. It writes only unsaved changes, so a tab the user only looked at never writes. `autoSave: false` on the integration turns this off; see [Automatic saves](/guides/configuring-the-editor/#automatic-saves). The save destination depends on the integration strategy:
+Workflow Builder automatically persists workflow changes in the background without interrupting the user experience: after a change that comes more than 10 seconds after the last save, before the user exits the application, and when the editor unmounts, for example on a route change in a single-page app. It writes only unsaved changes, so a tab the user only looked at never writes. `autoSave: false` on the integration turns this off; see [Automatic saves](/guides/configuring-the-editor/#automatic-saves). The save destination depends on the integration strategy:
 
 - **localStorage** - saves to `localStorage` under the key `workflowBuilderDiagram`, making it suitable for prototypes and single-user setups
 - **REST API** - POSTs the diagram JSON to your endpoint, supporting production-grade, multi-user environments
 
 ## Keyboard shortcuts
 
-| Action     | Windows / Linux | macOS         |
-| ---------- | --------------- | ------------- |
-| Copy       | `Ctrl+C`        | `Cmd+C`       |
-| Paste      | `Ctrl+V`        | `Cmd+V`       |
-| Cut        | `Ctrl+X`        | `Cmd+X`       |
-| Select all | `Ctrl+A`        | `Cmd+A`       |
-| Zoom in    | `Ctrl++`        | `Cmd++`       |
-| Zoom out   | `Ctrl+-`        | `Cmd+-`       |
-| Undo       | `Ctrl+Z`        | `Cmd+Z`       |
-| Redo       | `Ctrl+Shift+Z`  | `Cmd+Shift+Z` |
+| Action      | Windows / Linux | macOS         |
+| ----------- | --------------- | ------------- |
+| Copy        | `Ctrl+C`        | `Cmd+C`       |
+| Paste       | `Ctrl+V`        | `Cmd+V`       |
+| Cut         | `Ctrl+X`        | `Cmd+X`       |
+| Select all  | `Ctrl+A`        | `Cmd+A`       |
+| Zoom in     | `Ctrl++`        | `Cmd++`       |
+| Zoom out    | `Ctrl+-`        | `Cmd+-`       |
+| Zoom to fit | `Shift+1`       | `Shift+1`     |
+| Undo        | `Ctrl+Z`        | `Cmd+Z`       |
+| Redo        | `Ctrl+Shift+Z`  | `Cmd+Shift+Z` |
 
 ## See also
 

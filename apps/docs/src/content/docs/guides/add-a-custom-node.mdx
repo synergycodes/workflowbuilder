@@ -105,7 +105,7 @@ export const webhookNode: PaletteItem<WebhookNodeSchema> = {
   type: 'webhook',
   label: 'Webhook',
   description: 'Send data to an external HTTP endpoint',
-  icon: 'Globe', // see the WBIcon name union for valid icon names
+  icon: 'Globe', // a name registered through <WorkflowBuilder.Root icons>
   accent: 'blue',
   defaultPropertiesData,
   schema,
@@ -207,7 +207,7 @@ The full reference for renderer/cell/translation registration lives at [Custom J
 
 ## 7. (Optional) Custom node template
 
-The built-in renderer gives every node a header and one input + one output handle. When you need a different handle layout or a different shape, register a custom template under [`nodeTemplates`](/api/types/nodetemplatesmap/) keyed by the palette `type` string. No plugin needed.
+The built-in renderer gives every node a header and one input + one output handle. When you need a different handle layout or a different shape, register a custom template under [`nodeTemplates`](/api/components/workflowbuildernodetemplates/) keyed by the palette `type` string. No plugin needed.
 
 The template below uses the SDK's own building blocks (`NodePanel`, `NodeIcon`,
 `NodeDescription`) from the [`@workflowbuilder/ui`](/ui-library/overview/) component
@@ -249,7 +249,7 @@ export const MyNodeTemplate = memo(
           <NodeIcon icon={iconElement} accent={accent} disabled={disabled} />
           <NodeDescription label={label} description={description} disabled={disabled} />
         </NodePanel.Header>
-        <NodePanel.Handles isVisible={showHandles}>
+        <NodePanel.Handles visible={showHandles}>
           <Handle id={handleTargetTopId} type="target" position={Position.Top} />
           <Handle id={handleTargetLeftId} type="target" position={Position.Left} />
           <Handle id={handleSourceBottomId} type="source" position={Position.Bottom} />
@@ -278,6 +278,31 @@ Wire it through the `nodeTemplates` prop on `<WorkflowBuilder.Root>`:
 The key must match the palette item's `type`. Keys that collide with built-in template names (`'node'`, `'start-node'`, `'ai-node'`, `'decision-node'`) override the built-in renderer for that node category. This affects rendering only — a node is an entry point because of its `isStartNode` flag, never because of the template it draws with. Declare `nodeTemplates` at module level — recreating the map on every render busts ReactFlow's internal memoisation and remounts every node on the canvas.
 
 The same template renders the canvas node, the palette thumbnail and the drag ghost. In the palette `data` and `layoutDirection` are `undefined` — read them with optional chaining and fall back to defaults. The palette passes `selected` for the drag ghost (the Node Active ring) and `disabled` for entries that cannot be added, for example in read-only mode; forward both to `NodePanel.Root`, `NodeIcon` and `NodeDescription`, otherwise your entry looks draggable while the palette is locked.
+
+A custom template gets no validation badge and no [run status slots](/guides/build-a-plugin/#available-slots) unless it renders them. The built-in templates do it like this, on canvas nodes only (the palette passes `showHandles={false}`):
+
+```tsx
+import { NodeOverlaySlots, OptionalNodeFooter, OptionalNodeHeaderEnd } from '@workflowbuilder/sdk';
+
+// `id` and `isValid` come from WorkflowBuilderNodeTemplateProps too.
+const isCanvasNode = showHandles;
+
+<NodePanel.Root selected={selected} disabled={disabled}>
+  <NodePanel.Header>
+    {/* NodeIcon, NodeDescription */}
+    {isCanvasNode && <OptionalNodeHeaderEnd nodeId={id} />}
+  </NodePanel.Header>
+  <NodePanel.Footer visible={isCanvasNode}>
+    <OptionalNodeFooter nodeId={id} />
+  </NodePanel.Footer>
+  <NodePanel.Overlay visible={isCanvasNode}>
+    <NodeOverlaySlots nodeId={id} isValid={isValid} />
+  </NodePanel.Overlay>
+  {/* NodePanel.Handles */}
+</NodePanel.Root>;
+```
+
+Keep `OptionalNodeHeaderEnd` the last child of the header. `NodeOverlaySlots` renders `OptionalNodeOverlay` and `OptionalNodeCorner` with the validation `Status`; put it inside `NodePanel.Overlay`, which it does not render itself.
 
 One thing the custom template path does **not** include: `NodeAsPortWrapper` (drag-to-create connections by dropping onto the node body). If you need that, register a custom node container through a plugin instead — see [Build a plugin](/guides/build-a-plugin/).
 

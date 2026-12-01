@@ -9,20 +9,22 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { libInjectCss } from 'vite-plugin-lib-inject-css';
 
 import { combineCssBundle } from './combine-css-bundle.mts';
-import { boxSizingPlugin } from './postcss-box-sizing.mts';
-import { layerRootDefaultsPlugin } from './postcss-layer-root-defaults.mts';
+import { DEFAULTS_LAYER } from './postcss-layer-root-defaults.mts';
+import { editorPostcssPlugins } from './postcss-pipeline.mts';
 
 const rootDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 const componentEntries = [
   'accordion',
   'avatar',
+  'badge-label',
   'button',
   'checkbox',
   'chip',
   'collapsible',
   'date-picker',
   'edge',
+  'icon',
   'input',
   'menu',
   'modal',
@@ -38,7 +40,7 @@ const componentEntries = [
   'tooltip',
 ] as const;
 
-const externalPackages = ['@base-ui/react', '@phosphor-icons/react', 'react-textarea-autosize'];
+const externalPackages = ['@base-ui/react', 'react-textarea-autosize'];
 const externalModules = new Set(['react', 'react-dom', 'react/jsx-runtime']);
 
 function getEntries(): Record<string, string> {
@@ -74,7 +76,7 @@ function copyTokenStyles() {
     targets: files.map((file) => ({
       src: `../tokens/dist/${file}`,
       dest: '.',
-      transform: (content: string) => `${layerOrder}\n@layer ui.base {\n${content}\n}`,
+      transform: (content: string) => `${layerOrder}\n@layer ${DEFAULTS_LAYER} {\n${content}\n}`,
     })),
   });
 }
@@ -124,7 +126,7 @@ export default defineConfig({
   css: {
     devSourcemap: true,
     postcss: {
-      plugins: [boxSizingPlugin(), layerRootDefaultsPlugin()],
+      plugins: editorPostcssPlugins('ui'),
     },
   },
   resolve: {
@@ -136,7 +138,7 @@ export default defineConfig({
     libInjectCss(),
     // A stray *.spec.mts in the ts program stalls this build for 15+ minutes
     // with no output - keep every spec shape excluded.
-    dts({ entryRoot: 'src', exclude: ['**/*.spec.{ts,tsx,mts}', 'vitest.setup.ts'] }),
+    dts({ entryRoot: 'src', exclude: ['**/*.spec.{ts,tsx,mts}', 'vitest.setup.ts', '**/test-utils.ts'] }),
     copyTokenStyles(),
     combineCssBundle(rootDirectory),
     ...(process.env.BUNDLE_STATS ? bundleStatsPlugins() : []),

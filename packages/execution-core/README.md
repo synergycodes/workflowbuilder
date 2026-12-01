@@ -39,7 +39,7 @@ Everything that touches nodes is parameterized over `TNode extends BaseNode`. `B
 ```ts
 import type { BaseNode } from '@workflow-builder/types/workflow-execution/execution-model';
 
-type MyNode = { id: string; type: 'my/source' | 'my/transform'; config: { /* … */ } };
+type MyNode = BaseNode & { type: 'my/source' | 'my/transform'; config: { /* … */ } };
 
 const registry: NodeExecutorRegistry<MyNode> = {
   'my/source':    (node, ctx) => /* … */,
@@ -62,7 +62,8 @@ src/
 │   ├── event-emitter.port.ts     # emitEvent(), updateStatus() — implemented by worker via proxyActivities
 │   └── versioning.port.ts        # isPatched() — implemented by the Temporal adapter via patched()
 ├── registry/                # NodeExecutorRegistry<TNode> mapped type + resolveExecutor<TNode>
-└── templates/               # Variable/expression interpolation (`{{ nodes.x.output }}`)
+├── templates/               # Variable/expression interpolation (`{{nodes.x.output}}`)
+└── compare-date-time.ts     # One rule for isBefore / isAfter / isEqual / isNotEqual on date and time strings
 ```
 
 Concrete executors and node configs live in the worker package that consumes them — see [`apps/execution-worker`](../../apps/execution-worker) for the AI Studio reference setup (`ai-studio/trigger`, `ai-studio/ai-agent`, `ai-studio/decision`) which builds against this core.
@@ -141,6 +142,8 @@ Each node can declare an `errorPolicy` on its `BaseNode` (sibling to `config`, a
 
 `'errorRoute'` piggybacks on the same `nextPort` mechanism decision nodes use — non-`'errorRoute'` edges are pruned through the standard skip-propagation path, so deep dead branches stay dormant.
 
+The events say which edges the run took. `node_completed` carries `nextPort` when the executor returned a non-empty one, and `node_failed` carries `nextPort: 'errorRoute'` under that policy. On `node_completed`, a missing `nextPort` means every non-error edge. On `node_failed`, it means no error edge was taken (under `'continue'` the success edges go live), or a run recorded before this field existed, where a routed failure carries none either. The rule the runner routes by is `isPortRouted` in `@workflow-builder/types/workflow-execution/edge-routing`.
+
 Only `'fail'` ends the run as failed. A node that fails under `'continue'` is absorbed by the graph: `node_failed` is still emitted, so the failure stays visible to anyone tailing events, but the run itself completes — `runGraph` returns `{ status: 'completed' }` and the engine reports a successful run. `'errorRoute'` absorbs the failure the same way only when the error port is actually routed; the same failure with no live `'errorRoute'` edge ends the run as `{ status: 'incomplete' }` — see [Incomplete runs](#incomplete-runs).
 
 ### `'errorRoute'` is a reserved `sourceHandle`
@@ -215,9 +218,9 @@ On `completed`, `execution_completed` carries `{ outcome: { value, resolvedBy, n
 
 ## Recorded step inputs and payload redaction
 
-Every `node_started` event records what the step was given: `{ config, visibleNodeIds }` — the node's frozen config plus the ids of every output visible at start (the same wave snapshot the executor receives; executors and templates may read any completed node's output, not just direct predecessors). The output _values_ are deliberately not copied: each is already recorded exactly once, at a lower sequence, in its own `node_completed` event — or `node_failed`, for a failure absorbed by errorPolicy `'continue'`/`'errorRoute'` — so copying them would grow Postgres, Temporal history, and the SSE stream quadratically with graph depth while adding no information. `reconstructNodeInputs(events, nodeId)` joins the ids back to the values and returns `{ config, nodeOutputs }`, a faithful record for diagnosing a failure or replaying a step with corrected input. `variables`, `global`, and `triggerPayload` are not recorded: the first is the server-side secrets bag, and the trigger payload is already frozen on the execution row. Events recorded before inputs were captured carry no payload, which is why `NodeStartedEvent.payload` is optional — `reconstructNodeInputs` returns `undefined` for those.
+Every `node_started` event records what the step was given: `{ config, visibleNodeIds }` — the node's frozen config plus the ids of every output visible at start (the same wave snapshot the executor receives; executors and templates may read any completed node's output, not just direct predecessors). The output _values_ are deliberately not copied: each is already recorded exactly once, at a lower sequence, in its own `node_completed` event — or `node_failed`, for a failure absorbed by errorPolicy `'continue'`/`'errorRoute'` — so copying them would grow Postgres, the SSE stream, and Temporal history quadratically with graph depth while adding no information (Temporal history already carries one quadratic term from the `executeNode` arguments; see the [history budget](../temporal/README.md#payload-size-and-the-history-budget)). `reconstructNodeInputs(events, nodeId)` joins the ids back to the values and returns `{ config, nodeOutputs }`, a faithful record for diagnosing a failure or replaying a step with corrected input. `variables`, `global`, and `triggerPayload` are not recorded in the event stream. The first two are identical for every step of the run, and the trigger payload is already frozen on the execution row. All three do travel in every `executeNode` argument set, so Temporal's own history carries them; see the [`@workflowbuilder/temporal` README](../temporal/README.md#what-event-history-records). Events recorded before inputs were captured carry no payload, which is why `NodeStartedEvent.payload` is optional — `reconstructNodeInputs` returns `undefined` for those.
 
-Every payload — inputs, outputs, errors — passes through `redactSensitive` (`redact.ts`) before it crosses `EventEmitterPort`. Event history is immutable on every surface it lands on (Postgres, SSE, and Temporal's own history via activity args), so secrets must never reach it in the first place; redacting inside the runner, before the emit activity, is what keeps all three surfaces clean. Matching is key-based (`SENSITIVE_KEY_RULES`: `apiKey`, `secret`, `password`, `*token`, …) and replaces the whole subtree under a matched key with `'[REDACTED]'`. The walk is copy-on-write — the unredacted objects continue on into execution — and depth-capped (see replay-audit rule 8). Secrets arriving through _values_ rather than keys (e.g. a resolved `{{variables.x}}` template) are not caught; that belongs to the variables feature (follow-up: value-based-redaction). Encrypting Temporal's own history, where `executeNode` activity args still carry real values, is planned separately (follow-up: temporal-payload-codec).
+Every `emitEvent` payload — inputs, outputs, errors — passes through `redactSensitive` (`redact.ts`) before it crosses `EventEmitterPort`. Event history is immutable on every surface it lands on (Postgres, SSE, and Temporal's own history via activity args), so secrets must never reach it in the first place; redacting inside the runner, before the emit activity, is what keeps every emitted payload clean on all three. Matching is key-based (`SENSITIVE_KEY_RULES`: `apiKey`, `secret`, `password`, `*token`, …) and replaces the whole subtree under a matched key with `'[REDACTED]'`. The walk is copy-on-write — the original objects continue on into execution — and depth-capped (see replay-audit rule 8). A secret arriving as a _value_ rather than under a matched key — a resolved template, say — is not caught (follow-up: value-based-redaction). Encrypting Temporal's own history, where `executeNode` activity args still carry real values, is planned separately (follow-up: temporal-payload-codec).
 
 ## Template references
 
@@ -231,11 +234,24 @@ Every payload — inputs, outputs, errors — passes through `redactSensitive` (
 
 A modifier triggers **only when the resolved value is strictly `undefined`** - the namespace, node, or one of the dot-path segments does not exist on the live context. `null`, `''`, and `0` count as real values and pass through unchanged. The default literal is single-quoted and cannot contain a single quote; use `?` when you need an empty fallback.
 
+A reference is parsed exactly as the variable picker stores it: `{{namespace.path}}` with no whitespace inside the braces and no empty path segment. `{{ nodes.x }}`, `{{nodes.x }}` and `{{nodes.x? }}` are malformed; whitespace is tolerated only around the `|` and `:` of the default modifier. The namespaces are the ones `VariableReference` (`@workflow-builder/types/variables/variables`) declares.
+
 The strict default is deliberate: a typo in a prompt template should fail the run, not silently leak a broken token into an LLM. The opt-in modifiers exist for fields where the absence of a value is a legitimate runtime state (an optional trigger field, an output that only exists on one branch of a decision).
 
 Both failures are thrown as `PermanentNodeExecutionError` (codes `template_malformed` and `template_unresolved`), so the engine does not retry the node: a retried node receives the same context, and a reference that failed once fails identically every time.
 
 Authors typing references in the workflow builder UI: see the [variable picker guide](https://www.workflowbuilder.io/docs/guides/use-variable-picker/).
+
+## Date and time comparison
+
+`compareDateTime(left, right, operator)` (in `src/compare-date-time.ts`) is the one rule for `isBefore`, `isAfter`, `isEqual` and `isNotEqual` on date and time strings, so every executor that compares them (the decision executor in `apps/execution-worker`, an API step in a fork) orders them the same way. It never calls `new Date(text)`:
+
+- A value set in the editor is zone-less wall time (`2026-01-15`, `09:00`, `2026-01-15T09:00`) and is read from its digits with `Date.UTC`: the workflow zone, which is UTC for now, regardless of the zone the worker runs in.
+- A value with a zone (`2026-01-15T09:00:00Z`, an upstream output declared as `format: 'date-time'`) is an instant and is read as such.
+- A bare time compares by clock, against another clock or the clock inside a datetime. A bare date compares by day. Everything else compares by moment. `isBefore` and `isAfter` are inclusive.
+- The result is `undefined` when either side is not a date or time, or when a clock meets a bare date; the caller then compares the pair the way it would any text.
+
+Known limitation: a bare time that arrives with a zone (`09:00:00+02:00`) is compared as the clock written in it. `compare-date-time.non-utc.test.ts` pins `TZ=Europe/Warsaw`, because CI runs in UTC and would not notice a local-time reading creeping back in. Why the model: `packages/sdk/src/utils/time-iso.decision-log.md`.
 
 ## Adding a new workflow engine
 

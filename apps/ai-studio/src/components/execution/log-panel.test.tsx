@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +32,41 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+const observers = new Map<Element, () => void>();
+
+const snackbarOffset = () =>
+  document.head
+    .querySelector('style[data-ai-studio-snackbar-offset]')
+    ?.textContent?.match(/\.workflow-builder-root \{ --wb-public-snackbar-offset-bottom: (\S+); \}/)?.[1] ?? '';
+
+class ReportingResizeObserver {
+  private readonly targets = new Set<Element>();
+  constructor(private readonly callback: () => void) {}
+  observe(target: Element) {
+    this.targets.add(target);
+    observers.set(target, this.callback);
+  }
+  disconnect() {
+    for (const target of this.targets) observers.delete(target);
+    this.targets.clear();
+  }
+}
+
+function reportResize(target: Element | null) {
+  const callback = target && observers.get(target);
+  if (!callback) throw new Error('No ResizeObserver watches this element');
+  callback();
+}
+
+function sized(element: Element, height: number, rect: Partial<DOMRect>) {
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  element.getBoundingClientRect = () => rect as DOMRect;
+}
+
+function dockEdge(container: Element, side: 'left' | 'right') {
+  return container.querySelector('section')?.style.getPropertyValue(`--log-dock-${side}`);
+}
+
 describe('ExecutionLogPanel', () => {
   let container: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
@@ -48,6 +85,7 @@ describe('ExecutionLogPanel', () => {
     ];
     resetExecution();
     setExecutionStarted('exec-1', '/stream');
+    vi.stubGlobal('ResizeObserver', ReportingResizeObserver);
     container = document.createElement('div');
     document.body.append(container);
     root = createRoot(container);
@@ -56,6 +94,8 @@ describe('ExecutionLogPanel', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    observers.clear();
+    vi.unstubAllGlobals();
   });
 
   function renderAfter(...events: ExecutionEvent[]) {
@@ -191,5 +231,100 @@ describe('ExecutionLogPanel', () => {
     expect(handle.getAttribute('aria-valuenow')).toBe('200');
     expect(handle.getAttribute('aria-valuemin')).toBe('120');
     expect(handle.getAttribute('aria-valuemax')).toBe(String(Math.round(window.innerHeight * 0.6)));
+  });
+
+  describe('dock edges', () => {
+    let layout: HTMLDivElement | undefined;
+
+    // The SDK's default layout as the anchor hooks read it: palette, #viewport-bounds, right panel.
+    function mountLayout({ isLeftExpanded, isRightExpanded }: { isLeftExpanded: boolean; isRightExpanded: boolean }) {
+      layout = document.createElement('div');
+      layout.innerHTML =
+        '<div><div id="palette"></div></div><div id="viewport-bounds"></div><div><div><div id="properties"></div></div></div>';
+      document.body.prepend(layout);
+
+      sized(layout.children[0], 800, {});
+      sized(layout.children[2], 800, {});
+      sized(layout.querySelector('#palette')!, isLeftExpanded ? 800 : 60, { right: 332 });
+      sized(layout.querySelector('#properties')!, isRightExpanded ? 800 : 60, { left: window.innerWidth - 412 });
+    }
+
+    afterEach(() => {
+      layout?.remove();
+      layout = undefined;
+    });
+
+    it('passes the expanded panels’ edges to the dock without a gap', () => {
+      mountLayout({ isLeftExpanded: true, isRightExpanded: true });
+      renderAfter(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+
+      expect(dockEdge(container, 'left')).toBe('332px');
+      expect(dockEdge(container, 'right')).toBe('412px');
+    });
+
+    // Vitest stubs CSS modules, so the rule is read from disk.
+    it('adds the layout spacing to the dock’s bottom and both side edges in the stylesheet', () => {
+      const css = readFileSync(path.join(import.meta.dirname, 'log-panel.module.css'), 'utf8').replaceAll(
+        /\/\*[\s\S]*?\*\//g,
+        '',
+      );
+
+      expect(css).toMatch(/\.dock\s*\{[^}]*(?<![\w-])bottom:\s*var\(--wb-public-layout-spacing\)/);
+      expect(css).toMatch(
+        /\.dock\s*\{[^}]*(?<![\w-])left:\s*calc\(var\(--log-dock-left, 0px\) \+ var\(--wb-public-layout-spacing\)\)/,
+      );
+      expect(css).toMatch(
+        /\.dock\s*\{[^}]*(?<![\w-])right:\s*calc\(var\(--log-dock-right, 0px\) \+ var\(--wb-public-layout-spacing\)\)/,
+      );
+    });
+
+    it('runs the dock to the canvas edge on each side whose panel is collapsed', () => {
+      mountLayout({ isLeftExpanded: false, isRightExpanded: false });
+      renderAfter(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+
+      expect(dockEdge(container, 'left')).toBe('0px');
+      expect(dockEdge(container, 'right')).toBe('0px');
+    });
+  });
+
+  describe('snackbar offset', () => {
+    let dockTop = 600;
+
+    beforeEach(() => {
+      dockTop = 600;
+      const measure = HTMLElement.prototype.getBoundingClientRect;
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.matches('section[aria-label="Execution log"]') ? ({ top: dockTop } as DOMRect) : measure.call(this);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('lifts the snackbars 12px above the log while it is on screen', () => {
+      renderAfter(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+
+      expect(snackbarOffset()).toBe(`${window.innerHeight - 600 + 12}px`);
+    });
+
+    it('moves the snackbars with the log when it changes size', () => {
+      renderAfter(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+
+      dockTop = 500;
+      act(() => reportResize(container.querySelector('section')));
+
+      expect(snackbarOffset()).toBe(`${window.innerHeight - 500 + 12}px`);
+    });
+
+    it('gives the snackbars their own place back when the run is reset', () => {
+      renderAfter(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+
+      act(() => resetExecution());
+
+      expect(container.querySelector('section')).toBeNull();
+      expect(observers.size).toBe(0);
+      expect(document.head.querySelector('style[data-ai-studio-snackbar-offset]')).toBeNull();
+    });
   });
 });

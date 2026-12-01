@@ -28,10 +28,33 @@ export const en = {
     folderName: 'Folder Name',
     projectSelection: {
       rename: 'Rename',
+      saveAsPdf: 'Save as PDF',
+    },
+    version: {
+      draft: 'Draft v{{number}}',
+      published: 'v{{number}}',
+      publish: 'Publish v{{number}}',
+      publishNoVersion: 'Publish',
+    },
+    cleanUp: {
+      horizontal: 'Clean up (horizontal)',
+      vertical: 'Clean up (vertical)',
+      diagram: 'Clean up diagram',
+      arrangeHorizontally: 'Arrange horizontally',
+      arrangeVertically: 'Arrange vertically',
+      chooseDirection: 'Choose layout direction',
     },
     controls: {
       saveAsImage: 'Save as image',
       archive: 'Archive',
+    },
+    mode: {
+      edit: 'Edit mode',
+      readOnly: 'Read-only mode',
+    },
+    theme: {
+      light: 'Light theme',
+      dark: 'Dark theme',
     },
   },
   palette: {
@@ -139,6 +162,9 @@ export const en = {
     variableNotFound: 'Variable not found.',
     removeVariableWarning: 'Deleting this variable will permanently remove its configuration.',
     removeVariableIsBlocked: 'The variable is used in the following nodes and cannot be deleted.',
+    addVariableToContinue: 'Add a variable to continue',
+    missingMentionNodePrefix: 'Missing node',
+    missingMentionNodeVariablePrefix: 'Missing variable',
   },
   loader: {
     text: 'Loading...',
@@ -182,6 +208,8 @@ export const en = {
     wrongDiagramFormat: 'Wrong diagram format',
     contentCopied: 'Content copied to clipboard',
     variablesListIsEmpty: 'The list of available variables is empty.',
+    variableNameAlreadyExists: 'A variable with this name already exists.',
+    variableWasNotFound: 'This variable was not found.',
     cantEditReadOnlyMode: 'Editing is blocked in read-only mode.',
   },
   workflowsSettings: {
