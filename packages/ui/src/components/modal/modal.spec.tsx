@@ -1,8 +1,9 @@
-import { act, useState } from 'react';
+import type { DialogPopupProps } from '@base-ui/react/dialog';
+import { act, useRef, useState } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from 'vitest';
 
-import { Modal } from './modal';
+import { Modal, type ModalProps } from './modal';
 
 let container: HTMLDivElement;
 let root: Root;
@@ -18,18 +19,25 @@ afterEach(() => {
   container.remove();
 });
 
-function Harness({ withClose }: { withClose: boolean }) {
+type FocusTarget = 'field' | 'dialog';
+
+function Harness({ withClose, focus }: { withClose: boolean; focus?: FocusTarget }) {
   const [open, setOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const initialFocus = focus && { field: fieldRef, dialog: dialogRef }[focus];
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
       <Modal
+        ref={dialogRef}
         open={open}
         title="Focus"
         onClose={withClose ? () => setOpen(false) : undefined}
+        initialFocus={initialFocus}
         footer={<button onClick={() => setOpen(false)}>OK</button>}
       >
-        <input aria-label="Name" />
+        <input ref={fieldRef} aria-label="Name" />
       </Modal>
     </>
   );
@@ -51,8 +59,8 @@ async function waitUntil(condition: () => boolean) {
   }
 }
 
-async function openModal(withClose: boolean) {
-  act(() => root.render(<Harness withClose={withClose} />));
+async function openModal(withClose: boolean, focus?: FocusTarget) {
+  act(() => root.render(<Harness withClose={withClose} focus={focus} />));
   // A mouse click focuses the button first; a programmatic click() does not.
   act(() => {
     element('Open').focus();
@@ -111,5 +119,39 @@ describe('Modal focus by default', () => {
     await waitUntil(() => document.activeElement === opener);
 
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe('Modal initialFocus', () => {
+  it('a ref to a field focuses that field on open, not the Close button', async () => {
+    await openModal(true, 'field');
+
+    expect(document.activeElement).toBe(element('Name'));
+  });
+
+  it('the ref passed to the modal itself focuses the dialog on open', async () => {
+    await openModal(true, 'dialog');
+
+    expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
+  });
+
+  it('keeps focus inside while open and returns it to the opener on close', async () => {
+    await openModal(true, 'field');
+    const opener = element('Open');
+
+    act(() => element('OK').focus());
+    await pressTab();
+    expect(document.activeElement).toBe(element('Close'));
+
+    await pressTab({ shift: true });
+    expect(document.activeElement).toBe(element('OK'));
+
+    act(() => element('OK').click());
+    await waitUntil(() => document.activeElement === opener);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("accepts exactly what Base UI's Dialog.Popup accepts", () => {
+    expectTypeOf<ModalProps['initialFocus']>().toEqualTypeOf<DialogPopupProps['initialFocus']>();
   });
 });
