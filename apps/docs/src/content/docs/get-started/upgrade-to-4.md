@@ -246,12 +246,6 @@ The `RichText` form element sanitizes its `text` with DOMPurify and keeps only i
 `rel`). Other tags, such as `p`, `ul` or `img`, and every other attribute, such as `class` or
 `style`, are removed. Split block content into several `RichText` or `Label` elements.
 
-### immer auto-freeze
-
-The SDK no longer calls immer's `setAutoFreeze(false)` when it loads, so an app that shares its
-immer instance with the SDK gets immer's default auto-freeze back. Call `setAutoFreeze(false)` in
-the app if its own code writes into objects produced by immer.
-
 ### Ace worker
 
 Once the SDK's code editor in the Import or Export window first loads, it sets Ace's session
