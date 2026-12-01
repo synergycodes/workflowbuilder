@@ -89,4 +89,9 @@ describe('PortalContainerProvider', () => {
 
     expect(seen).toBe(portal);
   });
+
+  // Published SDK versions bundle a copy of this module: under another key a host's popups leave the editor.
+  it('keeps the context under the key that copies from other releases look up', () => {
+    expect(Symbol.for('@workflowbuilder/ui/portal-container@2') in globalThis).toBe(true);
+  });
 });
