@@ -13,7 +13,7 @@ updates:
     cooldown:
       default-days: 7
     # Raise the floor, not only the lockfile, so a security fix also reaches the published
-    # ranges of @workflowbuilder/sdk, ui and temporal.
+    # ranges of @workflowbuilder/sdk, ui, temporal and mcp.
     versioning-strategy: increase
     open-pull-requests-limit: 10
     commit-message:
@@ -44,6 +44,8 @@ updates:
       # These ship in @workflowbuilder/ui even though listed as devDependencies.
       - dependency-name: 'react-day-picker'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: '@iconify-icons/ph'
+        update-types: ['version-update:semver-minor', 'version-update:semver-patch']
       - dependency-name: '@fontsource/*'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
     ignore:
@@ -63,7 +65,7 @@ updates:
       # Shipped inside @workflowbuilder/ui (and so the SDK) even where listed as devDependencies.
       ui-bundled:
         update-types: ['minor', 'patch']
-        patterns: ['date-fns', 'react-day-picker', 'clsx', '@fontsource/*']
+        patterns: ['date-fns', 'react-day-picker', 'clsx', '@iconify-icons/ph', '@fontsource/*']
       development-dependencies:
         dependency-type: development
         update-types: ['patch']
