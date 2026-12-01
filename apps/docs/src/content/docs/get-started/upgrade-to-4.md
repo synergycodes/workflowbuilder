@@ -1,18 +1,26 @@
 ---
 title: Upgrade to 4.0
-description: What changed between @workflowbuilder/sdk 3.0.0 and 4.0.0, and between @workflowbuilder/ui 1.0.0 and 2.0.0, and how to migrate an app.
+description: What changed between @workflowbuilder/sdk 3.0.0 and 4.0.0, and between @workflowbuilder/ui 1.0.0 and 2.0.0, and how to migrate an app, its styles and the workflows it saved.
 sidebar:
   order: 7
 ---
 
 Version 4.0 gives the editor header, the palette and the properties panel one extension model,
-renames public names to one vocabulary, and moves auto-save and the initial load to
-`<WorkflowBuilder.Root>`. `@workflowbuilder/ui` moves to 2.0.0 in the same release. Every
-section before [What looks different](#what-looks-different) matches one breaking entry in the
+names public API and props one way, moves auto-save and the initial load to
+`<WorkflowBuilder.Root>`, has the app register the icons it uses, and separates the editor's
+styles from the host page's. `@workflowbuilder/ui` moves to 2.0.0 in the same release.
+
+Every breaking entry in the
 [SDK changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/CHANGELOG.md)
-or the [UI changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/CHANGELOG.md),
-with the same names and the same step. An app that uses only the default layout and no plugins
-mostly needs the sections on saving and loading.
+and the [UI changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/CHANGELOG.md)
+has a section on this page, with the same names and the same step. TypeScript reports a renamed
+or removed name, and the editor logs a `console.warn` naming the replacement when it meets a
+removed slot or prop. The other changes are silent, so read their sections even when the build
+passes. Three of them reach most apps: [Icons](#icons),
+[Saving and loading](#saving-and-loading) and the
+[style boundary](#style-boundary-between-the-editor-and-the-host-page), which needs the editor
+to have a sized parent. [What looks different](#what-looks-different) lists the changes that
+need no action.
 
 ## Renamed names
 
@@ -45,16 +53,16 @@ The 3.x way of extending the editor header, the palette and the properties panel
 [Build a plugin](/guides/build-a-plugin/). Using a removed element logs a `console.warn` naming
 its replacement, in production too.
 
-| Removed                                                                | Replacement                                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OptionalAppBarTools` slot                                             | `EditorHeaderToolsContent`; `builtInControls={{ save: false }}` hides Save, and `autoSave: false` in `integration` stops the automatic saves                                                                                                                                   |
-| `OptionalAppBarControls` slot                                          | `EditorHeaderControlsContent`                                                                                                                                                                                                                                                  |
-| `OptionalFooterContent` slot                                           | `PaletteFooterContent`                                                                                                                                                                                                                                                         |
-| `getControlsDotsItems` function decorator                              | `WorkflowMenuItem`; `builtInControls` hides `export` and `import`                                                                                                                                                                                                              |
-| `onDuplicateClick` on `ProjectSelectionProps`                          | `WorkflowMenuItem`                                                                                                                                                                                                                                                             |
-| `onMenuHeaderClick` on `WorkflowBuilderPropertiesPanelProps`           | `PropertiesPanelMenuItem`                                                                                                                                                                                                                                                      |
-| `PropertiesPanelFooter`                                                | `PropertiesPanelFooterContent`, which also renders from outside the panel's content                                                                                                                                                                                            |
-| `ProjectSelection`, `ProjectSelectionProps`, `'ProjectSelection'` slot | No direct replacement: menu items go through `WorkflowMenuItem`, `builtInControls` hides `settings` and `workflowRename`, and an own title is built from `useWorkflowBuilderState().workflowName` with `setWorkflowName` and `openSettings` from `useWorkflowBuilderActions()` |
+| Removed                                                                | Replacement                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OptionalAppBarTools` slot                                             | `EditorHeaderToolsContent`; `builtInControls={{ save: false }}` hides Save, and `autoSave: false` in `integration` stops the automatic saves                                                                                                                                                                                                                                 |
+| `OptionalAppBarControls` slot                                          | `EditorHeaderControlsContent`                                                                                                                                                                                                                                                                                                                                                |
+| `OptionalFooterContent` slot                                           | `PaletteFooterContent`                                                                                                                                                                                                                                                                                                                                                       |
+| `getControlsDotsItems` function decorator                              | `WorkflowMenuItem`; `builtInControls` hides `export` and `import`                                                                                                                                                                                                                                                                                                            |
+| `onDuplicateClick` on `ProjectSelectionProps`                          | `WorkflowMenuItem`                                                                                                                                                                                                                                                                                                                                                           |
+| `onMenuHeaderClick` on `WorkflowBuilderPropertiesPanelProps`           | `PropertiesPanelMenuItem`                                                                                                                                                                                                                                                                                                                                                    |
+| `PropertiesPanelFooter`                                                | `PropertiesPanelFooterContent`, which also renders from outside the panel's content                                                                                                                                                                                                                                                                                          |
+| `ProjectSelection`, `ProjectSelectionProps`, `'ProjectSelection'` slot | No direct replacement: menu items go through `WorkflowMenuItem`, `builtInControls` hides `settings` and `workflowRename`, the built-in title hides with `builtInControls={{ workflowName: false, folderName: false }}`, and an own title is built from `useWorkflowBuilderState().workflowName` with `setWorkflowName` and `openSettings` from `useWorkflowBuilderActions()` |
 
 A plugin that added a Save button of its own through `OptionalAppBarTools` usually took over
 saving too. In 4.0 auto-save does not depend on the header (see
@@ -87,6 +95,44 @@ Store fields read through `useStore` are renamed:
 `setReadOnly` and `setPaletteOpen` take the new value. To toggle, call `toggleReadOnly()` or
 `togglePalette()` from `useWorkflowBuilderActions()`. `useWorkflowBuilderState()` and
 `useWorkflowBuilderActions()` are the supported way to read and change this state.
+
+## Icons
+
+Icons are no longer lazy-loaded from the whole Phosphor set. A name renders only when it is built
+in, registered by the app through the `icons` prop of `<WorkflowBuilder.Root>` or by a plugin
+through `registerIcons`; any other name renders a question mark and logs a warning. Install
+`@iconify-icons/ph` and register the icons your node types, templates and select options name,
+under the same names:
+
+```tsx
+import lightningIcon from '@iconify-icons/ph/lightning';
+import { WorkflowBuilder, defineIcons } from '@workflowbuilder/sdk';
+
+const appIcons = defineIcons({ Lightning: lightningIcon });
+
+declare module '@workflowbuilder/sdk' {
+  interface Register {
+    icons: typeof appIcons;
+  }
+}
+
+<WorkflowBuilder.Root icons={appIcons} nodeTypes={nodeTypes} />;
+```
+
+Augmenting `Register` with the set types icon names; without it `WBIcon` is `string`. In your own
+components you can pass the data instead of a name: `<Icon icon={lightningIcon} />`.
+
+- The icon names `StatusArchived`, `StatusTemplate`, `TreeStructureDown` and
+  `WorkflowBuilderLogo` are gone, so register your own glyph under the name you use.
+- Icons take their color from CSS `color` instead of `fill`, the ones inside
+  `@workflowbuilder/ui` components included: a `fill` rule on their `svg` no longer reaches the
+  shapes, so tint them through `color`.
+- The SDK no longer depends on `@phosphor-icons/react`.
+- `Icon` takes `size` on the `@workflowbuilder/ui` scale, `'s' | 'm' | 'l' | 'xl'` (default
+  `'m'`), or `'inherit'` to follow the surrounding font size: replace `'small'`, `'medium'`,
+  `'large'` and `'extra-large'` with `'s'`, `'m'`, `'l'` and `'xl'`.
+
+[Icons](/guides/configuring-the-editor/#icons) covers own SVGs and icons registered by a plugin.
 
 ## Saving and loading
 
@@ -134,6 +180,14 @@ The initial load changes in three ways:
 />
 ```
 
+### The restore message
+
+The "Saved data has been restored" snackbar shows only when the SDK restored a saved diagram
+itself: one read from localStorage or returned by the `api` strategy's `load` endpoint. A starting
+diagram from `initialNodes` / `initialEdges` loads without it, and the `props` strategy never
+shows it. An app that wants the message with `props` shows its own, for example with
+`showSnackbar`.
+
 ### A failed `api` load
 
 After a failed `api` load (a non-2xx status, a network error or a body that is not JSON), the
@@ -146,10 +200,10 @@ Read `loadFailed` in `onLoad` to tell the user and offer a reload: a new Root mo
 
 ## Read-only mode
 
-In read-only mode `setLayoutDirection` and `toggleLayoutDirection` from
+In read-only mode `setLayoutDirection`, `toggleLayoutDirection` and `openImport` from
 `useWorkflowBuilderActions()` do nothing, and the template selector, including the welcome one on
-an empty diagram, does not open. Leave read-only mode before changing the layout direction or
-opening the templates.
+an empty diagram, does not open. Leave read-only mode before changing the layout direction,
+importing or opening the templates.
 
 ## Palette
 
@@ -205,7 +259,148 @@ default `useWorker` to `false`, so an app that shares the SDK's
 `ace-builds` instance gets no Ace worker in its own editors. Set `useWorker: true` on those
 editors.
 
-## Design tokens
+### Validation error paths
+
+The form validator reports `instancePath` as a plain JSON Pointer, as Ajv does, instead of
+percent-encoded, so a validation error on a field whose name has a space, a non-ASCII letter or
+`%` now marks that field in the form. If you decoded `instancePath` yourself, remove that step.
+
+## Date and time values
+
+A `date`, `datetime` or `time` picked in the editor is stored as zone-less wall time: the
+day and clock as written, the same for every viewer. 3.0.0 stored an instant instead.
+
+| Type       | 3.0.0 stored                                                   | 4.0 stores         |
+| ---------- | -------------------------------------------------------------- | ------------------ |
+| `date`     | `YYYY-MM-DDTHH:mm:ss.sssZ`, the author's midnight moved to UTC | `YYYY-MM-DD`       |
+| `datetime` | `YYYY-MM-DDTHH:mm:ss.sssZ`, the picked clock moved to UTC      | `YYYY-MM-DDTHH:mm` |
+| `time`     | not available                                                  | `HH:mm`            |
+
+A date picker has no clock, so an instant lands on another day in another zone; with wall
+time the author and every reader see the same day and clock. Values that come from outside
+a workflow (an upstream output declared as `format: 'date-time'`) keep their zone and stay
+instants. When a condition compares a set value with an instant, the worker reads the set
+value in the workflow zone, which is UTC for now. A bare time that arrives with a zone is
+compared as the clock written in it, without conversion.
+
+Declare the properties these pickers write as `type: 'date'`, `type: 'datetime'` or
+`type: 'time'` in the node schema, inside nested objects too. The SDK validates them itself;
+`type: 'string'` with `format: 'date'` or `format: 'time'` is standard JSON Schema and
+rejects the stored shapes.
+
+### Who is affected
+
+Values picked in 3.0.0 sit in two places of a saved workflow:
+
+- the right-hand value (`y`) of a condition row in a `DynamicConditions` or
+  `DecisionBranches` control, for example `decisionBranches[0].conditions[1].y`;
+- the `defaultValue` of a global variable of type `date` or `datetime`.
+
+  4.0 does not convert them: it cannot know the zone they were picked in. It reads the clock
+  written in the string and drops the offset, so each value shows off by its author's UTC
+  offset at the time. A date picked as 15 January 2024 in Warsaw was stored as
+  `2024-01-14T23:00:00.000Z` and now reads as 14 January, 23:00.
+
+When a workflow with such values loads, the editor logs one warning naming the count, up to
+three locations and the marker of this section:
+
+```text
+[@workflowbuilder/sdk] 1 date/datetime value(s) were saved by SDK 3.0 as UTC instants (YYYY-MM-DDTHH:mm:ss.sssZ). 4.0 shows the clock written in them, so each is off by its author's UTC offset: node 7c9e6679-7425-40de-944b-e07fc1f90ae7 · decisionBranches[0].conditions[1].y. Re-pick each in the editor or convert the stored data once, see https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/#date-and-time-values (migration: zone-less-date-time)
+```
+
+### What to do
+
+- Re-pick each listed value in the editor. Saving writes the new shape, and the warning
+  stops once no instant is left.
+- Or convert the stored JSON once, when you know the zone the values were picked in: parse
+  the instant, format it in that zone as `YYYY-MM-DD` for a `date` or `YYYY-MM-DDTHH:mm`
+  for a `datetime` (`Intl.DateTimeFormat` with `timeZone`, or `date-fns-tz`), and write it
+  back. The SDK ships no helper for this on purpose: only you know the zone.
+- Code that read these values with `new Date(value)` now parses a zone-less string as local
+  time. Read the stored shape instead of treating it as an instant.
+
+A field that you move from the `DatePicker` form control to `VariableDynamic` carries the
+same caveat for the values it already holds. `DatePicker` keeps writing `Date#toString()`
+strings in 4.0, and the warning does not cover them.
+
+## Custom errors shown through `globalControls`
+
+The `MessageOnError` entry of `globalControls` listens on `#/properties/customError`. In
+3.0.0 it listened on `#/properties/missingPreviousVariable` and carried a default `text`.
+
+A custom error written to `properties.customErrors` with
+`instancePath: '/missingPreviousVariable'` still marks the node with the exclamation mark,
+but its message no longer shows in the properties panel. Change the path:
+
+```ts
+data.properties.customErrors = [
+  {
+    instancePath: '/customError',
+    message: i18n.t('your.custom.message'),
+    schemaPath: '',
+    keyword: '',
+    params: {},
+  },
+];
+```
+
+The message comes from the error itself; a `MessageOnError` of your own can still set `text`
+to override it.
+
+## Nodes
+
+### Node spacing, width and stroke
+
+Built-in node templates and `NodePanel` follow DS Node v2: nodes are 258px wide instead of 241px,
+with 30px body rows, and a collapsed node measures as header-only. The width is `16.125rem`, so
+it scales with the root font size.
+
+- `--wb-public-node-padding` sets only the horizontal body padding, not the header, and
+  `--wb-public-node-gap` sets only the gap between body children. Set the vertical body padding
+  with the new `--wb-public-node-body-padding-block`, and the header spacing with
+  `--wb-public-node-header-padding-block`, `--wb-public-node-header-padding-inline` and
+  `--wb-public-node-header-gap`, on the node (`NodePanel.Root`) or an ancestor, so the header
+  ports stay centred.
+- Palette entries keep 241px: the palette sets its own `--wb-public-node-width`, so a value on
+  `.workflow-builder-root` no longer resizes them.
+- The node stroke is an inset `outline` instead of a `border`, so the node keeps its size. A rule
+  that set `border` or `border-color` on the node no longer changes the stroke; set
+  `outline-color` instead.
+
+### Node icons
+
+The node icon is a 36px square with an 18px glyph (46px and 24px before), and the new
+`--wb-public-node-icon-glyph-size` sets the glyph.
+
+- In a custom node template render the icon inside `NodeIcon` with `size="inherit"` instead of
+  `size="large"`, so the glyph takes its size from the icon tile. With `@workflowbuilder/ui` on its own, render
+  an icon sized in `em` inside `NodeIcon`, for example a Phosphor icon, otherwise it keeps its own
+  size and the header ports are not centred on it.
+- `--wb-public-node-icon-padding` defaults to 9px (`0.5625rem`) and now includes the 1px tile
+  border; add 1px to a custom value to keep the old size.
+- `--wb-public-node-icon-container-border-color` colors the tile border only while the icon is
+  disabled; otherwise the 1px border is transparent.
+
+### `isConnecting` on node templates
+
+`WorkflowBuilderNodeTemplateProps` and the built-in node templates no longer take `isConnecting`,
+which they never read: remove it where you pass it.
+
+## Edges
+
+### Edge width, hit area and hover
+
+Edges are 1px in every state, selected included.
+
+- `--wb-public-edge-stroke-width-select` is gone; set `--wb-public-edge-stroke-width` for a
+  thicker line.
+- `--wb-sdk-edge-clickable-border-width` is gone; the hit area width comes from
+  `--wb-public-edge-hit-width` (default `12`, `20` keeps the previous one).
+- Keyboard focus shows the select colour, except during and after a run, when the status colour
+  wins.
+- `useLabelEdgeHover` takes only `id` and returns only `hovered` and the label handlers, no
+  `style`. In a custom edge pass `state` and `hovered` to `OptionalEdgePath`, which draws the
+  path; see [Build a plugin](/guides/build-a-plugin/).
 
 ### Edge stroke tokens
 
@@ -229,6 +424,124 @@ To keep the previous label borders:
 ```
 
 ## UI library
+
+`@workflowbuilder/ui` 2.0.0 names its props one way, so the same word means the same thing on
+every component. TypeScript reports each old name. Public CSS variables keep their names, also
+where a prop value changed.
+
+### Sizes
+
+Every size uses one scale of short codes, and the prop is always `size`:
+
+| 1.0.0           | 2.0.0    |
+| --------------- | -------- |
+| `'extra-large'` | `'xl'`   |
+| `'large'`       | `'l'`    |
+| `'medium'`      | `'m'`    |
+| `'small'`       | `'s'`    |
+| `'extra-small'` | `'xs'`   |
+| `'xx-small'`    | `'xxs'`  |
+| `'xxx-small'`   | `'xxxs'` |
+
+This covers `SIZES`, `Size`, `ItemSize`, `SelectorSize`, `EdgeLabelSize`, `EDGE_LABEL_SIZES`,
+`Avatar` and `SegmentPicker`. Three props change with it:
+
+- `DatePicker` takes `size` instead of `inputSize`.
+- `Modal` takes `size="m" | "l"` instead of `"regular" | "large"`.
+- `MenuItemProps` has no `size`: `Menu` sizes its rows.
+
+`Avatar` takes only `s`, `m`, `l` and `xl`. Defaults are unchanged (`m`, `Avatar` `xl`). `ITEM_SIZES` and `SELECTOR_SIZES` list the values of
+`ItemSize` and `SelectorSize`. Public CSS variables keep their size words, for example
+`--wb-public-checkbox-size-extra-small` styles `size="xs"`.
+
+In the SDK, the `size` of a `Label` or `RichText` uischema element and the `size` prop of the
+`FormControlWithLabel` component take the same codes: replace `'small'`, `'medium'` and `'large'`
+with `'s'`, `'m'` and `'l'`.
+
+### Tone
+
+`Snackbar` and `Status` take `tone` with the design system's values:
+
+| 1.0.0                             | 2.0.0                            |
+| --------------------------------- | -------------------------------- |
+| `Snackbar` `variant`              | `tone`                           |
+| `Snackbar` `variant="error"`      | `tone="critical"`                |
+| `SnackbarType`, `SnackbarVariant` | `SnackbarTone`, `SNACKBAR_TONES` |
+| `Status` `status="invalid"`       | `tone="critical"`                |
+| `ValidationStatus`                | `StatusTone`                     |
+
+The CSS variables keep their names: `--wb-public-snackbar-error-*` styles `tone="critical"` and
+`--wb-public-status-invalid-*` styles `Status`.
+
+In the SDK, `showSnackbar` takes `tone` instead of `variant`, with the same values: replace
+`variant: 'error'` with `tone: 'critical'`, and `variant` with `tone` for the other values.
+
+### Boolean props
+
+Boolean props name the state without an `is` prefix:
+
+| Component                                   | 1.0.0          | 2.0.0        |
+| ------------------------------------------- | -------------- | ------------ |
+| `Button`                                    | `isLoading`    | `loading`    |
+| `NavButton`                                 | `isSelected`   | `selected`   |
+| `EdgeLabel`, `useEdgeStyle`                 | `isHovered`    | `hovered`    |
+| `NodePanel.Content`, `NodePanel.Handles`    | `isVisible`    | `visible`    |
+| `NodeAsPortWrapper`                         | `isConnecting` | `connecting` |
+| `Input`, `TextArea`, `Select`, `DatePicker` | `isRequired`   | `required`   |
+
+`required` also adds the label marker. Two props that repeated another one are gone:
+
+- `Select` and `DatePicker` take `state="critical"` instead of `error`.
+- `Snackbar` shows its close button whenever `onClose` is set, so drop `close` and leave
+  `onClose` out to hide the button.
+
+### Open state
+
+`Accordion`, `Collapsible` and `Tooltip` name their open state `open`, `defaultOpen` and
+`onOpenChange(open)`, as Base UI does:
+
+| Component     | 1.0.0             | 2.0.0                |
+| ------------- | ----------------- | -------------------- |
+| `Accordion`   | `isOpen`          | `open`               |
+| `Accordion`   | `onToggleOpen`    | `onOpenChange(open)` |
+| `Collapsible` | `isExpanded`      | `open`               |
+| `Collapsible` | `defaultExpanded` | `defaultOpen`        |
+| `Collapsible` | `onToggle`        | `onOpenChange(open)` |
+| `Tooltip`     | `initialOpen`     | `defaultOpen`        |
+
+Defaults are unchanged: `Accordion` starts open, `Collapsible` closed.
+
+### Shape
+
+`shape` is the geometry and `variant` the style, as on `Button`:
+
+- On `NavButton` and `Menu.TriggerButton` replace `variant="round"` with `shape="round"` and
+  drop `variant="square"`, which is the default `shape`. `variant` and `NAV_BUTTON_VARIANTS` now
+  hold `'default' | 'plain'`, and the new `NavButtonShape` / `NAV_BUTTON_SHAPES` hold
+  `'square' | 'round'`.
+- On `SegmentPicker` replace `shape="circle"` with `shape="round"`.
+  `--wb-public-segment-picker-circle-border-radius` keeps its name and styles `shape="round"`.
+
+### Value handlers
+
+Controls that report a value use Base UI's handler names, so an old handler stops compiling
+instead of receiving its arguments swapped:
+
+| Component                 | 1.0.0                      | 2.0.0                             |
+| ------------------------- | -------------------------- | --------------------------------- |
+| `Select`, `SegmentPicker` | `onChange(event, value)`   | `onValueChange(value, event)`     |
+| `DatePicker`              | `onChange(value)`          | `onValueChange(value)`            |
+| `Switch`, `IconSwitch`    | `onChange(checked, event)` | `onCheckedChange(checked, event)` |
+
+`Checkbox`, `Radio`, `Input` and `TextArea` keep the native `onChange(event)`.
+
+### Held `NavButton`
+
+A held `NavButton`, `Menu.TriggerButton` included, shows the Pressed look instead of the
+brand-filled Active look, so a click no longer flashes Active. The editor header's buttons and
+menu triggers follow. `--wb-public-nav-button-background-color-active` and
+`--wb-public-nav-button-color-active` are removed: restyle the held state with
+`--wb-public-nav-button-background-color-pressed` and `--wb-public-nav-button-color-pressed`.
 
 ### `Menu` radio items
 
@@ -364,11 +677,7 @@ resolves to nothing, so rename your overrides:
 | `--wb-ds-components-chips-solid-text`    | `--wb-ds-components-chips-fg-solid`   |
 | `--wb-ds-components-chips-inset-outline` | `--wb-ds-components-chips-fg-outline` |
 
-Two canvas tokens are gone with the design system update: `--wb-ds-canvas-edge-stroke-bold` and
-`--wb-ds-canvas-edge-stroke-critical`. A `var()` of either now resolves to nothing. To keep the
-previous look, use `var(--wb-ds-size-37)` (3px) for the bold stroke, and `var(--wb-ds-colors-red-500)`
-in Light or `var(--wb-ds-colors-red-400)` in Dark for the critical one. `--wb-ds-canvas-edge-stroke-regular`
-is now 1px: use `var(--wb-ds-size-25)` to keep 2px.
+Three canvas edge stroke tokens changed as well; see [Edge stroke tokens](#edge-stroke-tokens).
 
 `--wb-public-input-height-*` is now the exact height of an `Input`, `Select` or `DatePicker`, not a
 minimum. A larger vertical `--wb-public-input-padding-*` no longer grows the field, it takes room from
@@ -485,85 +794,6 @@ emulated encapsulation Angular rewrites the selector to
 `.workflow-builder-root[_ngcontent-…]`, which the React-rendered editor element never
 carries, so the block would match nothing.
 
-## Date and time values
-
-A `date`, `datetime` or `time` picked in the editor is stored as zone-less wall time: the
-day and clock as written, the same for every viewer. 3.0.0 stored an instant instead.
-
-| Type       | 3.0.0 stored                                                   | 4.0 stores         |
-| ---------- | -------------------------------------------------------------- | ------------------ |
-| `date`     | `YYYY-MM-DDTHH:mm:ss.sssZ`, the author's midnight moved to UTC | `YYYY-MM-DD`       |
-| `datetime` | `YYYY-MM-DDTHH:mm:ss.sssZ`, the picked clock moved to UTC      | `YYYY-MM-DDTHH:mm` |
-| `time`     | not available                                                  | `HH:mm`            |
-
-A date picker has no clock, so an instant lands on another day in another zone; with wall
-time the author and every reader see the same day and clock. Values that come from outside
-a workflow (an upstream output declared as `format: 'date-time'`) keep their zone and stay
-instants. When a condition compares a set value with an instant, the worker reads the set
-value in the workflow zone, which is UTC for now. A bare time that arrives with a zone is
-compared as the clock written in it, without conversion.
-
-Declare the properties these pickers write as `type: 'date'`, `type: 'datetime'` or
-`type: 'time'` in the node schema, inside nested objects too. The SDK validates them itself;
-`type: 'string'` with `format: 'date'` or `format: 'time'` is standard JSON Schema and
-rejects the stored shapes.
-
-### Who is affected
-
-Values picked in 3.0.0 sit in two places of a saved workflow:
-
-- the right-hand value (`y`) of a condition row in a `DynamicConditions` or
-  `DecisionBranches` control, for example `decisionBranches[0].conditions[1].y`;
-- the `defaultValue` of a global variable of type `date` or `datetime`.
-
-  4.0 does not convert them: it cannot know the zone they were picked in. It reads the clock
-  written in the string and drops the offset, so each value shows off by its author's UTC
-  offset at the time. A date picked as 15 January 2024 in Warsaw was stored as
-  `2024-01-14T23:00:00.000Z` and now reads as 14 January, 23:00.
-
-When a workflow with such values loads, the editor logs one warning naming the count, up to
-three locations and the marker of this section:
-
-```text
-[@workflowbuilder/sdk] 1 date/datetime value(s) were saved by SDK 3.0 as UTC instants (YYYY-MM-DDTHH:mm:ss.sssZ). 4.0 shows the clock written in them, so each is off by its author's UTC offset: node 7c9e6679-7425-40de-944b-e07fc1f90ae7 · decisionBranches[0].conditions[1].y. Re-pick each in the editor or convert the stored data once, see https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/#date-and-time-values (migration: zone-less-date-time)
-```
-
-### What to do
-
-- Re-pick each listed value in the editor. Saving writes the new shape, and the warning
-  stops once no instant is left.
-- Or convert the stored JSON once, when you know the zone the values were picked in: parse
-  the instant, format it in that zone as `YYYY-MM-DD` for a `date` or `YYYY-MM-DDTHH:mm`
-  for a `datetime` (`Intl.DateTimeFormat` with `timeZone`, or `date-fns-tz`), and write it
-  back. The SDK ships no helper for this on purpose: only you know the zone.
-
-A field that you move from the `DatePicker` form control to `VariableDynamic` carries the
-same caveat for the values it already holds. `DatePicker` keeps writing `Date#toString()`
-strings in 4.0, and the warning does not cover them.
-
-## Custom errors shown through `globalControls`
-
-The `MessageOnError` entry of `globalControls` listens on `#/properties/customError`. In
-3.0.0 it listened on `#/properties/missingPreviousVariable` and carried a default `text`.
-
-A custom error written to `properties.customErrors` with
-`instancePath: '/missingPreviousVariable'` still marks the node with the exclamation mark,
-but its message no longer shows in the properties panel. Change the path:
-
-```ts
-data.properties.customErrors = [
-  {
-    instancePath: '/customError',
-    message: i18n.t('your.custom.message'),
-    schemaPath: '',
-    keyword: '',
-    params: {},
-  },
-];
-```
-
-The message comes from the error itself; a `MessageOnError` of your own can still set `text`
-to override it.
 ## What looks different
 
 These changes need no action. They are listed so that a screenshot test or a user guide that
@@ -578,6 +808,13 @@ shows the 3.0 editor does not come as a surprise.
 - **Node spacing and colors.** Node headers, bodies and rows follow the Node v2 spacing. In Dark,
   status text and icons use stronger colors and the node outline moves from gray-600 to
   gray-650. The warning, critical and success badges on nodes have new colors.
+- **Validation status.** The validation status on a node sits in the node's corner instead of
+  its body.
+- **Layout spacing.** The default layout's outer spacing (canvas edge, header and panel gaps) is
+  `0.75rem` instead of `1rem`. Set `--wb-public-layout-spacing: 1rem` to keep the previous
+  spacing.
+- **Chips, snackbars and edges.** The outline Chip, the Snackbar borders and the Dark edge strokes
+  use new design system colors.
 - **Popups.** Menu and Select popups get a 1px subtle border, themeable with
   `--wb-public-list-box-border-color`. The Date Picker dropdown uses the subtle stroke and the
   `shadow/ui/m` shadow.
