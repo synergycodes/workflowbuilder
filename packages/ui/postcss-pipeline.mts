@@ -13,7 +13,7 @@ const VENDORED_FILES = /node_modules[\\/](react-day-picker|@xyflow)[\\/]/;
 export const UI_SCOPE_PREFIX_OPTIONS: ScopePrefixOptions = { strength: 'ui', vendoredFiles: VENDORED_FILES };
 
 // What the SDK bundle owns: its own files, the icons workspace it bundles and the vendored @xyflow stylesheet.
-// An app dev server in SDK source mode runs this on its whole CSS, so app CSS and the built UI CSS must fall outside it.
+// An app dev server in SDK source mode runs this on all of its CSS, so app CSS and the built UI CSS must fall outside.
 const SDK_FILES = /(?:packages[\\/]sdk|apps[\\/]icons)[\\/]src[\\/]|node_modules[\\/]@xyflow[\\/]/;
 
 /**

@@ -186,7 +186,7 @@ meanwhile can show errors until both builds are back; reload the page then.
 | Test                                                                        | Fails when                                                                                                                                                  |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a popup of the separately installed UI library opens in the editor, styled  | the host's copy of the UI library no longer shares the popup container with the SDK's copy (`packages/ui/src/shared/portal-container/portal-container.tsx`) |
-| the side panels are opaque; an SDK rule wins over a host rule without an id | the SDK build stops finishing its CSS (`packages/sdk/postcss-plugins.mts`)                                                                                  |
+| the side panels are opaque; an SDK rule wins over a host rule without an id | the SDK build stops finishing its CSS (`packages/ui/postcss-pipeline.mts`)                                                                                  |
 
 Change `packages-consumer/` like any consumer app: pin each dependency to an exact version, the one the repo's lockfile
 resolves.
