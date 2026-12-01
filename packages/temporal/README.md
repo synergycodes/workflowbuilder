@@ -135,7 +135,7 @@ A permanent failure is not retried at all. A transient one retries up to the pro
 
 ### Resolving `{{…}}` references
 
-The variable picker stores references as `{{namespace.path}}`, for example `{{nodes.writer-1.response}}`. `resolveTemplate` resolves them against the `ExecutionContext` your executor receives, the same way the reference worker does:
+A reference has the form `{{namespace.path}}`, for example `{{nodes.writer-1.response}}`. `resolveTemplate` resolves references against the `ExecutionContext` your executor receives, the same way the reference worker does:
 
 ```ts
 import { resolveTemplate } from '@workflowbuilder/temporal';
@@ -143,9 +143,9 @@ import { resolveTemplate } from '@workflowbuilder/temporal';
 const prompt = resolveTemplate(node.config.systemPrompt, context);
 ```
 
-The picker writes `nodes` and `global` references; the resolver also reads `trigger` and `variables`, from the trigger payload and the run's variables. A plain reference that does not resolve throws. Two modifiers opt into a fallback instead: `{{nodes.writer-1.response?}}` yields `''`, and `{{nodes.writer-1.response | default:'n/a'}}` yields `n/a`. A value that is not a string is inserted as JSON.
+Four namespaces resolve, each from one field of the context: `nodes` reads `nodeOutputs`, `trigger` reads `triggerPayload`, and `variables` and `global` read the fields of the same name. A plain reference that does not resolve throws. Two modifiers opt into a fallback instead: `{{nodes.writer-1.response?}}` yields `''`, and `{{nodes.writer-1.response | default:'n/a'}}` yields `n/a`. A value that is not a string is inserted as JSON.
 
-A reference is accepted only in the form the picker stores it: no whitespace inside the braces and no empty path segment. `{{ nodes.writer-1.response }}` fails as `template_malformed`, so a hand-written template that pads the braces has to drop the padding. Whitespace is allowed only around the `|` and `:` of the `default` modifier. The full grammar is in the execution-core README under ["Template references"](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/README.md#template-references).
+A reference has no whitespace inside the braces and no empty path segment: `{{ nodes.writer-1.response }}` fails as `template_malformed`. Whitespace is allowed only around the `|` and `:` of the `default` modifier. The variable picker of the Workflow Builder editor writes references in this form. The full grammar is in the execution-core README under ["Template references"](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/README.md#template-references).
 
 Both failures are a `PermanentNodeExecutionError`, so the node is not retried:
 
