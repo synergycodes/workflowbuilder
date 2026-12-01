@@ -1,5 +1,5 @@
 import { type RenderResult, act, fireEvent, render, screen } from '@testing-library/react';
-import { Component, type PropsWithChildren, StrictMode } from 'react';
+import { Component, type PropsWithChildren, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type WorkflowBuilderActions, useWorkflowBuilderActions } from '../../hooks/use-workflow-builder-actions';
@@ -120,6 +120,8 @@ async function renderRoot(strategy: Strategy, integration: WorkflowBuilderIntegr
     </StrictMode>,
   );
   await settle();
+  // HostErrorBoundary would turn an editor that crashes on mount into a test that writes nothing.
+  expect(screen.queryByRole('alert')).toBeNull();
   return view;
 }
 
@@ -314,6 +316,94 @@ describe('an edit made while a save is in flight', () => {
     expect(onDataSave).toHaveBeenCalledTimes(2);
     expect(onDataSave.mock.calls[1][0].layoutDirection).toBe('DOWN');
   });
+
+  it('is not written when the host app unmounts the editor before that save ends', async () => {
+    let finish!: (status: 'success') => void;
+    const onDataSave = vi.fn<OnSaveExternal>(() => new Promise((resolve) => (finish = resolve)));
+    const view = await renderRoot('props', { strategy: 'props', onDataSave });
+
+    act(edits['a rename']);
+    await closeTheTab();
+    act(edits['a layout direction change']);
+    await leaveTheRoute(view);
+    await act(async () => finish('success'));
+    await settle(800);
+
+    expect(onDataSave).toHaveBeenCalledTimes(1);
+    expect(onDataSave.mock.calls[0][0].layoutDirection).not.toBe('DOWN');
+  });
+});
+
+describe('a render error React recovered from on its own', () => {
+  it('does not turn off the save on unmount once the Root renders again', async () => {
+    let throwsLeft = 1;
+    function FlakyOnName() {
+      if (useStore((store) => store.workflowName) === 'Flaky' && throwsLeft-- > 0) throw new Error('transient');
+      return null;
+    }
+    let renderAgain!: () => void;
+    function Host() {
+      const [, setTick] = useState(0);
+      renderAgain = () => setTick((tick) => tick + 1);
+      return (
+        <WorkflowBuilderRoot
+          integration={{ strategy: 'props', onDataSave }}
+          name={stored.name}
+          initialNodes={stored.nodes}
+          initialEdges={stored.edges}
+        >
+          <FlakyOnName />
+        </WorkflowBuilderRoot>
+      );
+    }
+    const onDataSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    const onRecoverableError = vi.fn();
+    const view = render(<Host />, { onRecoverableError });
+    await settle();
+
+    act(() => useStore.getState().setWorkflowName('Flaky'));
+    act(() => renderAgain());
+    act(edits['a rename']);
+    await leaveTheRoute(view);
+
+    expect(onRecoverableError).toHaveBeenCalled();
+    expect(onDataSave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the host app changing autoSave in the update that removes the editor', () => {
+  let removeEditor!: (autoSave: boolean) => void;
+
+  function Host({ onDataSave, autoSave }: { onDataSave: OnSaveExternal; autoSave: boolean }) {
+    const [state, setState] = useState({ autoSave, isShown: true });
+    removeEditor = (nextAutoSave) => setState({ autoSave: nextAutoSave, isShown: false });
+
+    return state.isShown ? (
+      <WorkflowBuilderRoot
+        integration={{ strategy: 'props', onDataSave, autoSave: state.autoSave }}
+        name={stored.name}
+        initialNodes={stored.nodes}
+        initialEdges={stored.edges}
+      >
+        <ActionsProbe />
+      </WorkflowBuilderRoot>
+    ) : null;
+  }
+
+  it.each([
+    [true, false, 1],
+    [false, true, 0],
+  ])('autoSave %s, then %s with the unmount, follows the previous value', async (before, atUnmount, expected) => {
+    const onDataSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    render(<Host onDataSave={onDataSave} autoSave={before} />);
+    await settle();
+
+    act(edits['a rename']);
+    act(() => removeEditor(atUnmount));
+    await settle(800);
+
+    expect(onDataSave).toHaveBeenCalledTimes(expected);
+  });
 });
 
 describe('the host app swapping one editor for the next', () => {
@@ -325,7 +415,12 @@ describe('the host app swapping one editor for the next', () => {
     act(edits['a rename']);
     view.rerender(
       <StrictMode>
-        <WorkflowBuilderRoot key="second" integration={{ strategy: 'props', onDataSave: secondSave }} name="Second">
+        <WorkflowBuilderRoot
+          key="second"
+          integration={{ strategy: 'props', onDataSave: secondSave }}
+          name="Second"
+          initialNodes={stored.nodes}
+        >
           <ActionsProbe />
         </WorkflowBuilderRoot>
       </StrictMode>,

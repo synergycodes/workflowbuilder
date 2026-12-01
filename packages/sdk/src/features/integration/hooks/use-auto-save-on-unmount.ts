@@ -19,6 +19,7 @@ export function useAutoSaveOnUnmount({ onSave, autoSave, hasCrashed }: Params) {
 
   useLayoutEffect(
     () => () => {
+      // The wrapper's `onSave` checks `autoSave` too; checked here so the hook does not depend on it.
       if (!autoSaveRef.current || hasCrashed()) return;
 
       void onSave({ isAutoSave: true });

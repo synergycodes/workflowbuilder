@@ -73,10 +73,11 @@ export type WorkflowBuilderPlugin = () => void;
  *
  * `autoSave` controls the automatic saves of every variant: the save after a
  * change that comes more than 10 seconds after the last successful save, the
- * save on tab close, and the save when the Root unmounts (a route change in a
- * single-page app). Defaults to `true`. They write only
+ * save on tab close, and the save when the Root unmounts (for example on a route
+ * change in a single-page app). Defaults to `true`. They write only
  * unsaved changes, so an editor that was only looked at never writes. `false`
  * turns them all off; the built-in Save button and `actions.save()` still write.
+ * An editor with its own Cancel sets `false` from mount, so unmounting discards.
  * A change of `autoSave` in the same render that unmounts the Root does not
  * apply: the save on unmount follows the previous value.
  *

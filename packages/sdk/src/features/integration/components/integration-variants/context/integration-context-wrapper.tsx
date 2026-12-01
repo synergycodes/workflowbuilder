@@ -117,13 +117,18 @@ class CrashMarker extends Component<PropsWithChildren<{ session: RefObject<Sessi
   }
 
   override render() {
-    this.props.session.current.hasCrashed = this.state.hasFailed;
-
     if (this.state.hasFailed) {
+      // Not cleared here: React 18 in development replays the failed render with the old state.
+      this.props.session.current.hasCrashed = true;
       throw this.state.error;
     }
 
     return this.props.children;
+  }
+
+  // A failed CrashMarker never commits, so the next render of the Root clears the mark.
+  override componentDidUpdate() {
+    this.props.session.current.hasCrashed = false;
   }
 }
 
