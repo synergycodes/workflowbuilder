@@ -813,6 +813,9 @@ shows the 3.0 editor does not come as a surprise.
   so an override of it also restyles the Date Picker.
 - **Snackbars.** They fade in and rise 8px into place, and fade out where they stand, instead of
   sliding from the bottom of the viewport.
+- **Small button icons.** Buttons in sizes `s` and `xs` show 14px icons instead of 18px and
+  16px. Set `--wb-public-icon-size-s: var(--wb-ds-size-225)` and
+  `--wb-public-icon-size-xs: var(--wb-ds-size-200)` to keep the previous icons.
 
 One behaviour change needs no step but can surprise a custom form control: the properties form
 mounts anew for each selected node, so a custom `jsonForm` renderer loses its local state and runs
