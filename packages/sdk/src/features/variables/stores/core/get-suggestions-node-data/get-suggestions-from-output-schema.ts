@@ -16,7 +16,7 @@ type Params = {
 /**
  * Produces a list of suggestions generated from JsonSchema7 (used by node definition variants).
  */
-export function getSuggestionsFromSchemaOutput({ nodeId, nodeLabel, properties }: Params): VariableSuggestion[] {
+export function getSuggestionsFromOutputSchema({ nodeId, nodeLabel, properties }: Params): VariableSuggestion[] {
   const flattenedProperties = getFlattenedPropertiesFromJsonSchema7(properties);
 
   return Object.entries(flattenedProperties)

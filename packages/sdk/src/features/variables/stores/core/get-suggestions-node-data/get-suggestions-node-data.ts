@@ -3,6 +3,7 @@ import type { WorkflowBuilderNode } from '../../../../../node/node-data';
 import { filterEmpty } from '../../../../../utils/array';
 import { getByPath } from '../../../../../utils/object';
 import { getNodeLabelForVariable } from '../../../utils/diagram/get-node-label-for-variable';
+import { getIsLegacyOutputSchema } from '../../../utils/guards/get-is-legacy-output-schema';
 import { getIsSourceHandleType } from '../../../utils/guards/get-is-source-handle-type';
 import { getVariablesIndexIfValid } from '../../../utils/guards/get-variables-index-if-valid';
 import {
@@ -11,8 +12,7 @@ import {
   type SuggestionsBySourceHandle,
   type SuggestionsBySourceHandleType,
 } from '../../types';
-import { getDeprecatedSuggestionsFromOutputSchema } from './get-deprecated-suggestions-from-output-schema';
-import { getSuggestionsFromSchemaOutput } from './get-suggestions-from-schema-output';
+import { getSuggestionsFromOutputSchema } from './get-suggestions-from-output-schema';
 import { getSuggestionsFromVariablesIndex } from './get-suggestions-from-variables-index';
 
 type Params = {
@@ -33,7 +33,7 @@ const EMPTY_NODE_SUGGESTIONS: Response = {
 };
 
 /**
- * Builds a node's variable suggestions per source handle from `schemaOutput` (or the deprecated `outputSchema`).
+ * Builds a node's variable suggestions per source handle from `outputSchema`.
  * `common` results depend only on the definition and are shared per node type; `custom` ones depend on node data.
  */
 export function getSuggestionsNodeData({ definition, node }: Params): Response {
@@ -41,75 +41,16 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
   const bySourceHandle: SuggestionsBySourceHandle = {};
   const bySourceHandleType: SuggestionsBySourceHandleType = {};
 
-  if (!definition?.schemaOutput?.type) {
-    // outputSchema is deprecated and will be removed in future versions
-    if (definition?.outputSchema?.type === 'default') {
-      // The old format doesn't return the same value for all handles
-      bySourceHandleType['settled'] = [
-        ...(bySourceHandleType['settled'] || []),
-        ...getDeprecatedSuggestionsFromOutputSchema({
-          nodeId: node.id,
-          nodeLabel,
-          properties: definition.outputSchema.properties,
-        }),
-      ];
-
-      return {
-        type: SUGGESTION_NODE_TYPE.COMMON,
-        bySourceHandle,
-        bySourceHandleType,
-      };
-    }
-
-    if (definition?.outputSchema?.type === 'variant') {
-      // The old format accepted only one rule at the time, newer merges multiple rules
-      const variant = Object.values(definition.outputSchema.variants).find((variant) => {
-        if (!variant?.variantRule) {
-          return true;
-        }
-
-        const { dataPropertyName, dataPropertyValue } = variant.variantRule;
-
-        if (node.data.properties[dataPropertyName] === dataPropertyValue) {
-          return true;
-        }
-
-        return false;
-      });
-
-      if (variant) {
-        bySourceHandleType['settled'] = [
-          ...(bySourceHandleType['settled'] || []),
-          ...getDeprecatedSuggestionsFromOutputSchema({
-            nodeId: node.id,
-            nodeLabel,
-            properties: variant.properties,
-          }),
-        ];
-
-        return {
-          type: SUGGESTION_NODE_TYPE.CUSTOM,
-          bySourceHandle,
-          bySourceHandleType,
-        };
-      }
-
-      return {
-        type: SUGGESTION_NODE_TYPE.CUSTOM,
-        bySourceHandle: {},
-        bySourceHandleType: {},
-      };
-    }
-
+  if (!definition?.outputSchema?.type || getIsLegacyOutputSchema(definition.outputSchema)) {
     return EMPTY_NODE_SUGGESTIONS;
   }
 
-  if (definition.schemaOutput.type === 'default') {
-    for (const [sourceHandle, properties] of Object.entries(definition.schemaOutput.bySourceHandle || {})) {
+  if (definition.outputSchema.type === 'default') {
+    for (const [sourceHandle, properties] of Object.entries(definition.outputSchema.bySourceHandle || {})) {
       if (properties) {
         bySourceHandle[sourceHandle] = [
           ...(bySourceHandle[sourceHandle] || []),
-          ...getSuggestionsFromSchemaOutput({
+          ...getSuggestionsFromOutputSchema({
             nodeId: node.id,
             nodeLabel,
             properties,
@@ -118,11 +59,11 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
       }
     }
 
-    for (const [sourceHandleType, properties] of Object.entries(definition.schemaOutput.bySourceHandleType || {})) {
+    for (const [sourceHandleType, properties] of Object.entries(definition.outputSchema.bySourceHandleType || {})) {
       if (properties && getIsSourceHandleType(sourceHandleType)) {
         bySourceHandleType[sourceHandleType] = [
           ...(bySourceHandleType[sourceHandleType] || []),
-          ...getSuggestionsFromSchemaOutput({
+          ...getSuggestionsFromOutputSchema({
             nodeId: node.id,
             nodeLabel,
             properties,
@@ -137,8 +78,8 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
     };
   }
 
-  if (definition.schemaOutput.type === 'variant') {
-    const variantsMatchingDataPropertyValue = Object.values(definition.schemaOutput.variants)
+  if (definition.outputSchema.type === 'variant') {
+    const variantsMatchingDataPropertyValue = Object.values(definition.outputSchema.variants)
       .filter((variant) => {
         if (variant.variantRule && 'onlyIfPropertyNameEquals' in variant.variantRule) {
           const { path, value } = variant.variantRule.onlyIfPropertyNameEquals;
@@ -159,7 +100,7 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
           if (properties) {
             bySourceHandle[sourceHandle] = [
               ...(bySourceHandle[sourceHandle] || []),
-              ...getSuggestionsFromSchemaOutput({
+              ...getSuggestionsFromOutputSchema({
                 nodeId: node.id,
                 nodeLabel,
                 properties,
@@ -174,7 +115,7 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
           if (properties && getIsSourceHandleType(sourceHandleType)) {
             bySourceHandleType[sourceHandleType] = [
               ...(bySourceHandleType[sourceHandleType] || []),
-              ...getSuggestionsFromSchemaOutput({
+              ...getSuggestionsFromOutputSchema({
                 nodeId: node.id,
                 nodeLabel,
                 properties,

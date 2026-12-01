@@ -24,7 +24,7 @@ function definition(overrides: Record<string, unknown>): PaletteItem {
 }
 
 function variantDefinition(variants: unknown[]): PaletteItem {
-  return definition({ schemaOutput: { type: 'variant', variants } });
+  return definition({ outputSchema: { type: 'variant', variants } });
 }
 
 function node(properties: Record<string, unknown> = {}): WorkflowBuilderNode {
@@ -40,10 +40,6 @@ function schema(...keys: string[]) {
   return { type: 'object', properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])) };
 }
 
-function flat(...keys: string[]) {
-  return Object.fromEntries(keys.map((key) => [key, { type: 'string' }]));
-}
-
 function variable(id: string): VariableDefinition {
   return { id, name: id, type: 'string', defaultValue: '', description: '' };
 }
@@ -56,26 +52,26 @@ describe('getSuggestionsNodeData', () => {
     expect(getSuggestionsNodeData({ definition: definition({}), node: node() })).toStrictEqual(EMPTY);
   });
 
-  it('returns empty custom suggestions for an unknown schemaOutput type', () => {
+  it('returns empty custom suggestions for an unknown outputSchema type', () => {
     expect(
-      getSuggestionsNodeData({ definition: definition({ schemaOutput: { type: 'unknown' } }), node: node() }),
+      getSuggestionsNodeData({ definition: definition({ outputSchema: { type: 'unknown' } }), node: node() }),
     ).toStrictEqual(EMPTY);
   });
 
   it('forwards the node label to the suggestions', () => {
     const { bySourceHandleType } = getSuggestionsNodeData({
-      definition: definition({ schemaOutput: { type: 'default', bySourceHandleType: { settled: schema('result') } } }),
+      definition: definition({ outputSchema: { type: 'default', bySourceHandleType: { settled: schema('result') } } }),
       node: node({ label: 'My fetch' }),
     });
 
     expect(bySourceHandleType.settled?.[0]?.display).toMatch(/^My fetch/);
   });
 
-  describe('schemaOutput default', () => {
+  describe('outputSchema default', () => {
     it('indexes each source handle separately as common suggestions', () => {
       const result = getSuggestionsNodeData({
         definition: definition({
-          schemaOutput: { type: 'default', bySourceHandle: { success: schema('result'), error: schema('message') } },
+          outputSchema: { type: 'default', bySourceHandle: { success: schema('result'), error: schema('message') } },
         }),
         node: node(),
       });
@@ -89,7 +85,7 @@ describe('getSuggestionsNodeData', () => {
     it('indexes handle types separately from handle ids', () => {
       const result = getSuggestionsNodeData({
         definition: definition({
-          schemaOutput: {
+          outputSchema: {
             type: 'default',
             bySourceHandle: { success: schema('result') },
             bySourceHandleType: { settled: schema('status'), error: schema('message') },
@@ -106,7 +102,7 @@ describe('getSuggestionsNodeData', () => {
 
     it('ignores unknown handle types', () => {
       const result = getSuggestionsNodeData({
-        definition: definition({ schemaOutput: { type: 'default', bySourceHandleType: { every: schema('result') } } }),
+        definition: definition({ outputSchema: { type: 'default', bySourceHandleType: { every: schema('result') } } }),
         node: node(),
       });
 
@@ -116,7 +112,7 @@ describe('getSuggestionsNodeData', () => {
     it('skips handles without a schema', () => {
       const result = getSuggestionsNodeData({
         definition: definition({
-          schemaOutput: {
+          outputSchema: {
             type: 'default',
             bySourceHandle: { success: schema('result'), error: undefined },
             bySourceHandleType: { settled: schema('status'), error: undefined },
@@ -128,21 +124,9 @@ describe('getSuggestionsNodeData', () => {
       expect(Object.keys(result.bySourceHandle)).toEqual(['success']);
       expect(Object.keys(result.bySourceHandleType)).toEqual(['settled']);
     });
-
-    it('takes precedence over the deprecated outputSchema', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({
-          schemaOutput: { type: 'default', bySourceHandleType: { settled: schema('fresh') } },
-          outputSchema: { type: 'default', properties: flat('stale') },
-        }),
-        node: node(),
-      });
-
-      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('fresh')]);
-    });
   });
 
-  describe('schemaOutput variant', () => {
+  describe('outputSchema variant', () => {
     it('always includes a variant without a rule as custom suggestions', () => {
       const result = getSuggestionsNodeData({
         definition: variantDefinition([{ variantRule: undefined, bySourceHandle: { success: schema('result') } }]),
@@ -271,83 +255,12 @@ describe('getSuggestionsNodeData', () => {
     });
   });
 
-  describe('deprecated outputSchema', () => {
-    it('indexes default properties under settled as common suggestions', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({ outputSchema: { type: 'default', properties: flat('result', 'status') } }),
-        node: node(),
-      });
-
-      expect(result.type).toBe(SUGGESTION_NODE_TYPE.COMMON);
-      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('result'), ref('status')]);
-      expect(Object.keys(result.bySourceHandleType)).toEqual(['settled']);
-      expect(result.bySourceHandle).toStrictEqual({});
-    });
-
-    it('uses only the first variant whose rule matches the node property', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({
-          outputSchema: {
-            type: 'variant',
-            variants: {
-              text: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'text' }, properties: flat('text') },
-              json: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'json' }, properties: flat('json') },
-              jsonAgain: {
-                variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'json' },
-                properties: flat('ignored'),
-              },
-            },
-          },
-        }),
-        node: node({ mode: 'json' }),
-      });
-
-      expect(result.type).toBe(SUGGESTION_NODE_TYPE.CUSTOM);
-      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('json')]);
-    });
-
-    it('treats a variant without a rule as a match', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({
-          outputSchema: {
-            type: 'variant',
-            variants: { fallback: { variantRule: undefined, properties: flat('fallback') } },
-          },
-        }),
-        node: node({ mode: 'anything' }),
-      });
-
-      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('fallback')]);
-    });
-
-    it('compares the rule value strictly', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({
-          outputSchema: {
-            type: 'variant',
-            variants: {
-              one: { variantRule: { dataPropertyName: 'count', dataPropertyValue: '1' }, properties: flat('one') },
-            },
-          },
-        }),
-        node: node({ count: 1 }),
-      });
-
-      expect(result.bySourceHandleType.settled).toBeUndefined();
-    });
-
-    it('returns custom suggestions without handles when no variant matches', () => {
-      const result = getSuggestionsNodeData({
-        definition: definition({
-          outputSchema: {
-            type: 'variant',
-            variants: {
-              text: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'text' }, properties: flat('text') },
-            },
-          },
-        }),
-        node: node({ mode: 'json' }),
-      });
+  describe('outputSchema in the 3.0 format', () => {
+    it.each([
+      ['flat properties', { type: 'default', properties: { status: { type: 'string', label: 'Status' } } }],
+      ['variants keyed by name, one of them unset', { type: 'variant', variants: { text: undefined } }],
+    ])('offers no variables for %s', (_shape, outputSchema) => {
+      const result = getSuggestionsNodeData({ definition: definition({ outputSchema }), node: node() });
 
       expect(result).toStrictEqual(EMPTY);
     });

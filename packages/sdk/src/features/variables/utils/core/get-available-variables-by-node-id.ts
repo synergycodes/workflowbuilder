@@ -51,7 +51,7 @@ export function getAvailableVariablesByNodeId({
     }
 
     const definition = getNodeDefinition(node);
-    if (!definition?.schemaOutput && !definition?.outputSchema) {
+    if (!definition?.outputSchema) {
       continue;
     }
 

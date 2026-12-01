@@ -1,8 +1,8 @@
 import type { PaletteItem } from '@workflowbuilder/sdk';
 
 import { defaultPropertiesData } from './default-properties-data';
+import { outputSchema } from './output-schema';
 import { type TriggerNodeSchema, schema } from './schema';
-import { schemaOutput } from './schema-output';
 import { uischema } from './uischema';
 
 export const triggerNode: PaletteItem<TriggerNodeSchema> = {
@@ -13,6 +13,6 @@ export const triggerNode: PaletteItem<TriggerNodeSchema> = {
   isStartNode: true,
   defaultPropertiesData,
   schema,
-  schemaOutput,
+  outputSchema,
   uischema,
 };
