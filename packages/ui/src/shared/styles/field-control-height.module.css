@@ -8,16 +8,20 @@
 /* The Text field height is exact: as a minimum, the Body line box and the native input would grow the field. */
 .l {
   height: var(--wb-public-input-height-l);
+  min-height: 0;
 }
 
 .m {
   height: var(--wb-public-input-height-m);
+  min-height: 0;
 }
 
 .s {
   height: var(--wb-public-input-height-s);
+  min-height: 0;
 }
 
 .xs {
   height: var(--wb-public-input-height-xs);
+  min-height: 0;
 }

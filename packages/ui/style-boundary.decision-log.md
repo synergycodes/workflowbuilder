@@ -577,9 +577,9 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   label and helper and the checkbox and radio `<label>` set `margin: 0`; the base button, the chip close
   button, the input and text area clear buttons and the calendar's day and arrow buttons set
   `margin: 0; min-width: auto; min-height: auto`; the Select and DatePicker triggers take the input
-  height classes, so a host `button { min-height }` cannot grow them past the inputs beside them; the
-  separator restates the `hr` defaults. Every value is the browser default or the height the control
-  already has, so nothing changes visually.
+  height classes, which pair the exact height with `min-height: 0`, so a host `button { min-height }`
+  cannot grow them past the inputs beside them; the separator restates the `hr` defaults. Every value is
+  the browser default or the height the control already has, so nothing changes visually.
 - **Why:** A component rule wins only for the properties it declares (G2 covers declared properties, not
   gaps). `@tailwindcss/forms` paints its own tick with `background-image` and a `box-shadow` ring on
   `:focus`, Bootstrap 4 gives `label` a bottom margin, classless CSS gives inputs and buttons margins and
