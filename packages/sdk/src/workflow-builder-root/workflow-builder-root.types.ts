@@ -77,7 +77,6 @@ export type WorkflowBuilderPlugin = () => void;
  * change in a single-page app). Defaults to `true`. They write only
  * unsaved changes, so an editor that was only looked at never writes. `false`
  * turns them all off; the built-in Save button and `actions.save()` still write.
- * An editor with its own Cancel sets `false` from mount, so unmounting discards.
  * A change of `autoSave` in the same render that unmounts the Root does not
  * apply: the save on unmount follows the previous value.
  *
