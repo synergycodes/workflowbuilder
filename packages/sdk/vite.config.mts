@@ -99,9 +99,14 @@ function outputContent(output: Rollup.OutputChunk | Rollup.OutputAsset): string 
   return output.type === 'chunk' ? output.code : output.source;
 }
 
+const SOURCE_MAP_COMMENT = /\/\/# sourceMappingURL=\S+\n?$/;
+
+// Only watch builds append the source map comment: compared with it, the first one after an install would rewrite
+// every chunk and reload the app for nothing.
 function isOnDisk(filePath: string, content: string | Uint8Array): boolean {
   if (!fs.existsSync(filePath)) return false;
-  return fs.readFileSync(filePath).equals(typeof content === 'string' ? Buffer.from(content) : content);
+  if (typeof content !== 'string') return fs.readFileSync(filePath).equals(content);
+  return fs.readFileSync(filePath, 'utf8').replace(SOURCE_MAP_COMMENT, '') === content.replace(SOURCE_MAP_COMMENT, '');
 }
 
 const watcherLock = path.resolve(import.meta.dirname, 'node_modules/.sdk-watcher.pid');
@@ -146,11 +151,24 @@ function reportFailedRebuild() {
 /**
  * `vite build --watch` only. An app dev server reads `dist` while this rebuilds, so `dist` is never emptied,
  * unchanged files are not rewritten (each write is a reload in the app), and the entry and stylesheet the app
- * imports are written last, each in one rename, once the chunks they point at are on disk.
+ * imports are written last, each in one rename, once the chunks they point at are on disk. Hashed chunks a rebuild
+ * leaves behind are removed one build later, since an app that has not reloaded yet may still fetch them.
  */
 function watchOutput(): Plugin {
   const deferredWrites = new Map<string, string | Uint8Array>();
+  let currentFiles = new Set<string>();
+  let previousFiles = new Set<string>();
+  let olderFiles = new Set<string>();
   let isWritten = false;
+
+  function removeFilesNoRecentBuildEmitted() {
+    for (const fileName of olderFiles) {
+      if (previousFiles.has(fileName) || currentFiles.has(fileName)) continue;
+      fs.rmSync(path.resolve(distributionDirectory, fileName), { force: true });
+    }
+    olderFiles = previousFiles;
+    previousFiles = currentFiles;
+  }
 
   return {
     name: 'wb-sdk:watch-output',
@@ -173,6 +191,7 @@ function watchOutput(): Plugin {
       order: 'post',
       handler(_options, bundle) {
         deferredWrites.clear();
+        currentFiles = new Set(Object.keys(bundle));
         for (const [fileName, output] of Object.entries(bundle)) {
           const content = outputContent(output);
           if (isOnDisk(path.resolve(distributionDirectory, fileName), content)) {
@@ -195,6 +214,7 @@ function watchOutput(): Plugin {
           fs.writeFileSync(`${target}.tmp`, content);
           fs.renameSync(`${target}.tmp`, target);
         }
+        removeFilesNoRecentBuildEmitted();
         isWritten = true;
       },
     },
