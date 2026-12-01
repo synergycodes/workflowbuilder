@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { startProcess } from '../stack/child-process';
 import { assertPortFree } from '../stack/ports';
+import { stopOnSignal } from '../stack/stop-on-signal';
 import { packagesSettings as settings } from './settings';
 
 type Cleanup = () => Promise<void>;
@@ -44,6 +45,8 @@ async function buildConsumer(directory: string, cleanups: Cleanup[]) {
     args: ['install', ...tarballs, '--ignore-scripts', '--no-audit', '--no-fund'],
     timeoutMs: 300_000,
   });
+  // The consumer has no lockfile of its own, so this is the only record of what a run resolved.
+  await cp(path.join(app, 'package-lock.json'), path.join(logDirectory, 'resolved-package-lock.json'));
   // `--no` refuses a registry download: each tool is the one just installed.
   await startProcess({ ...inApp, name: 'typecheck', command: 'npx', args: ['--no', 'tsc'], timeoutMs: 120_000 });
   await startProcess({ ...inApp, name: 'build', command: 'npx', args: ['--no', 'vite', 'build'], timeoutMs: 180_000 });
@@ -71,15 +74,20 @@ export default async function globalSetup(): Promise<Cleanup> {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'wb-packages-consumer-'));
   const cleanups: Cleanup[] = [() => rm(directory, { recursive: true, force: true })];
 
+  let stopping: Promise<void> | undefined;
+
   async function stopAll() {
     for (const cleanup of cleanups.reverse()) await cleanup();
   }
 
+  const stopConsumer = () => (stopping ??= stopAll());
+  stopOnSignal(stopConsumer);
+
   try {
     await buildConsumer(directory, cleanups);
   } catch (error) {
-    await stopAll();
+    await stopConsumer();
     throw error;
   }
-  return stopAll;
+  return stopConsumer;
 }

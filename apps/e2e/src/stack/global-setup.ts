@@ -9,6 +9,7 @@ import { startProcess } from './child-process';
 import { createDatabase } from './database';
 import { assertPortFree } from './ports';
 import { settings } from './settings';
+import { stopOnSignal } from './stop-on-signal';
 
 type Cleanup = () => Promise<void>;
 
@@ -135,15 +136,7 @@ export default async function globalSetup(): Promise<Cleanup> {
 
   const stopStack = () => (stopping ??= stopAll());
 
-  // Playwright handles only SIGINT, and the Temporal runtime swallows SIGTERM without exiting:
-  // without these, SIGHUP leaves the stack running and SIGTERM does not stop the run at all.
-  for (const signal of ['SIGTERM', 'SIGHUP'] as const) {
-    process.once(signal, () => {
-      void stopStack()
-        .catch((error: unknown) => console.error(error))
-        .finally(() => process.exit(128 + os.constants.signals[signal]));
-    });
-  }
+  stopOnSignal(stopStack);
 
   try {
     await startStack(cleanups);
