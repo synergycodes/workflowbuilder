@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { attemptOf } from '../../../hooks/use-node-decision';
 import { isDecidable, requestDecisionFocus, useExecutionStore, waitKey } from '../../../stores/use-execution-store';
 
-/** Tells the person the run waits for them until the wait ends or they close it; it steps aside while a waiting node alone is selected. */
+/** Tells the person the run waits for them until the wait ends or they close it; it steps aside while a waiting node alone is selected and its form is open. */
 export function DecisionWaitingSnackbar() {
   const executionId = useExecutionStore((state) => state.executionId);
   const isRunDecidable = useExecutionStore((state) => isDecidable(state.status));
@@ -38,7 +38,10 @@ export function DecisionWaitingSnackbar() {
       : waitingIds.map((nodeId) => waitKey({ executionId, nodeId, attempt: attemptOf(events, nodeId) }));
   // One string for the effect's dependencies; JSON, since a node id may hold any character.
   const waitKeysJson = JSON.stringify(waitKeys);
-  const isWaitingNodeSelected = selectedNodeId !== undefined && waitingIds.includes(selectedNodeId);
+  // The form shows only in an open properties panel, and a run start collapses it.
+  const isPropertiesPanelOpen = useStore((state) => state.isPropertiesPanelOpen);
+  const isWaitingNodeSelected =
+    isPropertiesPanelOpen && selectedNodeId !== undefined && waitingIds.includes(selectedNodeId);
   const isShown = isRunDecidable && waitKeys.some((key) => !dismissedWaits.has(key)) && !isWaitingNodeSelected;
   const waitingCount = waitingIds.length;
 

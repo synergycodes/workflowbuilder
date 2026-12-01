@@ -67,7 +67,10 @@ describe('DecisionWaitingSnackbar', () => {
     snackbars.closed.clear();
     resetExecution();
     setExecutionStarted('exec-1', '/stream');
-    useStore.setState({ nodes: [decisionNode('human-1', 'Review Refund'), decisionNode('human-2', 'Review Tone')] });
+    useStore.setState({
+      nodes: [decisionNode('human-1', 'Review Refund'), decisionNode('human-2', 'Review Tone')],
+      isPropertiesPanelOpen: true,
+    });
     const flowNodes: Node[] = [
       { id: 'human-1', position: { x: 0, y: 0 }, data: {} },
       { id: 'other', position: { x: 300, y: 0 }, data: {}, selected: true },
@@ -167,6 +170,15 @@ describe('DecisionWaitingSnackbar', () => {
     expect(open()).toHaveLength(0);
 
     selectInSdk(['other']);
+    expect(onlyOpen().title).toBe('Waiting for decision');
+  });
+
+  it('stays while the waiting node is selected but the properties panel, and with it the form, is collapsed', () => {
+    selectInSdk(['human-1']);
+    act(() => useStore.getState().setPropertiesPanelOpen(false));
+
+    apply('node_waiting', 'human-1');
+
     expect(onlyOpen().title).toBe('Waiting for decision');
   });
 
