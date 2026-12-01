@@ -297,15 +297,15 @@ All scripts run from the monorepo root. Grouped by purpose:
 
 ### Dev (running apps)
 
-| Script          | What it does                                                                                                           |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `dev`           | Default — runs `dev:demo` (lightweight, no backend)                                                                    |
-| `dev:demo`      | Demo frontend (Vite + typecheck watch) and the SDK watcher; no backend dependency                                      |
-| `dev:ai-studio` | Orchestrator — starts infra, waits for Temporal, then SDK watcher + backend + worker + AI Studio frontend concurrently |
-| `dev:sdk`       | SDK watch build into `packages/sdk/dist`, which both frontends run                                                     |
-| `dev:backend`   | Backend only (Hono server with `tsx watch`)                                                                            |
-| `dev:worker`    | Execution worker only (Temporal worker with `tsx watch`)                                                               |
-| `dev:docs`      | Docs site (Astro)                                                                                                      |
+| Script          | What it does                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `dev`           | Default — runs `dev:demo` (lightweight, no backend)                                                                   |
+| `dev:demo`      | Demo frontend (Vite + typecheck watch) and the SDK watcher; no backend dependency                                     |
+| `dev:ai-studio` | Orchestrator: starts infra, waits for Temporal, then SDK watcher + backend + worker + AI Studio frontend concurrently |
+| `dev:sdk`       | SDK watch build into `packages/sdk/dist`, which both frontends run                                                    |
+| `dev:backend`   | Backend only (Hono server with `tsx watch`)                                                                           |
+| `dev:worker`    | Execution worker only (Temporal worker with `tsx watch`)                                                              |
+| `dev:docs`      | Docs site (Astro)                                                                                                     |
 
 ### Infra (Docker lifecycle)
 
