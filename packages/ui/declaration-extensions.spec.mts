@@ -47,6 +47,35 @@ describe('declaration extensions', () => {
     ).toBe("import './index.js';\nimport '../accordion/index.js';");
   });
 
+  it('leaves block comments alone, including relative imports in their examples', () => {
+    const content = [
+      "/** @example import { theme } from './my-theme'; import { T } from './types'; */",
+      "export * from './types';",
+    ].join('\n');
+
+    expect(addDeclarationExtensions('/dist/index.d.ts', content, declarations)).toBe(
+      content.replace("export * from './types';", "export * from './types.js';"),
+    );
+  });
+
+  it("points '.' and '..' at the directory index even beside a file of the same name", () => {
+    const withSiblingFiles = new Set([...declarations, '/dist/components/menu.d.ts', '/dist/components.d.ts']);
+
+    expect(
+      addDeclarationExtensions(
+        '/dist/components/menu/menu.d.ts',
+        "export * from '.';\nexport * from '../..';",
+        withSiblingFiles,
+      ),
+    ).toBe("export * from './index.js';\nexport * from '../../index.js';");
+  });
+
+  it('points a specifier with a trailing slash at the directory index', () => {
+    expect(addDeclarationExtensions('/dist/index.d.ts', "export * from './components/accordion/';", declarations)).toBe(
+      "export * from './components/accordion/index.js';",
+    );
+  });
+
   it('leaves package specifiers alone', () => {
     const content = [
       "import { ReactNode } from 'react';",
