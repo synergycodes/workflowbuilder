@@ -347,7 +347,7 @@ Rewrite each `outputSchema`:
 | 3.0.0                                                        | 4.0                                                                                                 |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
-| a key with dots, `'result.status'`                           | nested `properties`: `result: { type: 'object', properties: { status } }`                           |
+| a key with dots, `'result.status'`                           | the same key, or nested `properties`, which also offer `result` itself as a variable                |
 | `label`                                                      | `title`                                                                                             |
 | `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
 | `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
@@ -377,6 +377,43 @@ outputSchema: {
       },
     },
   },
+}
+```
+
+In 3.0.0 only the first matching variant applied, so a variant without a rule at the end worked
+as a fallback. Now it applies next to every other matching variant. Give it a rule if its
+variables should not appear together with the others:
+
+```ts
+// 3.0.0: `ok` is offered only when `channel` is not 'email'
+outputSchema: {
+  type: 'variant',
+  variants: {
+    email: {
+      variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
+      properties: { messageId: { type: 'string', label: 'Message ID' } },
+    },
+    other: { variantRule: undefined, properties: { ok: { type: 'boolean', label: 'OK' } } },
+  },
+}
+
+// 4.0
+outputSchema: {
+  type: 'variant',
+  variants: [
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'email' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { messageId: { type: 'string', title: 'Message ID' } } },
+      },
+    },
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'sms' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { ok: { type: 'boolean', title: 'OK' } } },
+      },
+    },
+  ],
 }
 ```
 
