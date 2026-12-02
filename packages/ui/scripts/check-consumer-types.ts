@@ -45,10 +45,13 @@ try {
 }
 
 function installPackedPackage(directory: string): string {
+  if (!existsSync(path.join(packageDirectory, 'dist/index.d.ts'))) {
+    throw new Error(`${packageDirectory}/dist has no index.d.ts: build the package first`);
+  }
   execFileSync('pnpm', ['pack', '--pack-destination', directory], {
     cwd: packageDirectory,
     env: { ...process.env, npm_config_ignore_scripts: 'true' },
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'inherit'],
   });
   const tarball = readdirSync(directory).find((file) => file.endsWith('.tgz'));
   if (!tarball) throw new Error(`pnpm pack left no tarball in ${directory}`);
