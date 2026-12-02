@@ -1,8 +1,10 @@
+import type { DeprecatedNodeOutputSchema } from '../../../../node/deprecated/deprecated-node-output-schema';
+
 /**
  * `outputSchema` in the shape SDK 3.0 read: flat `properties`, or `variants` keyed by name instead of an array.
- * Typed `unknown` because a JavaScript app can still pass it.
+ * Both shapes share one field, so the structure is the only thing that tells them apart.
  */
-export function getIsLegacyOutputSchema(outputSchema: unknown): boolean {
+export function getIsDeprecatedOutputSchema(outputSchema: unknown): outputSchema is DeprecatedNodeOutputSchema {
   if (typeof outputSchema !== 'object' || outputSchema === null) {
     return false;
   }

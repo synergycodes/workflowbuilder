@@ -61,14 +61,14 @@ describe('getNodeDefinition', () => {
 
   it('warns once per palette about an output schema in the 3.0 format', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const legacy = { ...definition, outputSchema: { type: 'default', properties: {} } } as unknown as PaletteItem;
-    useStore.setState({ data: [legacy] });
+    const deprecated: PaletteItem = { ...definition, outputSchema: { type: 'default', properties: {} } };
+    useStore.setState({ data: [deprecated] });
 
-    useStore.getState().getNodeDefinition(legacy.type);
-    useStore.getState().getNodeDefinition(legacy.type);
+    useStore.getState().getNodeDefinition(deprecated.type);
+    useStore.getState().getNodeDefinition(deprecated.type);
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0]?.[0]).toContain(`'${legacy.type}'`);
+    expect(warnSpy.mock.calls[0]?.[0]).toContain(`'${deprecated.type}'`);
     warnSpy.mockRestore();
   });
 });

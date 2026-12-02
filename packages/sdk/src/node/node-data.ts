@@ -5,6 +5,7 @@ import type { NodeOutputSchema } from '@workflow-builder/types/variables/node-ou
 import type { NodeDataProperties } from '../types/default-properties';
 import type { UISchema } from '../types/uischema';
 import type { IconType, NodeIconAccent } from './common';
+import type { DeprecatedNodeOutputSchema } from './deprecated/deprecated-node-output-schema';
 import type { BaseNodeProperties, NodeSchema } from './node-schema';
 import type { NodeType } from './node-types';
 
@@ -30,8 +31,12 @@ export type NodeDefinition<T extends NodeSchema> = {
   defaultPropertiesData: NodeDataProperties<T>;
   /** describes how the form looks like and to which fields data properties should be mapped */
   uischema?: UISchema;
-  /** describes the output properties this node produces, used by the variable picker */
-  outputSchema?: NodeOutputSchema;
+  /**
+   * Describes the output properties this node produces, used by the variable picker.
+   * The flat `properties` shape from 3.0 is still read and logs a deprecation warning;
+   * it goes in the next major release.
+   */
+  outputSchema?: NodeOutputSchema | DeprecatedNodeOutputSchema;
   /** icon color on the canvas, palette and Properties header; resolved by node type, never saved into the diagram */
   accent?: NodeIconAccent;
 } & Required<Omit<BaseNodeProperties, 'errors' | 'customErrors'>> &

@@ -24,8 +24,8 @@ describe('humanDecisionPaletteItem', () => {
     } satisfies Required<Decision>;
     const { outputSchema } = humanDecisionPaletteItem;
 
-    expect(outputSchema?.type).toBe('default');
-    const settled = outputSchema?.type === 'default' ? outputSchema.bySourceHandleType?.settled : undefined;
+    const settled =
+      outputSchema && 'bySourceHandleType' in outputSchema ? outputSchema.bySourceHandleType?.settled : undefined;
     expect(Object.keys(settled?.properties ?? {}).sort()).toEqual(Object.keys(recorded).sort());
   });
 });

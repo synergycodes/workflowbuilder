@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { getIsLegacyOutputSchema } from './get-is-legacy-output-schema';
+import { getIsDeprecatedOutputSchema } from './get-is-deprecated-output-schema';
 
-describe('getIsLegacyOutputSchema', () => {
+describe('getIsDeprecatedOutputSchema', () => {
   it.each([
     ['flat properties', { type: 'default', properties: { status: { type: 'string', label: 'Status' } } }],
     [
@@ -10,7 +10,7 @@ describe('getIsLegacyOutputSchema', () => {
       { type: 'variant', variants: { text: { variantRule: undefined, properties: { text: { type: 'string' } } } } },
     ],
   ])('recognizes the 3.0 shape with %s', (_shape, outputSchema) => {
-    expect(getIsLegacyOutputSchema(outputSchema)).toBe(true);
+    expect(getIsDeprecatedOutputSchema(outputSchema)).toBe(true);
   });
 
   it.each([
@@ -20,6 +20,6 @@ describe('getIsLegacyOutputSchema', () => {
     ['an array of variants', { type: 'variant', variants: [{ variantRule: undefined }] }],
     ['no output schema', undefined],
   ])('accepts %s', (_shape, outputSchema) => {
-    expect(getIsLegacyOutputSchema(outputSchema)).toBe(false);
+    expect(getIsDeprecatedOutputSchema(outputSchema)).toBe(false);
   });
 });

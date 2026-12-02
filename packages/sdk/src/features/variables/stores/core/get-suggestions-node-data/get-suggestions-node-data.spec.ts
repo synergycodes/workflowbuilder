@@ -40,6 +40,10 @@ function schema(...keys: string[]) {
   return { type: 'object', properties: Object.fromEntries(keys.map((key) => [key, { type: 'string' }])) };
 }
 
+function flat(...keys: string[]) {
+  return Object.fromEntries(keys.map((key) => [key, { type: 'string' }]));
+}
+
 function variable(id: string): VariableDefinition {
   return { id, name: id, type: 'string', defaultValue: '', description: '' };
 }
@@ -255,12 +259,82 @@ describe('getSuggestionsNodeData', () => {
     });
   });
 
-  describe('outputSchema in the 3.0 format', () => {
+  describe('outputSchema in the deprecated 3.0 shape', () => {
+    it('indexes default properties under settled as common suggestions', () => {
+      const result = getSuggestionsNodeData({
+        definition: definition({ outputSchema: { type: 'default', properties: flat('result', 'status') } }),
+        node: node(),
+      });
+
+      expect(result.type).toBe(SUGGESTION_NODE_TYPE.COMMON);
+      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('result'), ref('status')]);
+      expect(Object.keys(result.bySourceHandleType)).toEqual(['settled']);
+      expect(result.bySourceHandle).toStrictEqual({});
+    });
+
+    it('uses only the first variant whose rule matches the node property', () => {
+      const result = getSuggestionsNodeData({
+        definition: definition({
+          outputSchema: {
+            type: 'variant',
+            variants: {
+              text: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'text' }, properties: flat('text') },
+              json: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'json' }, properties: flat('json') },
+              jsonAgain: {
+                variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'json' },
+                properties: flat('ignored'),
+              },
+            },
+          },
+        }),
+        node: node({ mode: 'json' }),
+      });
+
+      expect(result.type).toBe(SUGGESTION_NODE_TYPE.CUSTOM);
+      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('json')]);
+    });
+
+    it('treats a variant without a rule as a match', () => {
+      const result = getSuggestionsNodeData({
+        definition: definition({
+          outputSchema: {
+            type: 'variant',
+            variants: { fallback: { variantRule: undefined, properties: flat('fallback') } },
+          },
+        }),
+        node: node({ mode: 'anything' }),
+      });
+
+      expect(idsOf(result.bySourceHandleType.settled)).toEqual([ref('fallback')]);
+    });
+
+    it('compares the rule value strictly', () => {
+      const result = getSuggestionsNodeData({
+        definition: definition({
+          outputSchema: {
+            type: 'variant',
+            variants: {
+              one: { variantRule: { dataPropertyName: 'count', dataPropertyValue: '1' }, properties: flat('one') },
+            },
+          },
+        }),
+        node: node({ count: 1 }),
+      });
+
+      expect(result).toStrictEqual(EMPTY);
+    });
+
     it.each([
-      ['flat properties', { type: 'default', properties: { status: { type: 'string', label: 'Status' } } }],
-      ['variants keyed by name, one of them unset', { type: 'variant', variants: { text: undefined } }],
-    ])('offers no variables for %s', (_shape, outputSchema) => {
-      const result = getSuggestionsNodeData({ definition: definition({ outputSchema }), node: node() });
+      [
+        'no variant matches',
+        { text: { variantRule: { dataPropertyName: 'mode', dataPropertyValue: 'text' }, properties: {} } },
+      ],
+      ['the only variant is unset', { text: undefined }],
+    ])('returns custom suggestions without handles when %s', (_case, variants) => {
+      const result = getSuggestionsNodeData({
+        definition: definition({ outputSchema: { type: 'variant', variants } }),
+        node: node({ mode: 'json' }),
+      });
 
       expect(result).toStrictEqual(EMPTY);
     });

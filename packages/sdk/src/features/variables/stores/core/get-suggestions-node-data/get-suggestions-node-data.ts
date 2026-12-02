@@ -1,9 +1,10 @@
 import type { PaletteItem } from '../../../../../node/common';
+import type { DeprecatedNodeOutputSchema } from '../../../../../node/deprecated/deprecated-node-output-schema';
 import type { WorkflowBuilderNode } from '../../../../../node/node-data';
 import { filterEmpty } from '../../../../../utils/array';
 import { getByPath } from '../../../../../utils/object';
 import { getNodeLabelForVariable } from '../../../utils/diagram/get-node-label-for-variable';
-import { getIsLegacyOutputSchema } from '../../../utils/guards/get-is-legacy-output-schema';
+import { getIsDeprecatedOutputSchema } from '../../../utils/guards/get-is-deprecated-output-schema';
 import { getIsSourceHandleType } from '../../../utils/guards/get-is-source-handle-type';
 import { getVariablesIndexIfValid } from '../../../utils/guards/get-variables-index-if-valid';
 import {
@@ -12,6 +13,7 @@ import {
   type SuggestionsBySourceHandle,
   type SuggestionsBySourceHandleType,
 } from '../../types';
+import { getDeprecatedSuggestionsFromOutputSchema } from './get-deprecated-suggestions-from-output-schema';
 import { getSuggestionsFromOutputSchema } from './get-suggestions-from-output-schema';
 import { getSuggestionsFromVariablesIndex } from './get-suggestions-from-variables-index';
 
@@ -33,7 +35,7 @@ const EMPTY_NODE_SUGGESTIONS: Response = {
 };
 
 /**
- * Builds a node's variable suggestions per source handle from `outputSchema`.
+ * Builds a node's variable suggestions per source handle from `outputSchema`, in either of its two shapes.
  * `common` results depend only on the definition and are shared per node type; `custom` ones depend on node data.
  */
 export function getSuggestionsNodeData({ definition, node }: Params): Response {
@@ -41,8 +43,16 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
   const bySourceHandle: SuggestionsBySourceHandle = {};
   const bySourceHandleType: SuggestionsBySourceHandleType = {};
 
-  if (!definition?.outputSchema?.type || getIsLegacyOutputSchema(definition.outputSchema)) {
+  if (!definition?.outputSchema?.type) {
     return EMPTY_NODE_SUGGESTIONS;
+  }
+
+  if (getIsDeprecatedOutputSchema(definition.outputSchema)) {
+    return getSuggestionsNodeDataFromDeprecatedOutputSchema({
+      outputSchema: definition.outputSchema,
+      node,
+      nodeLabel,
+    });
   }
 
   if (definition.outputSchema.type === 'default') {
@@ -161,4 +171,57 @@ export function getSuggestionsNodeData({ definition, node }: Params): Response {
   }
 
   return EMPTY_NODE_SUGGESTIONS;
+}
+
+type DeprecatedParams = {
+  outputSchema: DeprecatedNodeOutputSchema;
+  node: WorkflowBuilderNode;
+  nodeLabel: string;
+};
+
+/** The 3.0 shape names no handles, so every source handle gets the variables, and only the first matching variant applies. */
+function getSuggestionsNodeDataFromDeprecatedOutputSchema({
+  outputSchema,
+  node,
+  nodeLabel,
+}: DeprecatedParams): Response {
+  if (outputSchema.type === 'default') {
+    return {
+      type: SUGGESTION_NODE_TYPE.COMMON,
+      bySourceHandle: {},
+      bySourceHandleType: {
+        settled: getDeprecatedSuggestionsFromOutputSchema({
+          nodeId: node.id,
+          nodeLabel,
+          properties: outputSchema.properties,
+        }),
+      },
+    };
+  }
+
+  const variant = Object.values(outputSchema.variants).find((candidate) => {
+    if (!candidate?.variantRule) {
+      return true;
+    }
+
+    const { dataPropertyName, dataPropertyValue } = candidate.variantRule;
+
+    return node.data.properties[dataPropertyName] === dataPropertyValue;
+  });
+
+  if (!variant) {
+    return EMPTY_NODE_SUGGESTIONS;
+  }
+
+  return {
+    type: SUGGESTION_NODE_TYPE.CUSTOM,
+    bySourceHandle: {},
+    bySourceHandleType: {
+      settled: getDeprecatedSuggestionsFromOutputSchema({
+        nodeId: node.id,
+        nodeLabel,
+        properties: variant.properties,
+      }),
+    },
+  };
 }

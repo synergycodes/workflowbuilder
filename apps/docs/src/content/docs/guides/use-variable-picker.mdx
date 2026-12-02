@@ -262,7 +262,7 @@ const outputSchema: NodeOutputSchema = {
 A variant can also take its properties from user-defined variables stored on the node instead of a static schema: `variantRule: { fromValueOfPropertyPath: 'outputs', toSourceHandles: undefined, toSourceHandlesTypes: ['success'] }` reads the variable definitions saved at `properties.outputs` and adds them to every success handle. `toSourceHandles` targets handle ids, `toSourceHandlesTypes` the same type keys as `bySourceHandleType`.
 
 :::note
-SDK 3.0 read `outputSchema` in a flat `{ properties }` shape. 4.0 no longer reads it: see [Node output schema](/get-started/upgrade-to-4/#node-output-schema) in the upgrade guide.
+The flat `{ properties }` shape of `outputSchema` from SDK 3.0 still works and is deprecated: see [Node output schema](/get-started/upgrade-to-4/#node-output-schema) in the upgrade guide for how to move to the shape above.
 :::
 
 ## See also
