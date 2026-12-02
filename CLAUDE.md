@@ -204,6 +204,8 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
    ```
 4. Open PR to `main`. The changeset file is part of the PR diff — reviewer sees the declared bump alongside the change.
 
+**Dependabot pull requests** (`.github/dependabot.yml`). Dependabot cannot write a changeset, so the reviewer adds one before merging whenever the update changes what a published package ships. A security update moves only the vulnerable package: when it touches a set the `pnpm-workspace.yaml` catalog comments tie together, move the rest of the set on the same branch. Node is excluded on purpose and moves by hand. See `packages/RELEASE.md` § "Dependabot pull requests".
+
 **`<WorkflowBuilder.Root>` props live on three surfaces.** The type in `packages/sdk/src/workflow-builder-root/workflow-builder-root.types.ts` is the source of truth; the `/api/core/workflowbuilderrootprops/` reference is generated from its JSDoc and never drifts. Two hand-written tables mirror it: `packages/sdk/README.md` (npm landing) and `apps/docs/src/content/docs/guides/configuring-the-editor.md` (docs guide). When you add, rename, or remove a prop, update both tables in the same change. Descriptions may differ per surface (the README leans on gotchas, the guide on how / when); the set of prop names must match.
 
 **Release moment** (maintainer, not Claude):
