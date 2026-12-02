@@ -62,14 +62,11 @@ function installPackedPackage(directory: string): string {
   mkdirSync(path.dirname(installedPackage), { recursive: true });
   renameSync(path.join(directory, 'package'), installedPackage);
 
+  const installed = (dependency: string) => path.join(packageDirectory, 'node_modules', dependency);
   const peers = Object.keys(manifest.peerDependencies ?? {});
-  const runtimeTypes = [
-    ...Object.keys(manifest.dependencies ?? {}),
-    ...peers,
-    ...peers.map((peer) => `@types/${peer}`),
-  ];
-  for (const dependency of runtimeTypes) {
-    const source = path.join(packageDirectory, 'node_modules', dependency);
+  const peerTypes = peers.map((peer) => `@types/${peer}`).filter((types) => existsSync(installed(types)));
+  for (const dependency of [...Object.keys(manifest.dependencies ?? {}), ...peers, ...peerTypes]) {
+    const source = installed(dependency);
     if (!existsSync(source)) throw new Error(`${dependency} is not installed in ${packageDirectory}`);
     const target = path.join(consumerDirectory, 'node_modules', dependency);
     mkdirSync(path.dirname(target), { recursive: true });
