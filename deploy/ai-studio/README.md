@@ -391,12 +391,17 @@ never on the VM: the next deploy overwrites a hand edit.
 
 **Contact form (public demo only).** The workflow builds the web image from the
 `web-demo` target: `web` plus an exit-intent HubSpot contact form. It downloads
-`contact-form.js` from the pinned `synergycodes/hubspot-contact-form` release and
+`contact-form.js` from a `synergycodes/hubspot-contact-form` release, named by tag
+and checked against a SHA-256 (a release asset can be replaced under the same tag,
+so the sum is what fixes the file), and
 writes the `<script>` tag into `deploy/ai-studio/contact-form/` (git-ignored); the
 target copies the script next to the SPA, puts the tag into `index.html` and adds
 `https://api.hsforms.com` to `connect-src`. The ids come from the
-`HUBSPOT_PORTAL_ID` / `HUBSPOT_FORM_ID` Actions variables, the version and the
-copy from the workflow's `env`. Compose, `pack-offline.sh` and the mirror build
+`HUBSPOT_PORTAL_ID` / `HUBSPOT_FORM_ID` Actions variables, the version, the sum and
+the copy from the workflow's `env`. The repo is private, so the download needs the
+`CONTACT_FORM_TOKEN` secret (read access to it). To move to a newer widget, change
+`CONTACT_FORM_VERSION` and `CONTACT_FORM_SHA256` together; the comment above them
+has the command for the sum. Compose, `pack-offline.sh` and the mirror build
 all name the `web` target, so no other deployment carries the form or the extra
 origin.
 
