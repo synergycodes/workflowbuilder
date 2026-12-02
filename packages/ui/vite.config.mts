@@ -9,6 +9,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { libInjectCss } from 'vite-plugin-lib-inject-css';
 
 import { combineCssBundle } from './combine-css-bundle.mts';
+import { rewriteDeclarationExtensions } from './declaration-extensions.mts';
 import { DEFAULTS_LAYER } from './postcss-layer-root-defaults.mts';
 import { editorPostcssPlugins } from './postcss-pipeline.mts';
 
@@ -141,6 +142,7 @@ export default defineConfig({
     dts({
       entryRoot: 'src',
       exclude: ['**/*.spec.{ts,tsx,mts}', 'vitest.setup.ts', '**/test-utils.ts'],
+      afterBuild: rewriteDeclarationExtensions,
     }),
     copyTokenStyles(),
     combineCssBundle(rootDirectory),
