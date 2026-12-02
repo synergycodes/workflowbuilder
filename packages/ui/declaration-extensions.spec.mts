@@ -1,6 +1,9 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { addDeclarationExtensions } from './declaration-extensions.mts';
+import { addDeclarationExtensions, rewriteDeclarationExtensions } from './declaration-extensions.mts';
 
 const declarations = new Set([
   '/dist/index.d.ts',
@@ -64,6 +67,20 @@ describe('declaration extensions', () => {
     ).toBe("export * from './index.js';\nexport * from '../../index.js';");
   });
 
+  it('prefers a declaration file over a directory of the same name', () => {
+    const withSiblingFile = new Set([...declarations, '/dist/components/menu.d.ts']);
+
+    expect(addDeclarationExtensions('/dist/index.d.ts', "export * from './components/menu';", withSiblingFile)).toBe(
+      "export * from './components/menu.js';",
+    );
+  });
+
+  it('fails on a .js specifier that matches no emitted declaration', () => {
+    expect(() => addDeclarationExtensions('/dist/index.d.ts', "export * from './missing.js';", declarations)).toThrow(
+      /imports '.\/missing\.js', which matches no emitted declaration/,
+    );
+  });
+
   it('points a specifier with a trailing slash at the directory index', () => {
     expect(addDeclarationExtensions('/dist/index.d.ts', "export * from './components/accordion/';", declarations)).toBe(
       "export * from './components/accordion/index.js';",
@@ -90,5 +107,28 @@ describe('declaration extensions', () => {
     expect(() => addDeclarationExtensions('/dist/index.d.ts', "export * from './missing';", declarations)).toThrow(
       /imports '.\/missing', which matches no emitted declaration/,
     );
+  });
+});
+
+describe('rewrite declaration extensions', () => {
+  it('writes rewritten declarations to disk and leaves other emitted files alone', () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'wb-ui-dts-'));
+
+    try {
+      const emitted = new Map([
+        [path.join(root, 'index.d.ts'), "export * from './types';\n"],
+        [path.join(root, 'types.d.ts'), 'export type Size = 1;\n'],
+        [path.join(root, 'index.js'), "export * from './types';\n"],
+      ]);
+      for (const [file, content] of emitted) writeFileSync(file, content);
+
+      rewriteDeclarationExtensions(emitted);
+
+      expect(readFileSync(path.join(root, 'index.d.ts'), 'utf8')).toBe("export * from './types.js';\n");
+      expect(readFileSync(path.join(root, 'types.d.ts'), 'utf8')).toBe('export type Size = 1;\n');
+      expect(readFileSync(path.join(root, 'index.js'), 'utf8')).toBe("export * from './types';\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
