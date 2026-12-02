@@ -191,7 +191,13 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
 
 **Changesets for `@workflowbuilder/temporal` follow the SDK rules.** `pr-check.yml` warns when `packages/execution-core` or `packages/types` change without a changeset for it.
 
-**Breaking changes ship without a compatibility layer.** When a major release changes or removes public API, the old name, prop, option or accepted shape goes in that same release. Do not keep it working as a deprecated alias or as a second accepted format next to the new one. The migration path is the upgrade guide for that major (`apps/docs/src/content/docs/get-started/upgrade-to-<SDK major>.md`), one section per breaking change; see `packages/RELEASE.md`.
+**A major release does not carry the old API next to the new.** When a breaking change lands, the old name, prop, option or accepted shape goes in that release, and its section in the upgrade guide (`apps/docs/src/content/docs/get-started/upgrade-to-<SDK major>.md`) is the migration path. Three things stay:
+
+- A minor or patch release removes nothing. A replacement added there lives next to the old API, which is marked deprecated and goes in the next major.
+- Where the SDK can cheaply detect the old usage and TypeScript cannot, it logs one `console.warn` naming the replacement.
+- Saved workflow data is not API: keep reading what a published version wrote, or give the conversion in the upgrade guide.
+
+See `packages/RELEASE.md`.
 
 **Commit format is enforced.** Every commit goes through `commitlint` via the `commit-msg` husky hook — Conventional Commits format only (`<type>(<scope>): <subject>`, types from `feat / fix / perf / refactor / docs / test / chore / build / ci / style / revert`). Bad messages are rejected before they land in git history.
 
