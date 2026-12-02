@@ -376,6 +376,22 @@ The node icon is a 36px square with an 18px glyph (46px and 24px before), and th
 - `--wb-public-node-icon-container-border-color` colors the tile border only while the icon is
   disabled; otherwise the 1px border is transparent.
 
+### Reading a definition's `outputSchema`
+
+`PaletteItem['outputSchema']` is typed as one of two shapes: the JSON Schema shape and the flat
+3.0 shape, see [Node output schema](#node-output-schema). Code that reads a definition's
+`outputSchema` no longer gets `properties` from `type === 'default'` alone. Check that
+`properties` is set before using it:
+
+```ts
+const properties =
+  definition.outputSchema?.type === 'default' && definition.outputSchema.properties
+    ? definition.outputSchema.properties
+    : {};
+```
+
+Definitions themselves need no change.
+
 ### `isConnecting` on node templates
 
 `WorkflowBuilderNodeTemplateProps` and the built-in node templates no longer take `isConnecting`,
@@ -787,21 +803,22 @@ carries, so the block would match nothing.
 
 ## Deprecated in 4.0
 
-These still work in 4.0 and need no change to upgrade. Each is removed in the next major release.
+These still work in 4.0 and are removed in the next major release.
 
 ### Node output schema
 
 A node definition's `outputSchema` now also takes a JSON Schema per source handle, so a node can
 offer different variables on its success and error handles. The flat `properties` shape that
 3.0.0 read keeps working as before and is deprecated: the editor logs one `console.warn` naming
-the node types that use it, ending with `(migration: node-output-schema)`.
+the node types that use it, ending with `(migration: node-output-schema)`. A definition needs no
+change to upgrade, and one definition cannot mix the two shapes.
 
 To move a definition to the new shape:
 
 | 3.0.0                                                        | 4.0                                                                                                 |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
-| a key with dots, `'result.status'`                           | nested `properties`: `result: { type: 'object', properties: { status } }`                           |
+| a key with dots, `'result.status'`                           | the same key, or nested `properties`, which also offer `result` itself as a variable                |
 | `label`                                                      | `title`                                                                                             |
 | `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
 | `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
@@ -831,6 +848,43 @@ outputSchema: {
       },
     },
   },
+}
+```
+
+In 3.0.0 only the first matching variant applied, so a variant without a rule at the end worked
+as a fallback. In the new shape it applies next to every other matching variant. Give it a rule if
+its variables should not appear together with the others:
+
+```ts
+// 3.0.0: `ok` is offered only when `channel` is not 'email'
+outputSchema: {
+  type: 'variant',
+  variants: {
+    email: {
+      variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
+      properties: { messageId: { type: 'string', label: 'Message ID' } },
+    },
+    other: { variantRule: undefined, properties: { ok: { type: 'boolean', label: 'OK' } } },
+  },
+}
+
+// 4.0
+outputSchema: {
+  type: 'variant',
+  variants: [
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'email' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { messageId: { type: 'string', title: 'Message ID' } } },
+      },
+    },
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'sms' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { ok: { type: 'boolean', title: 'OK' } } },
+      },
+    },
+  ],
 }
 ```
 

@@ -61,6 +61,8 @@ export type NodeOutputSchemaDefault = {
   type: 'default';
   bySourceHandle?: PropertiesBySourceHandle;
   bySourceHandleType?: PropertiesBySourceHandleType;
+  /** Belongs to the deprecated 3.0 shape; `never` keeps one definition from mixing the two. */
+  properties?: never;
 };
 
 export type NodeOutputSchemaVariant = {

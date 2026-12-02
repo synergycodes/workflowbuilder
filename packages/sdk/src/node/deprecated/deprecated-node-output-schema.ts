@@ -13,6 +13,8 @@ export type DeprecatedOutputVariant = {
 export type DeprecatedNodeOutputSchemaDefault = {
   type: 'default';
   properties: FlattenedPropertiesIndex;
+  bySourceHandle?: never;
+  bySourceHandleType?: never;
 };
 
 export type DeprecatedNodeOutputSchemaVariant = {

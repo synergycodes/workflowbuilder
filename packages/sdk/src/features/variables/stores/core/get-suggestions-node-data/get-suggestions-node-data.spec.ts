@@ -339,4 +339,18 @@ describe('getSuggestionsNodeData', () => {
       expect(result).toStrictEqual(EMPTY);
     });
   });
+
+  describe('outputSchema that is neither shape', () => {
+    it.each([
+      ['a plain JSON Schema', { type: 'object', properties: { status: { type: 'string' } } }],
+      ['a default that has variants instead of properties', { type: 'default', variants: { text: {} } }],
+      ['a default whose properties are unset', { type: 'default', properties: undefined }],
+      ['a 3.0 variant without properties', { type: 'variant', variants: { text: { variantRule: undefined } } }],
+    ])('offers no variables for %s', (_case, outputSchema) => {
+      const result = getSuggestionsNodeData({ definition: definition({ outputSchema }), node: node() });
+
+      expect(result.bySourceHandle).toStrictEqual({});
+      expect(Object.values(result.bySourceHandleType).flat()).toEqual([]);
+    });
+  });
 });

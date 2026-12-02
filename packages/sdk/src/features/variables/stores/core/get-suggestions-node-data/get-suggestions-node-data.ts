@@ -2,7 +2,7 @@ import type { PaletteItem } from '../../../../../node/common';
 import type { DeprecatedNodeOutputSchema } from '../../../../../node/deprecated/deprecated-node-output-schema';
 import type { WorkflowBuilderNode } from '../../../../../node/node-data';
 import { filterEmpty } from '../../../../../utils/array';
-import { getByPath } from '../../../../../utils/object';
+import { getByPath, isPlainObject } from '../../../../../utils/object';
 import { getNodeLabelForVariable } from '../../../utils/diagram/get-node-label-for-variable';
 import { getIsDeprecatedOutputSchema } from '../../../utils/guards/get-is-deprecated-output-schema';
 import { getIsSourceHandleType } from '../../../utils/guards/get-is-source-handle-type';
@@ -209,7 +209,7 @@ function getSuggestionsNodeDataFromDeprecatedOutputSchema({
     return node.data.properties[dataPropertyName] === dataPropertyValue;
   });
 
-  if (!variant) {
+  if (!variant || !isPlainObject(variant.properties)) {
     return EMPTY_NODE_SUGGESTIONS;
   }
 
