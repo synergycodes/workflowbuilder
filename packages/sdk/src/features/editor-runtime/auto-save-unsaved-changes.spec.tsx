@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { type RenderResult, act, fireEvent, render, screen } from '@testing-library/react';
+import { Component, type PropsWithChildren, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type WorkflowBuilderActions, useWorkflowBuilderActions } from '../../hooks/use-workflow-builder-actions';
@@ -80,6 +80,25 @@ function ActionsProbe() {
   return null;
 }
 
+const crashingName = 'Crashes the render';
+
+function CrashOnName() {
+  if (useStore((store) => store.workflowName) === crashingName) throw new Error('render crash');
+  return null;
+}
+
+class HostErrorBoundary extends Component<PropsWithChildren, { failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override render() {
+    return this.state.failed ? <p role="alert">The editor crashed</p> : this.props.children;
+  }
+}
+
 async function settle(ms = 0) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -89,21 +108,33 @@ async function settle(ms = 0) {
 async function renderRoot(strategy: Strategy, integration: WorkflowBuilderIntegration) {
   const initialData =
     strategy === 'props' ? { name: stored.name, initialNodes: stored.nodes, initialEdges: stored.edges } : {};
-  render(
+  const view = render(
     <StrictMode>
-      <WorkflowBuilderRoot integration={integration} {...initialData}>
-        <ActionsProbe />
-        <SaveButton />
-      </WorkflowBuilderRoot>
+      <HostErrorBoundary>
+        <WorkflowBuilderRoot integration={integration} {...initialData}>
+          <ActionsProbe />
+          <SaveButton />
+          <CrashOnName />
+        </WorkflowBuilderRoot>
+      </HostErrorBoundary>
     </StrictMode>,
   );
   await settle();
+  // HostErrorBoundary would turn an editor that crashes on mount into a test that writes nothing.
+  expect(screen.queryByRole('alert')).toBeNull();
+  return view;
 }
 
 async function closeTheTab() {
   await act(async () => {
     globalThis.dispatchEvent(new Event('beforeunload'));
   });
+  await settle(800);
+}
+
+// A host SPA route change: no beforeunload, the editor just unmounts.
+async function leaveTheRoute(view: RenderResult) {
+  view.unmount();
   await settle(800);
 }
 
@@ -163,6 +194,59 @@ describe.each<Strategy>(['localStorage', 'api', 'props'])('automatic saves with 
     await closeTheTab();
 
     expect(writes()).toBe(1);
+  });
+
+  it('opening a diagram and the host app unmounting the editor without a change writes nothing', async () => {
+    const { integration, writes } = harnessFor(strategy);
+    const view = await renderRoot(strategy, integration);
+
+    await leaveTheRoute(view);
+
+    expect(writes()).toBe(0);
+  });
+
+  it.each(Object.entries(edits))('%s alone, then the host app unmounting the editor, writes once', async (_, edit) => {
+    const { integration, writes } = harnessFor(strategy);
+    const view = await renderRoot(strategy, integration);
+
+    act(edit);
+    await leaveTheRoute(view);
+
+    expect(writes()).toBe(1);
+  });
+
+  it('a successful manual save, then the host app unmounting the editor, writes nothing more', async () => {
+    const { integration, writes } = harnessFor(strategy);
+    const view = await renderRoot(strategy, integration);
+
+    act(edits['a rename']);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await settle(800);
+    await leaveTheRoute(view);
+
+    expect(writes()).toBe(1);
+  });
+
+  it('with autoSave: false the host app unmounting an edited editor writes nothing', async () => {
+    const { integration, writes } = harnessFor(strategy);
+    const view = await renderRoot(strategy, { ...integration, autoSave: false });
+
+    act(edits['a rename']);
+    await leaveTheRoute(view);
+
+    expect(writes()).toBe(0);
+  });
+
+  it('an edit that crashes the render reaches the host app error boundary and is not written', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { integration, writes } = harnessFor(strategy);
+    await renderRoot(strategy, integration);
+
+    act(() => useStore.getState().setWorkflowName(crashingName));
+    await settle(800);
+
+    expect(screen.getByRole('alert')).toBeDefined();
+    expect(writes()).toBe(0);
   });
 
   it('a successful manual save, then closing the tab, writes nothing more', async () => {
@@ -231,6 +315,124 @@ describe('an edit made while a save is in flight', () => {
 
     expect(onDataSave).toHaveBeenCalledTimes(2);
     expect(onDataSave.mock.calls[1][0].layoutDirection).toBe('DOWN');
+  });
+
+  it('is not written when the host app unmounts the editor before that save ends', async () => {
+    let finish!: (status: 'success') => void;
+    const onDataSave = vi.fn<OnSaveExternal>(() => new Promise((resolve) => (finish = resolve)));
+    const view = await renderRoot('props', { strategy: 'props', onDataSave });
+
+    act(edits['a rename']);
+    await closeTheTab();
+    act(edits['a layout direction change']);
+    await leaveTheRoute(view);
+    await act(async () => finish('success'));
+    await settle(800);
+
+    expect(onDataSave).toHaveBeenCalledTimes(1);
+    expect(onDataSave.mock.calls[0][0].layoutDirection).not.toBe('DOWN');
+  });
+});
+
+describe('a render error React recovered from on its own', () => {
+  it('does not turn off the save on unmount once the Root renders again', async () => {
+    let throwsLeft = 1;
+    function FlakyOnName() {
+      if (useStore((store) => store.workflowName) === 'Flaky' && throwsLeft-- > 0) throw new Error('transient');
+      return null;
+    }
+    let renderAgain!: () => void;
+    function Host() {
+      const [, setTick] = useState(0);
+      renderAgain = () => setTick((tick) => tick + 1);
+      return (
+        <WorkflowBuilderRoot
+          integration={{ strategy: 'props', onDataSave }}
+          name={stored.name}
+          initialNodes={stored.nodes}
+          initialEdges={stored.edges}
+        >
+          <FlakyOnName />
+        </WorkflowBuilderRoot>
+      );
+    }
+    const onDataSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    const onRecoverableError = vi.fn();
+    const view = render(<Host />, { onRecoverableError });
+    await settle();
+
+    act(() => useStore.getState().setWorkflowName('Flaky'));
+    act(() => renderAgain());
+    act(edits['a rename']);
+    await leaveTheRoute(view);
+
+    expect(onRecoverableError).toHaveBeenCalled();
+    expect(onDataSave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the host app changing autoSave in the update that removes the editor', () => {
+  let removeEditor!: (autoSave: boolean) => void;
+
+  function Host({ onDataSave, autoSave }: { onDataSave: OnSaveExternal; autoSave: boolean }) {
+    const [state, setState] = useState({ autoSave, isShown: true });
+    removeEditor = (nextAutoSave) => setState({ autoSave: nextAutoSave, isShown: false });
+
+    return state.isShown ? (
+      <WorkflowBuilderRoot
+        integration={{ strategy: 'props', onDataSave, autoSave: state.autoSave }}
+        name={stored.name}
+        initialNodes={stored.nodes}
+        initialEdges={stored.edges}
+      >
+        <ActionsProbe />
+      </WorkflowBuilderRoot>
+    ) : null;
+  }
+
+  it.each([
+    [true, false, 1],
+    [false, true, 0],
+  ])('autoSave %s, then %s with the unmount, follows the previous value', async (before, atUnmount, expected) => {
+    const onDataSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    render(<Host onDataSave={onDataSave} autoSave={before} />);
+    await settle();
+
+    act(edits['a rename']);
+    act(() => removeEditor(atUnmount));
+    await settle(800);
+
+    expect(onDataSave).toHaveBeenCalledTimes(expected);
+  });
+});
+
+describe('the host app swapping one editor for the next', () => {
+  it('writes the first diagram through the first integration before the second one loads', async () => {
+    const firstSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    const secondSave = vi.fn<OnSaveExternal>().mockResolvedValue('success');
+    const view = await renderRoot('props', { strategy: 'props', onDataSave: firstSave });
+
+    act(edits['a rename']);
+    view.rerender(
+      <StrictMode>
+        <WorkflowBuilderRoot
+          key="second"
+          integration={{ strategy: 'props', onDataSave: secondSave }}
+          name="Second"
+          initialNodes={stored.nodes}
+        >
+          <ActionsProbe />
+        </WorkflowBuilderRoot>
+      </StrictMode>,
+    );
+    await settle(800);
+
+    expect(firstSave).toHaveBeenCalledTimes(1);
+    expect(firstSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Renamed', nodes: [expect.anything()] }), {
+      isAutoSave: true,
+    });
+    expect(secondSave).not.toHaveBeenCalled();
+    expect(useStore.getState().workflowName).toBe('Second');
   });
 });
 

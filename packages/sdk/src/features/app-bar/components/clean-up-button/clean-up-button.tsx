@@ -41,7 +41,6 @@ export function CleanUpButton() {
         disabled={isDisabled}
         selected={isPending}
         aria-busy={isPending}
-        aria-label={label}
         tooltip={label}
         prefixIcon={
           layoutDirection === 'DOWN' ? (
