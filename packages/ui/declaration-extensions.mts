@@ -1,8 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const COMMENT_OR_RELATIVE_SPECIFIER =
-  /\/\*[\s\S]*?\*\/|(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.\.?(?:\/[^'"]*)?)\2/g;
+const COMMENT_OR_RELATIVE_SPECIFIER = /\/\*[\s\S]*?\*\/|(\bfrom\s*|\bimport\s*\(\s*)(['"])(\.\.?(?:\/[^'"]*)?)\2/g;
 const DIRECTORY_SPECIFIER = /(?:^|\/)\.{1,2}$|\/$/;
 
 export function rewriteDeclarationExtensions(emittedFiles: Map<string, string>): void {

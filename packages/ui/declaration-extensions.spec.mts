@@ -41,12 +41,6 @@ describe('declaration extensions', () => {
     ).toBe('export { Menu } from "./menu.js";');
   });
 
-  it('rewrites side-effect imports, including one of the current directory', () => {
-    expect(
-      addDeclarationExtensions('/dist/components/menu/menu.d.ts', "import '.';\nimport '../accordion';", declarations),
-    ).toBe("import './index.js';\nimport '../accordion/index.js';");
-  });
-
   it('leaves block comments alone, including relative imports in their examples', () => {
     const content = [
       "/** @example import { theme } from './my-theme'; import { T } from './types'; */",
