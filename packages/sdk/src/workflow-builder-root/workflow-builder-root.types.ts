@@ -9,6 +9,7 @@ import type {
   PluginTranslationResource,
 } from '../features/json-form/extension-registry';
 import type { BuiltInControls } from '../features/ui-extensions/built-in-controls';
+import type { Theme } from '../hooks/theme';
 import type { WorkflowBuilderActions } from '../hooks/use-workflow-builder-actions';
 import type { IconSet } from '../icon/icon-registry';
 import type { LayoutDirection, PaletteItemOrGroup, TemplateModel } from '../node/common';
@@ -73,10 +74,13 @@ export type WorkflowBuilderPlugin = () => void;
  * `localStorage` default.
  *
  * `autoSave` controls the automatic saves of every variant: the save after a
- * change that comes more than 10 seconds after the last successful save, and
- * the save on tab close. Defaults to `true`. They write only
+ * change that comes more than 10 seconds after the last successful save, the
+ * save on tab close, and the save when the Root unmounts (for example on a route
+ * change in a single-page app). Defaults to `true`. They write only
  * unsaved changes, so an editor that was only looked at never writes. `false`
- * turns both off; the built-in Save button and `actions.save()` still write.
+ * turns them all off; the built-in Save button and `actions.save()` still write.
+ * A change of `autoSave` in the same render that unmounts the Root does not
+ * apply: the save on unmount follows the previous value.
  *
  * @category Integration
  */
@@ -319,6 +323,17 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    * changes may not apply immediately.
    */
   reactFlowProps?: WorkflowBuilderReactFlowProps;
+  /**
+   * Controlled theme. When set, the editor renders this value and never persists its own; pass
+   * `onThemeChange` to follow the editor's theme toggle. Without it the theme is pinned.
+   */
+  theme?: Theme;
+  /**
+   * Called with the requested theme when the user toggles it (app bar or
+   * `useWorkflowBuilderActions().setTheme`) while `theme` is controlled. Not called for a `setTheme` made
+   * in a layout effect while the editor mounts; call it from `useEffect` or later.
+   */
+  onThemeChange?: (theme: Theme) => void;
   /**
    * Hides built-in controls of the editor header, the palette and the properties panel; the keys are
    * listed in {@link BuiltInControl}. Hiding `workflowName` (the title) also hides renaming. Every key defaults

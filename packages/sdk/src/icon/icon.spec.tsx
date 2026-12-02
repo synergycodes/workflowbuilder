@@ -97,7 +97,7 @@ describe('Icon', () => {
     act(() =>
       root.render(
         <>
-          <Icon name="NotRegistered" size="large" />
+          <Icon name="NotRegistered" size="l" />
           <Icon name="NotRegistered" />
         </>,
       ),

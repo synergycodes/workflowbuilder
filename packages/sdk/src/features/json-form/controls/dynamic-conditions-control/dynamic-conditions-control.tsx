@@ -45,12 +45,11 @@ function DynamicConditionsControl(props: DynamicConditionsControlProps) {
       <div className={styles['header']}>
         <span className={clsx('wb-text-body-s-emphasized', styles['title'])}>{t('title')}</span>
         <NavButton
-          aria-label={t('title')}
           size="s"
           onClick={openEditorModal}
           tooltip={t('title')}
           disabled={isDisabled}
-          prefixIcon={<Icon icon={frameCornersIcon} size="small" />}
+          prefixIcon={<Icon icon={frameCornersIcon} size="s" />}
         />
       </div>
       <Dependencies conditions={data} onClick={openEditorModal} disabled={isDisabled} />
