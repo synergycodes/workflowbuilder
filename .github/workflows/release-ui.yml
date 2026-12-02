@@ -71,12 +71,12 @@ jobs:
       - name: Verify the published types
         working-directory: packages/ui
         run: |
+          pnpm check:consumer-types
           PACK_DIR=$(mktemp -d)
           npm_config_ignore_scripts=true pnpm pack --pack-destination "$PACK_DIR"
           pnpm dlx @arethetypeswrong/cli@0.18.5 "$PACK_DIR"/*.tgz --profile esm-only \
             --exclude-entrypoints ./index.css ./styles.css ./fonts.css ./tokens.css \
             --include-entrypoints $(ls dist/components | sed 's#^#./#')
-          pnpm check:consumer-types
 
       - name: Verify version matches tag
         # Tag `@workflowbuilder/ui@X.Y.Z` must match packages/ui/package.json
