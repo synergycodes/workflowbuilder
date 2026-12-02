@@ -191,20 +191,12 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
 
 **Changesets for `@workflowbuilder/temporal` follow the SDK rules.** `pr-check.yml` warns when `packages/execution-core` or `packages/types` change without a changeset for it.
 
-**A major release does not carry the old API next to the new.** When a breaking change lands, the old name, prop, option or accepted shape goes in that release, and its section in the upgrade guide (`apps/docs/src/content/docs/get-started/upgrade-to-<SDK major>.md`) is the migration path. Three things stay:
-
-- A minor or patch release removes nothing. A replacement added there lives next to the old API, which is marked deprecated and goes in the next major.
-- Where the SDK can cheaply detect the old usage and TypeScript cannot, it logs one `console.warn` naming the replacement.
-- Saved workflow data is not API: keep reading what a published version wrote, or give the conversion in the upgrade guide.
-
-See `packages/RELEASE.md`.
-
 **Commit format is enforced.** Every commit goes through `commitlint` via the `commit-msg` husky hook — Conventional Commits format only (`<type>(<scope>): <subject>`, types from `feat / fix / perf / refactor / docs / test / chore / build / ci / style / revert`). Bad messages are rejected before they land in git history.
 
 **Daily change to a published package** (the SDK below; `ui` and `temporal` follow the same steps with their own paths):
 
 1. Edit `packages/sdk/**`, run tests/typecheck locally.
-2. **Add a changeset** with `/wb.changeset <patch|minor|major> "<summary>"`. Required for any consumer-visible change. Skip only for changes that don't ship in `dist/` (e.g. `eslint.config.mjs`, internal tests, source-only comments). Keep it to 1-2 plain sentences: the consumer-visible change plus any migration note - changesets become the public CHANGELOG, so no rationale, investigation history, or noise (that belongs in the commit message and PR). A breaking change is its own `major` changeset that starts with `**Breaking.**`, with a section in the upgrade guide; see `packages/RELEASE.md`.
+2. **Add a changeset** with `/wb.changeset <patch|minor|major> "<summary>"`. Required for any consumer-visible change. Skip only for changes that don't ship in `dist/` (e.g. `eslint.config.mjs`, internal tests, source-only comments). Keep it to 1-2 plain sentences: the consumer-visible change plus any migration note - changesets become the public CHANGELOG, so no rationale, investigation history, or noise (that belongs in the commit message and PR).
 3. Commit code + changeset together with a Conventional Commits message:
    ```
    git add packages/sdk/... .changeset/<slug>.md
