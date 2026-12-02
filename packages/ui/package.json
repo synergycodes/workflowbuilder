@@ -30,6 +30,7 @@
     "dev": "vite build --watch",
     "prepare": "pnpm build",
     "check:built-css": "tsx ./scripts/check-built-css.ts",
+    "check:consumer-types": "tsx ./scripts/check-consumer-types.ts",
     "publint": "publint",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
