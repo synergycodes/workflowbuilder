@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code (at tag)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0 # full history so changesets can read CHANGELOG context
@@ -35,7 +35,7 @@ jobs:
         # entirely, so the publish PUT comes back as 404. Node 24 ships npm
         # 11.x which performs the Trusted Publisher OIDC exchange natively
         # when no token is configured.
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
 

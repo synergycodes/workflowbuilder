@@ -19,14 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code (at tag)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           persist-credentials: false
 
       - name: Set up Node.js
         # Same version as the mcp-server job in pr-check.yml, so smoke:package meets the same npm.
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
 
@@ -78,7 +78,7 @@ jobs:
       id-token: write # OIDC for npm Trusted Publisher (and provenance attestation)
     steps:
       - name: Checkout code (at tag)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0 # full history so changesets can read CHANGELOG context
@@ -86,7 +86,7 @@ jobs:
       - name: Set up Node.js
         # No `registry-url`: it injects a sentinel token that breaks OIDC. Node 24, not 22: only its
         # npm 11 does the Trusted Publisher OIDC exchange when no token is configured.
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
 
