@@ -36,6 +36,10 @@
     }
   }
 
+  .label-field {
+    width: 100%;
+  }
+
   .conditions-chip {
     display: flex;
     padding: var(--wb-sdk-branch-card-chip-padding);

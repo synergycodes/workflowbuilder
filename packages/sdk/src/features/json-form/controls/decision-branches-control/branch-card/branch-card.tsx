@@ -76,7 +76,7 @@ export function BranchCard({ branch, index, onUpdate, onRemove, enabled = true }
           />
         </div>
       </div>
-      <div>
+      <div className={styles['label-field']}>
         <FormControlWithLabel label={t('decisionBranches.label')}>
           <Input
             value={label}
