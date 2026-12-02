@@ -191,6 +191,8 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
 
 **Changesets for `@workflowbuilder/temporal` follow the SDK rules.** `pr-check.yml` warns when `packages/execution-core` or `packages/types` change without a changeset for it.
 
+**Breaking changes ship without a compatibility layer.** When a major release changes or removes public API, the old name, prop, option or accepted shape goes in that same release. Do not keep it working as a deprecated alias or as a second accepted format next to the new one. The migration path is the upgrade guide for that major (`apps/docs/src/content/docs/get-started/upgrade-to-<SDK major>.md`), one section per breaking change; see `packages/RELEASE.md`.
+
 **Commit format is enforced.** Every commit goes through `commitlint` via the `commit-msg` husky hook — Conventional Commits format only (`<type>(<scope>): <subject>`, types from `feat / fix / perf / refactor / docs / test / chore / build / ci / style / revert`). Bad messages are rejected before they land in git history.
 
 **Daily change to a published package** (the SDK below; `ui` and `temporal` follow the same steps with their own paths):
