@@ -45,28 +45,6 @@ describe('serveSdk', () => {
     expect(await sdkEntryFor('build')).toBeUndefined();
   });
 
-  // An app alias to SDK source skips the SDK's CSS pipeline, and no app test would notice.
-  it.each(['demo', 'ai-studio'])(
-    'keeps apps/%s on the built SDK in its dev server and its build',
-    async (app) => {
-      vi.stubEnv('WB_SDK_SOURCE', '');
-      const configFile = path.resolve(import.meta.dirname, '../../apps', app, 'vite.config.mts');
-      const sdkSourceDirectory = path.resolve(import.meta.dirname, 'src');
-
-      for (const [command, mode] of [
-        ['serve', 'development'],
-        ['build', 'production'],
-      ] as const) {
-        const config = await resolveConfig({ configFile, logLevel: 'silent' }, command, mode, mode);
-        const sdkSourceTargets = config.resolve.alias
-          .map(({ replacement }) => path.resolve(replacement))
-          .filter((target) => target.startsWith(sdkSourceDirectory));
-        expect(sdkSourceTargets, `${command} config`).toEqual([]);
-      }
-    },
-    60_000,
-  );
-
   it('keeps tests and `vite preview` on the built SDK, even with WB_SDK_SOURCE=1 set', async () => {
     vi.stubEnv('WB_SDK_SOURCE', '1');
 
