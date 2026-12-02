@@ -19,9 +19,9 @@ afterEach(() => {
   container.remove();
 });
 
-type FocusTarget = 'field' | 'dialog';
+type HarnessOptions = { withClose?: boolean; focus?: 'field' | 'dialog' };
 
-function Harness({ withClose, focus }: { withClose: boolean; focus?: FocusTarget }) {
+function Harness({ withClose = true, focus }: HarnessOptions) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -59,8 +59,8 @@ async function waitUntil(condition: () => boolean) {
   }
 }
 
-async function openModal(withClose: boolean, focus?: FocusTarget) {
-  act(() => root.render(<Harness withClose={withClose} focus={focus} />));
+async function openModal(options: HarnessOptions = {}) {
+  act(() => root.render(<Harness {...options} />));
   // A mouse click focuses the button first; a programmatic click() does not.
   act(() => {
     element('Open').focus();
@@ -82,19 +82,19 @@ async function pressTab({ shift = false } = {}) {
 
 describe('Modal focus by default', () => {
   it('with onClose, focus lands on the Close button on open', async () => {
-    await openModal(true);
+    await openModal();
 
     expect(document.activeElement).toBe(element('Close'));
   });
 
   it('without onClose, focus lands on the first tabbable element in the body on open', async () => {
-    await openModal(false);
+    await openModal({ withClose: false });
 
     expect(document.activeElement).toBe(element('Name'));
   });
 
   it('Tab from the last element in the modal moves focus to the first one', async () => {
-    await openModal(true);
+    await openModal();
     act(() => element('OK').focus());
 
     await pressTab();
@@ -103,7 +103,7 @@ describe('Modal focus by default', () => {
   });
 
   it('Shift+Tab from the first element in the modal moves focus to the last one', async () => {
-    await openModal(true);
+    await openModal();
     act(() => element('Close').focus());
 
     await pressTab({ shift: true });
@@ -112,7 +112,7 @@ describe('Modal focus by default', () => {
   });
 
   it('closing the modal returns focus to the element that opened it', async () => {
-    await openModal(true);
+    await openModal();
     const opener = element('Open');
 
     act(() => element('OK').click());
@@ -124,19 +124,19 @@ describe('Modal focus by default', () => {
 
 describe('Modal initialFocus', () => {
   it('a ref to a field focuses that field on open, not the Close button', async () => {
-    await openModal(true, 'field');
+    await openModal({ focus: 'field' });
 
     expect(document.activeElement).toBe(element('Name'));
   });
 
   it('the ref passed to the modal itself focuses the dialog on open', async () => {
-    await openModal(true, 'dialog');
+    await openModal({ focus: 'dialog' });
 
     expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
   });
 
   it('keeps focus inside while open and returns it to the opener on close', async () => {
-    await openModal(true, 'field');
+    await openModal({ focus: 'field' });
     const opener = element('Open');
 
     act(() => element('OK').focus());

@@ -56,10 +56,8 @@ export type ModalProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLDivEle
      */
     closeLabel?: string;
     /**
-     * Element that takes keyboard focus when the modal opens: `true` for the default
-     * (first tabbable element), `false` to leave focus where it is, a ref, or a
-     * function of the interaction type returning the element. Passed to Base UI's
-     * `Dialog.Popup`.
+     * Element focused when the modal opens. `true` focuses the first tabbable element,
+     * `false` leaves focus where it is. Passed to Base UI's `Dialog.Popup`.
      * @default true
      */
     initialFocus?:
@@ -84,7 +82,6 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       open,
       onClose,
       closeLabel = 'Close',
-      initialFocus,
       className,
       ...rest
     },
@@ -106,12 +103,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           {/* The popup is the dialog window itself, not a full-screen wrapper:
               Base UI closes on a press outside the popup, and a wrapper
               covering the viewport would swallow every backdrop click. */}
-          <Dialog.Popup
-            className={clsx(styles['modal'], styles[size], className)}
-            ref={ref}
-            initialFocus={initialFocus}
-            {...rest}
-          >
+          <Dialog.Popup className={clsx(styles['modal'], styles[size], className)} ref={ref} {...rest}>
             <div className={styles['header']}>
               <div className={styles['title-wrapper']}>
                 {icon && <div className={styles['icon']}>{icon}</div>}
