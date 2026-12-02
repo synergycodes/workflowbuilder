@@ -55,9 +55,12 @@ export type ModalProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLDivEle
      * @default 'Close'
      */
     closeLabel?: string;
+    // Restated rather than DialogPopupProps['initialFocus'] so the docs Props table can show it.
     /**
      * Element focused when the modal opens. `true` focuses the first tabbable element,
      * `false` leaves focus where it is. Passed to Base UI's `Dialog.Popup`.
+     * A function always receives `''`: Modal opens through `open`, not a Base UI trigger.
+     * Returning `undefined` from it leaves focus where it is, like `false`.
      * @default true
      */
     initialFocus?:
