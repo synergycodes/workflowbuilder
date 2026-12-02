@@ -71,22 +71,22 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
-    "@cfworker/json-schema": "4.1.1",
-    "@jsonforms/core": "^3.4.0",
-    "@jsonforms/react": "^3.4.0",
-    "ace-builds": "^1.43.4",
+    "@cfworker/json-schema": "4.1.6",
+    "@jsonforms/core": "^3.8.0",
+    "@jsonforms/react": "^3.8.0",
+    "ace-builds": "^1.45.2",
     "ajv": "catalog:",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
-    "dompurify": "^3.4.12",
+    "dompurify": "^3.5.0",
     "i18next": "^24.0.0",
-    "i18next-browser-languagedetector": "^8.0.0",
-    "immer": "^10.0.0",
+    "i18next-browser-languagedetector": "^8.3.1",
+    "immer": "^10.2.0",
     "notistack": "^3.0.1",
-    "react-ace": "^14.0.1",
-    "react-i18next": "^15.0.0",
+    "react-ace": "^14.1.0",
+    "react-i18next": "^15.7.4",
     "react-mentions-ts": "^5.4.7",
-    "remeda": "^2.19.2"
+    "remeda": "^2.62.4"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.0",
@@ -102,6 +102,6 @@
     "vite-plugin-dts": "^4.5.0",
     "vite-plugin-svgr": "^4.3.0",
     "vitest": "^3.0.4",
-    "zustand": "^5.0.1"
+    "zustand": "^5.1.0"
   }
 }

@@ -11,6 +11,6 @@
     "./*": "./src/*.ts"
   },
   "devDependencies": {
-    "@jsonforms/core": "^3.4.0"
+    "@jsonforms/core": "^3.8.0"
   }
 }
