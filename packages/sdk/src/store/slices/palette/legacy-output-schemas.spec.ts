@@ -43,7 +43,7 @@ describe('formatLegacyOutputSchemaWarning', () => {
   it('names the node types and ends with the upgrade guide link and slug', () => {
     const message = formatLegacyOutputSchemaWarning(['fetch', 'mail']);
 
-    expect(message).toContain('2 node type(s) is in the 3.0 format');
+    expect(message).toContain('2 node type(s) have an outputSchema that is not in the 4.0 format');
     expect(message).toContain("'fetch', 'mail'");
     expect(message.endsWith('upgrade-to-4/#node-output-schema (migration: node-output-schema)')).toBe(true);
   });

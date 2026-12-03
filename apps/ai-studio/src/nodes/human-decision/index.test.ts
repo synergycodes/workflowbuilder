@@ -26,6 +26,8 @@ describe('humanDecisionPaletteItem', () => {
 
     expect(outputSchema?.type).toBe('default');
     const settled = outputSchema?.type === 'default' ? outputSchema.bySourceHandleType?.settled : undefined;
+    // The SDK offers no variables from a schema without `type: 'object'`, and the type does not require it.
+    expect(settled?.type).toBe('object');
     expect(Object.keys(settled?.properties ?? {}).sort()).toEqual(Object.keys(recorded).sort());
   });
 });

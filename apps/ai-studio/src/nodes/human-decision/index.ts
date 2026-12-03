@@ -9,9 +9,9 @@ import { uischema } from './uischema';
 // Also the key of the node's template in `nodeTemplates`; a custom template keyed by the palette type wins.
 export const humanDecisionNodeType = 'ai-studio/human-decision';
 
-type DecisionField = { type: 'string' | 'object'; title: string; description: string };
+type DecisionOutputProperty = { type: 'string' | 'object'; title: string; description: string };
 
-const decisionFields = {
+const decisionOutputProperties = {
   action: { type: 'string', title: 'Action', description: 'The name of the action the person chose' },
   effect: { type: 'string', title: 'Effect', description: 'resume, resume-with-edits or reject' },
   edits: {
@@ -22,7 +22,7 @@ const decisionFields = {
   reason: { type: 'string', title: 'Reason', description: 'Why the person chose the action, when it requires one' },
   comment: { type: 'string', title: 'Comment', description: 'A note the person left with the decision' },
   resolvedBy: { type: 'string', title: 'Resolved by', description: 'Who settled the decision, such as human' },
-} satisfies Record<keyof Required<Decision>, DecisionField>;
+} satisfies Record<keyof Required<Decision>, DecisionOutputProperty>;
 
 export const humanDecisionPaletteItem: PaletteItem<HumanDecisionSchema> = {
   label: 'Human decision',
@@ -36,6 +36,6 @@ export const humanDecisionPaletteItem: PaletteItem<HumanDecisionSchema> = {
   // The completion's output is the decision, so `{{nodes.<id>.action}}` resolves downstream.
   outputSchema: {
     type: 'default',
-    bySourceHandleType: { settled: { type: 'object', properties: decisionFields } },
+    bySourceHandleType: { settled: { type: 'object', properties: decisionOutputProperties } },
   },
 };

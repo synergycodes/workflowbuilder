@@ -9,6 +9,22 @@ describe('getIsLegacyOutputSchema', () => {
       'variants keyed by name',
       { type: 'variant', variants: { text: { variantRule: undefined, properties: { text: { type: 'string' } } } } },
     ],
+    [
+      'variants in an array that keep the 3.0 rule',
+      {
+        type: 'variant',
+        variants: [
+          {
+            variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
+            bySourceHandleType: { settled: { type: 'object' } },
+          },
+        ],
+      },
+    ],
+    [
+      'variants in an array that keep flat properties',
+      { type: 'variant', variants: [{ variantRule: undefined, properties: { ok: { type: 'boolean' } } }] },
+    ],
   ])('recognizes the 3.0 shape with %s', (_shape, outputSchema) => {
     expect(getIsLegacyOutputSchema(outputSchema)).toBe(true);
   });
