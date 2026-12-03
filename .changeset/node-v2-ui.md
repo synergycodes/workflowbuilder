@@ -2,7 +2,7 @@
 '@workflowbuilder/ui': major
 ---
 
-**Breaking.** Canvas nodes follow DS Node v2: 258px wide, with an inset stroke and an icon tile without a visible border. The node width is `16.125rem`, so it now scales with the root font size.
+**Breaking.** Canvas nodes are 258px wide, with an inset stroke and an icon tile without a visible border. The node width is `16.125rem`, so it now scales with the root font size.
 
 Migration:
 

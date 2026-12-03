@@ -2,7 +2,7 @@
 '@workflowbuilder/sdk': major
 ---
 
-**Breaking.** Built-in node templates follow DS Node v2: 258px wide nodes with 30px body rows, and a collapsed node measures as header-only.
+**Breaking.** Built-in node templates draw 258px wide nodes with 30px body rows, and a collapsed node measures as header-only.
 
 Migration:
 
