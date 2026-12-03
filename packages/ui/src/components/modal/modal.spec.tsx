@@ -19,13 +19,17 @@ afterEach(() => {
   container.remove();
 });
 
-type HarnessOptions = { withClose?: boolean; focus?: 'field' | 'dialog' };
+type HarnessOptions = {
+  withClose?: boolean;
+  focus?: 'field' | 'dialog';
+  initialFocus?: ModalProps['initialFocus'];
+};
 
-function Harness({ withClose = true, focus }: HarnessOptions) {
+function Harness({ withClose = true, focus, initialFocus: explicitInitialFocus }: HarnessOptions) {
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
-  const initialFocus = focus && { field: fieldRef, dialog: dialogRef }[focus];
+  const initialFocus = focus ? { field: fieldRef, dialog: dialogRef }[focus] : explicitInitialFocus;
   return (
     <>
       <button onClick={() => setOpen(true)}>Open</button>
@@ -59,14 +63,25 @@ async function waitUntil(condition: () => boolean) {
   }
 }
 
-async function openModal(options: HarnessOptions = {}) {
+function clickOpen(options: HarnessOptions) {
   act(() => root.render(<Harness {...options} />));
   // A mouse click focuses the button first; a programmatic click() does not.
   act(() => {
     element('Open').focus();
     element('Open').click();
   });
+}
+
+async function openModal(options: HarnessOptions = {}) {
+  clickOpen(options);
   await waitUntil(() => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false);
+}
+
+// For modals that keep focus outside: there is no focus change to wait for, so wait out the window in which it would move.
+async function openModalKeepingFocus(options: HarnessOptions) {
+  clickOpen(options);
+  await waitUntil(() => document.querySelector('[role="dialog"]') !== null);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 }
 
 // jsdom does not move focus on a Tab keydown, so this follows the browser's sequential order by hand.
@@ -138,6 +153,7 @@ describe('Modal initialFocus', () => {
   it('keeps focus inside while open and returns it to the opener on close', async () => {
     await openModal({ focus: 'field' });
     const opener = element('Open');
+    expect(document.activeElement).toBe(element('Name'));
 
     act(() => element('OK').focus());
     await pressTab();
@@ -149,6 +165,33 @@ describe('Modal initialFocus', () => {
     act(() => element('OK').click());
     await waitUntil(() => document.activeElement === opener);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('false leaves focus on the opener, outside the modal', async () => {
+    await openModalKeepingFocus({ initialFocus: false });
+
+    expect(document.activeElement).toBe(element('Open'));
+  });
+
+  it("a function always receives '', because Modal opens through `open`, not a Base UI trigger", async () => {
+    const openTypes: string[] = [];
+
+    await openModal({
+      initialFocus: (openType) => {
+        openTypes.push(openType);
+        return true;
+      },
+    });
+
+    expect(openTypes.length).toBeGreaterThan(0);
+    expect(new Set(openTypes)).toEqual(new Set(['']));
+    expect(document.activeElement).toBe(element('Close'));
+  });
+
+  it('a function returning undefined leaves focus on the opener, like false', async () => {
+    await openModalKeepingFocus({ initialFocus: () => {} });
+
+    expect(document.activeElement).toBe(element('Open'));
   });
 
   it("accepts exactly what Base UI's Dialog.Popup accepts", () => {
