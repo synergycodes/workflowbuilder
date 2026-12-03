@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "catalog:",
-    "@hono/node-server": "^1.14.0",
+    "@hono/node-server": "^1.19.19",
     "@temporalio/client": "catalog:",
     "@workflow-builder/ai-config": "workspace:*",
     "@workflow-builder/execution-core": "workspace:*",
@@ -27,11 +27,11 @@
     "@workflowbuilder/temporal": "workspace:*",
     "ai": "catalog:",
     "dotenv": "^17.4.2",
-    "drizzle-orm": "^0.44.0",
-    "hono": "^4.7.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.22",
     "postgres": "^3.4.5",
-    "remeda": "^2.19.2",
-    "tsx": "^4.19.3",
+    "remeda": "^2.62.4",
+    "tsx": "^4.23.15",
     "zod": "^4.3.6"
   },
   "devDependencies": {
