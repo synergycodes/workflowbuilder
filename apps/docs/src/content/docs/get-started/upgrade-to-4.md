@@ -333,6 +333,11 @@ data.properties.customErrors = [
 The message comes from the error itself; a `MessageOnError` of your own can still set `text`
 to override it.
 
+## `nodeId` on `getHandleId`
+
+`getHandleId` no longer takes `nodeId`. The option was already ignored in 3.0, because a handle id
+is local to its node: remove it where you pass it.
+
 ## Where to go next
 
 - [Theming](/get-started/theming/) for the override surface.
