@@ -139,7 +139,7 @@ components you can pass the data instead of a name: `<Icon icon={lightningIcon} 
 ### Auto-save runs from Root
 
 Auto-save, the save after a change and the save on tab close, runs from
-`<WorkflowBuilder.Root>` instead of the Save button. In 3.0 it ran only while the built-in Save
+`<WorkflowBuilder.Root>` instead of the Save button, as does the new save on unmount below. In 3.0 it ran only while the built-in Save
 button was mounted, so a custom layout without the editor header and an app that replaced the
 Save button did not save automatically. In 4.0 they do. Pass `autoSave: false` in `integration`
 to keep saving manual; the Save button and `save()` still write:
@@ -148,9 +148,17 @@ to keep saving manual; the Save button and `save()` still write:
 <WorkflowBuilder.Root integration={{ strategy: 'api', endpoints, autoSave: false }} />
 ```
 
+### Unsaved changes are saved when Root unmounts
+
+`<WorkflowBuilder.Root>` saves unsaved changes when it unmounts, for example on a route change
+in a single-page app, as it does on tab close. 3.0 had no such save, so an app that discarded
+edits by unmounting the editor now gets them saved. Pass `autoSave: false` in `integration` to
+keep saving manual.
+
 ### Automatic saves write only unsaved changes
 
-Automatic saves, after a change and on tab close, write only unsaved changes, so an integration
+Automatic saves, after a change, on tab close and when the Root unmounts, write only unsaved
+changes, so an integration
 no longer receives a save when an untouched editor closes. If your backend relied on that save,
 call `save()` from `useWorkflowBuilderActions()` where it needs one.
 
