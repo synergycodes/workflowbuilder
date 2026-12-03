@@ -3,11 +3,8 @@
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "baseUrl": ".",
-    "paths": {
-      "@workflowbuilder/sdk": ["../../packages/sdk/src/index.ts"]
-    },
     "verbatimModuleSyntax": true,
     "types": ["node", "vite/client", "vite-plugin-svgr/client", "vitest/globals"]
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "src/**/*.sdk-source.test.ts", "src/**/*.sdk-source.test.tsx"]
 }

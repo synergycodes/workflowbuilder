@@ -1,11 +1,10 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
-import path from 'node:path';
 import { type PluginOption, defineConfig } from 'vite';
 import { analyzer } from 'vite-bundle-analyzer';
 import svgr from 'vite-plugin-svgr';
 
-import { editorPostcssPlugins } from '../../packages/ui/postcss-pipeline.mjs';
+import { serveSdk } from '../../packages/sdk/serve-sdk.mjs';
 import { fallbackForMissingPlugin } from './file-fallback-for-missing-plugins';
 import { type FileReplacement, replaceFiles } from './file-replacement-plugin';
 import {
@@ -25,6 +24,7 @@ export default defineConfig(({ mode }) => {
   }
 
   plugins.push(
+    serveSdk(),
     svgr(),
     react(),
     replaceFiles([...(fileReplacementsMap[mode as EnvMode] ?? [])]),
@@ -46,33 +46,8 @@ export default defineConfig(({ mode }) => {
     );
   }
 
-  const sdkDirectory = path.resolve(import.meta.dirname, '../../packages/sdk');
-
   return {
     plugins,
-    resolve: {
-      alias: [
-        {
-          find: /^@workflowbuilder\/sdk\/style\.css$/,
-          replacement: path.resolve(sdkDirectory, 'src/index.css'),
-        },
-        {
-          find: /^@workflowbuilder\/sdk$/,
-          replacement: path.resolve(sdkDirectory, 'src/index.ts'),
-        },
-        // SDK source files use @/ to refer to their own root (packages/sdk/src/...).
-        // Demo files do not use @/ (they import via @workflowbuilder/sdk subpaths),
-        // so it's safe to point @/ at the SDK root for cross-package alias parity with sdk's vite.config.
-        { find: '@/assets', replacement: path.resolve(sdkDirectory, 'src/assets') },
-        { find: '@', replacement: path.resolve(sdkDirectory, 'src') },
-      ],
-    },
-    // The alias skips the SDK build, so its CSS is finished here (SDK files only).
-    css: {
-      postcss: {
-        plugins: editorPostcssPlugins('sdk'),
-      },
-    },
     server: {
       host: 'localhost',
       port: 4200,

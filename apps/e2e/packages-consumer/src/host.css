@@ -1,0 +1,14 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+/* A host rule without an id: the SDK's own rules must win over it (packages/ui/css-layers.md). */
+body [role='region'] {
+  flex-direction: row;
+}

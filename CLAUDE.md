@@ -6,26 +6,28 @@ Visual workflow editor SDK (React) with a reference backend and Temporal-based e
 
 Three onboarding paths (A installs from npm; B, C run the repo locally). README "Get started" covers all three. Path A ("Embed the SDK") installs `@workflowbuilder/sdk` from npm; the README has install + a minimal snippet, and the full guide lives in the [docs site](https://www.workflowbuilder.io/docs/get-started/quick-start/wb-as-react-component/).
 
-| Command                                    | Path | What it does                                                                                             |
-| ------------------------------------------ | ---- | -------------------------------------------------------------------------------------------------------- |
-| `pnpm preflight`                           | B/C  | Verify Node / pnpm / Docker / ports / `.env` files. Add `--json` for agents                              |
-| `pnpm dev` / `pnpm dev:demo`               | B    | Demo (UI only, port 4200). No backend, no Docker                                                         |
-| `pnpm infra:up`                            | C    | Start Postgres + Temporal in Docker. Required before backend/worker                                      |
-| `pnpm -F backend db:migrate`               | C    | Apply Drizzle migrations out-of-band (backend also auto-migrates on boot)                                |
-| `pnpm dev:ai-studio`                       | C    | Full stack: infra + backend (3001) + worker + AI Studio frontend (4201)                                  |
-| `pnpm dev:backend`                         | C    | Backend only (debug). Needs infra up                                                                     |
-| `pnpm dev:worker`                          | C    | Execution worker only (debug). Needs infra up                                                            |
-| `pnpm infra:down`                          | C    | Stop the Docker stack                                                                                    |
-| `pnpm dev:docs`                            | -    | Docs site (Astro + Starlight)                                                                            |
-| `pnpm build:lib`                           | -    | Build the publishable chain: `ui-tokens` -> `ui` -> SDK (`build:ui` does the first two)                  |
-| `pnpm --filter @workflowbuilder/mcp build` | -    | Build the docs MCP server; `.mcp.json` starts `wb-docs` from its gitignored `dist/`                      |
-| `pnpm build:temporal`                      | -    | Build `@workflowbuilder/temporal` (also built on install via its `prepare`)                              |
-| `pnpm build`                               | -    | Build the demo app                                                                                       |
-| `pnpm test`                                | -    | Run tests in every workspace that defines a `test` script (`pnpm -r test`)                               |
-| `pnpm e2e`                                 | -    | AI Studio browser tests on the full stack with a fake LLM. Needs `pnpm e2e:db:up` once (Postgres, 5442)  |
-| `pnpm check`                               | -    | Lint + Stylelint + typecheck + format + deploy Dockerfile air-gap guard                                  |
-| `pnpm release:version <pkg>`               | -    | Maintainer: consume one published package's changesets (computes `changeset version --ignore …`)         |
-| `pnpm release:tag <pkg>`                   | -    | Maintainer: create and push `@workflowbuilder/<pkg>@X.Y.Z` from the tip of `release`. The push publishes |
+| Command                                    | Path | What it does                                                                                               |
+| ------------------------------------------ | ---- | ---------------------------------------------------------------------------------------------------------- |
+| `pnpm preflight`                           | B/C  | Verify Node / pnpm / Docker / ports / `.env` files. Add `--json` for agents                                |
+| `pnpm dev` / `pnpm dev:demo`               | B    | Demo (UI only, port 4200) and the SDK watcher. No backend, no Docker                                       |
+| `pnpm infra:up`                            | C    | Start Postgres + Temporal in Docker. Required before backend/worker                                        |
+| `pnpm -F backend db:migrate`               | C    | Apply Drizzle migrations out-of-band (backend also auto-migrates on boot)                                  |
+| `pnpm dev:ai-studio`                       | C    | Full stack: infra + SDK watcher + backend (3001) + worker + AI Studio frontend (4201)                      |
+| `pnpm dev:sdk`                             | -    | SDK watch build into `packages/sdk/dist`. `pnpm dev:demo` and `pnpm dev:ai-studio` already start it        |
+| `pnpm dev:backend`                         | C    | Backend only (debug). Needs infra up                                                                       |
+| `pnpm dev:worker`                          | C    | Execution worker only (debug). Needs infra up                                                              |
+| `pnpm infra:down`                          | C    | Stop the Docker stack                                                                                      |
+| `pnpm dev:docs`                            | -    | Docs site (Astro + Starlight)                                                                              |
+| `pnpm build:lib`                           | -    | Build the publishable chain: `ui-tokens` -> `ui` -> SDK (`build:ui` does the first two)                    |
+| `pnpm --filter @workflowbuilder/mcp build` | -    | Build the docs MCP server; `.mcp.json` starts `wb-docs` from its gitignored `dist/`                        |
+| `pnpm build:temporal`                      | -    | Build `@workflowbuilder/temporal` (also built on install via its `prepare`)                                |
+| `pnpm build`                               | -    | Build the demo app                                                                                         |
+| `pnpm test`                                | -    | Run tests in every workspace that defines a `test` script (`pnpm -r test`)                                 |
+| `pnpm e2e`                                 | -    | AI Studio browser tests on the full stack with a fake LLM. Needs `pnpm e2e:db:up` once (Postgres, 5442)    |
+| `pnpm e2e:packages`                        | -    | Packs the SDK and the UI library, installs both into a consumer app outside the repo, tests it in Chromium |
+| `pnpm check`                               | -    | Lint + Stylelint + typecheck + format + deploy Dockerfile air-gap guard                                    |
+| `pnpm release:version <pkg>`               | -    | Maintainer: consume one published package's changesets (computes `changeset version --ignore …`)           |
+| `pnpm release:tag <pkg>`                   | -    | Maintainer: create and push `@workflowbuilder/<pkg>@X.Y.Z` from the tip of `release`. The push publishes   |
 
 Path B is UI-only and does not need Docker. Path C requires `pnpm infra:up` before backend/worker can start; the backend applies pending migrations automatically at boot.
 
@@ -33,21 +35,28 @@ App builds and dev servers consume the prebuilt `packages/ui/dist` (created on i
 
 The same applies to `@workflowbuilder/temporal`: the worker and the backend import its built `dist`, so after editing `packages/temporal/src` run `pnpm build:temporal` (or keep `pnpm --filter @workflowbuilder/temporal dev` watching) before `pnpm dev:worker` picks the change up.
 
-The SDK is the exception: demo and AI Studio alias `@workflowbuilder/sdk` to `packages/sdk/src`, so an SDK edit shows up at once with no build. The price is that nothing checks the shipped CSS until a build runs, so after editing SDK styles run `pnpm build:lib` before pushing - it rebuilds tokens, UI and SDK and runs the built-CSS checker on each. CI runs the same on every PR.
+The SDK works the same way. Demo and AI Studio import `@workflowbuilder/sdk` through its package `exports`, so they run `packages/sdk/dist`, the build that gets published, in dev and in production builds. `pnpm dev:demo` and `pnpm dev:ai-studio` start the SDK watcher (`pnpm dev:sdk`) next to the app: after a save in `packages/sdk/src` the app reloads in about 4-5 seconds (a change to a global stylesheet alone updates without one; a `*.module.css` edit renames its classes in the JavaScript, so it reloads), and the declarations follow a few seconds later. Run `pnpm dev:sdk` yourself only when you start an app some other way. Without the watcher running, or after switching branches, run `pnpm build:lib` before `pnpm typecheck`, `pnpm test`, an app build or `pnpm e2e`: they read `packages/sdk/dist` and do not rebuild it.
+
+The `dist` an app runs is the SDK's production build, also in the dev server: the store devtools and the SDK's development-only checks (`import.meta.env.DEV`) are off.
+
+`WB_SDK_SOURCE=1 pnpm dev:demo` (or `dev:ai-studio`) serves the SDK from source with HMR instead, for quick visual work or when you need those checks. It is best effort: no guarantee that it matches the published package, types still come from `dist`, and `vite build` ignores the flag. Check the result in the default mode before pushing.
+
+`pnpm e2e:packages` checks the shape customers install: it packs `@workflowbuilder/sdk` and `@workflowbuilder/ui`, installs them as two separate packages into a consumer app outside the repo, and drives it in Chromium (`apps/e2e/README.md`). CI runs it on every PR.
 
 ### Agent signals
 
 Long-running processes already emit stable log lines that scripts and agents can grep for:
 
-| Process              | Ready signal                                                                     |
-| -------------------- | -------------------------------------------------------------------------------- |
-| `pnpm dev:demo`      | `VITE vX.Y.Z  ready in NNN ms` and `Local:   http://localhost:4200/`             |
-| `pnpm dev:backend`   | `backend listening` (structured: `{"component":"backend","url":"..."}`)          |
-| `pnpm dev:worker`    | `execution worker started` (structured: `{"taskQueue":"workflow-execution"}`)    |
-| `pnpm dev:ai-studio` | All three above interleaved with `[backend]`, `[worker]`, `[ai-studio]` prefixes |
-| `pnpm infra:wait`    | `Temporal ready`                                                                 |
+| Process              | Ready signal                                                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev:demo`      | `VITE vX.Y.Z  ready in NNN ms` and `Local:   http://localhost:4200/`, with `[demo]` and `[sdk]` prefixes                                                                                                                                             |
+| `pnpm dev:sdk`       | `sdk dist ready`, after every rebuild of `dist`, declarations included. `sdk dist failed` when a rebuild fails: the app keeps the last good build and shows no error. `sdk watcher already running` when another watcher owns `dist`: this one exits |
+| `pnpm dev:backend`   | `backend listening` (structured: `{"component":"backend","url":"..."}`)                                                                                                                                                                              |
+| `pnpm dev:worker`    | `execution worker started` (structured: `{"taskQueue":"workflow-execution"}`)                                                                                                                                                                        |
+| `pnpm dev:ai-studio` | The backend, worker, SDK and Vite lines above, interleaved with `[backend]`, `[worker]`, `[sdk]`, `[ai-studio]` prefixes                                                                                                                             |
+| `pnpm infra:wait`    | `Temporal ready`                                                                                                                                                                                                                                     |
 
-Grep for the message text only, not for a rendered sentence: the backend and worker log through a structured logger, so the fields arrive as JSON after the message and their order is not guaranteed. Both lines are lowercase.
+Grep for the message text only, not for a rendered sentence: the backend and worker log through a structured logger, so the fields arrive as JSON after the message and their order is not guaranteed. These lines are lowercase.
 
 `pnpm preflight --json` returns `{ ok: boolean, checks: [{ name: string, status: 'pass' | 'warn' | 'fail', detail: string }] }` for programmatic inspection. Top-level `ok` is `true` when no check has `status: 'fail'`.
 
@@ -63,7 +72,7 @@ apps/
   backend/          - Hono REST + SSE server, Drizzle/Postgres, Temporal client (port 3001)
   execution-worker/ - Temporal worker built on @workflowbuilder/temporal: node executors + DB store (task queue: workflow-execution)
   docs/             - Astro + Starlight documentation site
-  e2e/              - Playwright tests for AI Studio on the full stack, with a fake LLM (own ports and database; not in `pnpm test`)
+  e2e/              - Playwright: AI Studio on the full stack with a fake LLM, and the packed SDK + UI in a consumer app (own ports; not in `pnpm test`)
   tools/            - @workflow-builder/tools workspace (decision-log collector, lint-staged config)
 packages/
   ai-config/        - Private, source-only: the AI_API_KEY / AI_BASE_URL / AI_MODEL contract, one copy shared by backend and worker
@@ -130,6 +139,7 @@ Backend reads `DATABASE_URL` and `TEMPORAL_ADDRESS`; defaults work out of the bo
 | Knip       | `pnpm knip`                   | Detects unused exports/dependencies. Run by hand: not part of `pnpm check` or CI                        |
 | Vitest     | `pnpm test`                   | Runs in every workspace with a `test` script — recursive, so a new workspace is picked up automatically |
 | Playwright | `pnpm e2e`                    | AI Studio end to end; starts and stops its own stack. Not part of `pnpm test` or `pnpm check`           |
+| Playwright | `pnpm e2e:packages`           | The packed SDK and UI in a consumer app outside the repo. Needs the registry. Not part of `pnpm check`  |
 | Full check | `pnpm check`                  | Run before PR                                                                                           |
 
 ### Code comments

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-function port(name: string, fallback: number): number {
+export function port(name: string, fallback: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw === '') {
     return fallback;

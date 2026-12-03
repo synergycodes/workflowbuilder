@@ -33,4 +33,5 @@
 - _02.11.2026 (recorded 03.11.2026)_: [Date and time values are zone-less wall time](./packages/sdk/src/utils/time-iso.decision-log.md)
 - _08.11.2026_: [Style boundary between the editor and the host page](./packages/ui/style-boundary.decision-log.md)
 - _16.11.2026_: [One properties form per node](./packages/sdk/src/features/json-form/form-per-node.decision-log.md)
+- _18.11.2026_: [The in-repo apps run the SDK's built `dist`](./packages/sdk/apps-run-sdk-dist.decision-log.md)
 - _19.11.2026_: [Icons registered by the app instead of lazy-loaded one by one](./packages/sdk/icon-registry.decision-log.md)
