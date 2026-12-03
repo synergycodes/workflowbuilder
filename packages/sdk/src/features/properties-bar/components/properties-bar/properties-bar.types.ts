@@ -21,7 +21,7 @@ export type PropertiesBarItem = {
 };
 
 /**
- * Props accepted by {@link PropertiesBar}.
+ * Props accepted by `<WorkflowBuilder.PropertiesPanel />` and by a decorator on the `'PropertiesPanel'` slot.
  *
  * Provide localized labels (`headerLabel`, `deleteNodeLabel`,
  * `deleteEdgeLabel`), the active tab + change handler, and an optional

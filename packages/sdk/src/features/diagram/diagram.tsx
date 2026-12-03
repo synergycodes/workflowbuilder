@@ -51,7 +51,7 @@ const SDK_DEFAULT_FLOW_PROPS = {
 } satisfies WorkflowBuilderReactFlowProps;
 
 /**
- * Props accepted by {@link DiagramContainer}. Use this when typing a
+ * Props accepted by `<WorkflowBuilder.Canvas />`. Use this when typing a
  * `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`
  * call.
  *
@@ -70,7 +70,7 @@ export type WorkflowBuilderCanvasProps = {
 /**
  * The xyflow canvas — renders nodes, edges, the palette drop target, and
  * wires up selection / drag / connect / delete behaviour against the SDK's
- * store. Re-exported publicly as `DiagramContainer` and as
+ * store. Re-exported publicly as `WorkflowBuilderCanvas` and as
  * `WorkflowBuilder.Canvas`; mount it directly when assembling a custom
  * layout, or decorate via `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`.
  */
@@ -215,8 +215,8 @@ function DiagramContainerComponent({ edgeTypes = {} }: WorkflowBuilderCanvasProp
 }
 
 /**
- * Public canvas component. Mount directly via `<DiagramContainer />` /
- * `<WorkflowBuilder.Canvas />` when assembling a custom layout, or decorate
+ * Public canvas component. Mount directly via `<WorkflowBuilder.Canvas />` /
+ * `<WorkflowBuilderCanvas />` when assembling a custom layout, or decorate
  * the slot through
  * `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`.
  *
