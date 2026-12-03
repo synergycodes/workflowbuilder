@@ -1,6 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-type Point = { x: number; y: number };
+import { CAMERA_FPS } from './camera';
+
+export type Point = { x: number; y: number };
 
 /** Draws a pointer that follows the mouse, with a ring on press: headless video and screencast frames have none. */
 export async function showCursor(page: Page) {
@@ -53,21 +55,41 @@ export async function showCursor(page: Page) {
   });
 }
 
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+// The second animation frame has the first one's changes painted.
+const painted = (page: Page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
 /** Mouse moves that glide instead of jumping, so the viewer can follow them. */
 export function glidingMouse(page: Page) {
   let at: Point = { x: 640, y: 360 };
 
-  async function moveTo(to: Point) {
+  /** With `onFrame`, the glide goes in even steps, one call per painted step, so a stall in the page stays off the clock. */
+  async function moveTo(to: Point, onFrame?: () => Promise<void>, slow = false) {
     const from = at;
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     // Playwright's own `steps` fire back to back, so the glide is paced by the clock: 120-260 ms, eased.
-    const duration = Math.min(260, Math.max(120, distance * 0.35));
-    const start = Date.now();
-    for (let t = 0; t < 1; ) {
-      t = Math.min(1, (Date.now() - start) / duration);
-      const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
-      await page.mouse.move(from.x + (to.x - from.x) * eased, from.y + (to.y - from.y) * eased);
-      await page.waitForTimeout(8);
+    // `slow` is for the pressed stretch of a drag, so the viewer can follow what is being dragged.
+    const duration = slow
+      ? Math.min(400, Math.max(260, distance * 0.6))
+      : Math.min(260, Math.max(120, distance * 0.35));
+    const moveBy = (t: number) =>
+      page.mouse.move(from.x + (to.x - from.x) * ease(t), from.y + (to.y - from.y) * ease(t));
+    if (onFrame) {
+      const steps = Math.max(1, Math.round((duration / 1000) * CAMERA_FPS));
+      for (let index = 1; index <= steps; index++) {
+        await moveBy(index / steps);
+        await painted(page);
+        await onFrame();
+      }
+    } else {
+      const start = Date.now();
+      for (let t = 0; t < 1; ) {
+        t = Math.min(1, (Date.now() - start) / duration);
+        await moveBy(t);
+        await page.waitForTimeout(8);
+      }
     }
     at = to;
   }
@@ -87,11 +109,15 @@ export function glidingMouse(page: Page) {
       await page.mouse.down();
       await page.mouse.up();
     },
-    async drag(from: Point, to: Point) {
-      await moveTo(from);
+    async drag(from: Point, to: Point, onFrame?: () => Promise<void>) {
+      await moveTo(from, onFrame);
       await page.mouse.down();
-      await moveTo(to);
+      await moveTo(to, onFrame, true);
       await page.mouse.up();
+      if (onFrame) {
+        await painted(page);
+        await onFrame();
+      }
     },
   };
 }

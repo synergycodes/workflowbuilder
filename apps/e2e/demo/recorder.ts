@@ -39,24 +39,43 @@ export async function startRecording(page: Page, directory: string) {
   // The screencast sends a frame only when the page changes; a still page is covered by the frame's duration.
   await cdp.send('Page.startScreencast', { format: 'png' });
 
+  const cutStart = () => {
+    cutFrom = Date.now();
+  };
+  const cutEnd = () => {
+    if (cutFrom !== undefined) cuts.push([cutFrom, Date.now()]);
+    cutFrom = undefined;
+  };
+  const capture = async (seconds: number) => {
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    const name = `frames/${String(frames.length).padStart(5, '0')}.png`;
+    fs.writeFileSync(path.join(directory, name), Buffer.from(data, 'base64'));
+    frames.push({ name, at: Date.now(), fixed: seconds });
+  };
+
   return {
     /** Starts a stretch the GIF leaves out, such as waiting for the model. */
-    cutStart() {
-      cutFrom = Date.now();
-    },
-    cutEnd() {
-      if (cutFrom !== undefined) cuts.push([cutFrom, Date.now()]);
-      cutFrom = undefined;
-    },
+    cutStart,
+    cutEnd,
     /**
      * Adds a frame of the page as it is now, shown for a fixed time whatever capturing it took. Inside a cut, a
      * sequence of these plays an animation at an even pace even when the live screencast would stutter.
      */
-    async capture(seconds: number) {
-      const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
-      const name = `frames/${String(frames.length).padStart(5, '0')}.png`;
-      fs.writeFileSync(path.join(directory, name), Buffer.from(data, 'base64'));
-      frames.push({ name, at: Date.now(), fixed: seconds });
+    capture,
+    /**
+     * Captures an animation the page plays on its own for `ms`, each frame held for the time the previous capture took,
+     * so it keeps its real pace where the live screencast would drop the frames of a canvas repaint.
+     */
+    async follow(ms: number) {
+      cutStart();
+      const start = Date.now();
+      let held = 1 / 30;
+      while (Date.now() - start < ms) {
+        const before = Date.now();
+        await capture(held);
+        held = (Date.now() - before) / 1000;
+      }
+      cutEnd();
     },
     async stop() {
       await cdp.send('Page.stopScreencast');
