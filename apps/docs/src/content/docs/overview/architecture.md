@@ -31,7 +31,6 @@ apps/
 ├── demo/              # Reference React host that consumes the SDK
 ├── ai-studio/         # Reference AI workflow product built on the SDK (sibling to demo)
 ├── docs/              # This documentation site (Astro + Starlight)
-├── icons/             # Lazy-loadable icon set, bundled into the SDK at build time
 ├── backend/           # Optional REST backend used by the demo's `api` strategy
 ├── execution-worker/  # Optional async worker for execution jobs
 └── tools/             # Internal scripts and developer utilities

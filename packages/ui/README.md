@@ -4,6 +4,8 @@ Workflow Builder's component library: accessible, themeable React UI primitives 
 
 Developed and maintained by **[Synergy Codes](https://www.synergycodes.com/)**.
 
+Moving from 1.x to 2.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/#ui-library), which covers `@workflowbuilder/ui` 2.0.0 too.
+
 ## Quick Start: 3-Minute Guide
 
 ### 📦 Installation
