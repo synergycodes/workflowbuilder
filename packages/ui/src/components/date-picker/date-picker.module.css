@@ -5,8 +5,10 @@
   cursor: pointer;
   width: 100%;
   margin: 0;
-  /* The browser default for a button; a host `button { all: unset }` would left-align the date. */
-  text-align: center;
+  /* The height is exact and the Body line overflows the content box: flex, not the line box, centres the date. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   &[aria-expanded='true'] {
     border-color: var(--wb-public-input-root-border-color-focus);
@@ -43,6 +45,7 @@
 }
 
 .trigger-label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
