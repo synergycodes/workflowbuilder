@@ -96,7 +96,7 @@
     "@workflow-builder/types": "workspace:*",
     "@workflowbuilder/ui": "workspace:*",
     "eslint-plugin-react": "7.37.2",
-    "eslint-plugin-react-hooks": "5.1.0-rc.1",
+    "eslint-plugin-react-hooks": "5.1.0",
     "eslint-plugin-tsdoc": "^0.4.0",
     "vite": "^6.0.7",
     "vite-plugin-dts": "^4.5.0",
