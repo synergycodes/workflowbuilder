@@ -24,10 +24,15 @@ consumers install, and two bugs went unseen by it:
    install through `prepare`, like `ui` and `temporal`; `prepublishOnly` went, since `pnpm publish` runs `prepare`.
 2. **`pnpm dev:demo` and `pnpm dev:ai-studio` start the SDK watcher** (`pnpm dev:sdk`, `vite build --watch`). Watch
    mode alone (`watchOutput` in `vite.config.mts`) keeps `dist` whole for the app dev server reading it: no emptying,
-   unchanged files not rewritten, and `index.js` and `style.css` written last by rename. It adds sourcemaps and prints
-   `sdk dist ready` after each rebuild, or `sdk dist failed` when one fails. One watcher owns `dist`: a second one
-   (both dev commands running at once) finds its lock, prints `sdk watcher already running` and exits with code 0,
-   because two declaration builds in one `dist` delete each other's files. Every build now merges the font faces into
+   unchanged files not rewritten, and `index.js` and `style.css` written last by rename, once the chunks they point at
+   are on disk. Hashed chunks a rebuild leaves behind are removed one build later, since an app that has not reloaded
+   yet may still fetch them. It adds sourcemaps and prints `sdk dist ready` after each rebuild, or `sdk dist failed`
+   when one fails. One watcher owns `dist`, because two declaration builds in one `dist` delete each other's files: a
+   second one (both dev commands running at once) prints `sdk watcher already running` and waits, and when the first
+   ends, however it ends, prints `sdk watcher taking over` and builds. The lock is a named pipe (a socket file on
+   Linux and macOS, `watcher-lock.mts`), not a pid file: the OS closes it with the process, so a killed owner leaves
+   no stale lock, and a waiting watcher learns at once that the owner is gone, with no polling. Exiting instead of
+   waiting left the second app on a `dist` nobody rebuilt once the first command stopped. Rollup watches source files only once a watcher's first build ends, so a save during that build starts no rebuild; the watcher then prints `sdk dist stale` with the file, instead of re-saving it, which would depend on timing. Every build now merges the font faces into
    `style.css` before writing it, so the file reaches disk once. `pnpm build:lib` output is byte-identical to the
    output before this change.
 3. **The app dev server reloads the page when SDK JavaScript changes** (`serve-sdk.mts`). Each rebuild is a new module
