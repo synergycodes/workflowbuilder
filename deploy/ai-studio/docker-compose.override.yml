@@ -48,7 +48,7 @@ services:
 
   # Inspects this bundled cluster only. An external cluster comes with its own UI.
   temporal-ui:
-    image: temporalio/ui:2.51.0
+    image: temporalio/ui:2.58.1
     profiles: [debug]
     depends_on:
       - temporal
