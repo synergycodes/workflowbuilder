@@ -207,7 +207,7 @@ Pick one of three strategies via the `integration` prop.
 />
 ```
 
-Every strategy saves automatically: after a change that comes more than 10 seconds after the last successful save or the initial load, and when the tab closes. Automatic saves write only unsaved changes and wait for the initial load. They run from `<WorkflowBuilder.Root>`, so a custom layout without the editor header saves too. `autoSave: false` turns both off, while the Save button and `save()` from `useWorkflowBuilderActions()` still write:
+Every strategy saves automatically: after a change that comes more than 10 seconds after the last successful save or the initial load, when the tab closes, and when `<WorkflowBuilder.Root>` unmounts. Automatic saves write only unsaved changes and wait for the initial load. They run from `<WorkflowBuilder.Root>`, so a custom layout without the editor header saves too. `autoSave: false` turns all three off, while the Save button and `save()` from `useWorkflowBuilderActions()` still write:
 
 ```tsx
 <WorkflowBuilder.Root integration={{ strategy: 'props', onDataSave, autoSave: false }} />
