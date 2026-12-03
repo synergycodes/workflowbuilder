@@ -9,6 +9,6 @@
 - the `OptionalFooterContent` slot -> `PaletteFooterContent`;
 - the `getControlsDotsItems` function decorator -> `WorkflowMenuItem`, plus `builtInControls` to hide `export` and `import`;
 - `onDuplicateClick` on `ProjectSelectionProps` -> `WorkflowMenuItem`;
-- `onMenuHeaderClick` on `WorkflowBuilderPropertiesPanelProps` -> `PropertiesPanelMenuItem`;
+- `onMenuHeaderClick` on `WorkflowBuilderPropertiesPanelProps` (`PropertiesBarProps` in 3.0.0) -> `PropertiesPanelMenuItem`;
 - `PropertiesPanelFooter` -> `PropertiesPanelFooterContent`, which also renders from outside the panel's content;
 - `ProjectSelection`, `ProjectSelectionProps` and the `'ProjectSelection'` slot -> no direct replacement: menu items go through `WorkflowMenuItem`, `builtInControls` hides `settings` and `workflowRename`, the built-in title hides with `builtInControls={{ workflowName: false, folderName: false }}`, and an own title is built from `useWorkflowBuilderState().workflowName` with `setWorkflowName` and `openSettings` from `useWorkflowBuilderActions()`.
