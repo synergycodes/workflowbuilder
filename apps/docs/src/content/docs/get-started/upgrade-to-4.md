@@ -142,6 +142,10 @@ previous look, use `var(--wb-ds-size-37)` (3px) for the bold stroke, and `var(--
 in Light or `var(--wb-ds-colors-red-400)` in Dark for the critical one. `--wb-ds-canvas-edge-stroke-regular`
 is now 1px: use `var(--wb-ds-size-25)` to keep 2px.
 
+`--wb-public-input-height-*` is now the exact height of an `Input`, `Select` or `DatePicker`, not a
+minimum. A larger vertical `--wb-public-input-padding-*` no longer grows the field, it takes room from
+the text: to make a field taller, raise `--wb-public-input-height-*`.
+
 The SDK also stops writing `lang` to `<html>`. It sets `lang` on its own element and on the popup
 container, from the language the editor resolved. If your page relied on the SDK for the document
 language, set `<html lang="…">` yourself.
