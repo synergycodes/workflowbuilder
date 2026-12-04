@@ -5,18 +5,23 @@
   --wb-public-input-height-xs: calc(var(--wb-ds-size-300) + var(--wb-ds-size-50));
 }
 
+/* The Text field height is exact: as a minimum, the Body line box and the native input would grow the field. */
 .l {
-  min-height: var(--wb-public-input-height-l);
+  height: var(--wb-public-input-height-l);
+  min-height: 0;
 }
 
 .m {
-  min-height: var(--wb-public-input-height-m);
+  height: var(--wb-public-input-height-m);
+  min-height: 0;
 }
 
 .s {
-  min-height: var(--wb-public-input-height-s);
+  height: var(--wb-public-input-height-s);
+  min-height: 0;
 }
 
 .xs {
-  min-height: var(--wb-public-input-height-xs);
+  height: var(--wb-public-input-height-xs);
+  min-height: 0;
 }

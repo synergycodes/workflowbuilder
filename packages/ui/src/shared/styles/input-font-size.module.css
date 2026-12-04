@@ -1,9 +1,9 @@
 .l {
-  composes: wb-text-label-l from global;
+  composes: wb-text-body-m from global;
 }
 
 .m,
 .s,
 .xs {
-  composes: wb-text-label-m from global;
+  composes: wb-text-body-s from global;
 }
