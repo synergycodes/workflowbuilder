@@ -12,6 +12,7 @@ import { getNodeByIdAction } from '../../../../store-get-actions/stores/use-stor
 import { showTranslatedSnackbar } from '../../../../utils/show-translated-snackbar';
 import { VARIABLE_BRACKETS_START, VARIABLE_NODES_KEY, variableTypeInfoByType } from '../../constants';
 import { buildMentionData } from './core/build-mention-data';
+import { variableMarkupSerializer } from './core/variable-markup-serializer';
 import { OverlayAttribute } from './overlay-attribute';
 import type {
   VariableMentionData,
@@ -21,7 +22,6 @@ import type {
 } from './variable-text.types';
 
 const DEFAULT_TRIGGER = '{{';
-const DEFAULT_MARKUP = '{{__id__}}';
 const DEFAULT_TITLE = 'Variables';
 
 type MentionsInputBlurHandler = NonNullable<MentionsInputProps['onBlur']>;
@@ -274,7 +274,7 @@ export function VariableText({
 
   const {
     trigger = DEFAULT_TRIGGER,
-    markup = DEFAULT_MARKUP,
+    markup = variableMarkupSerializer,
     appendSpaceOnAdd = true,
     ...restMentionProps
   } = mentionProps ?? {};
