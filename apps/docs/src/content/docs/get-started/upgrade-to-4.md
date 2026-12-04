@@ -160,8 +160,9 @@ to keep saving manual; the Save button and `save()` still write:
 
 `<WorkflowBuilder.Root>` saves unsaved changes when it unmounts, for example on a route change
 in a single-page app, as it does on tab close. 3.0 had no such save, so an app that discarded
-edits by unmounting the editor now gets them saved. Pass `autoSave: false` in `integration` to
-keep saving manual.
+edits by unmounting the editor now gets them saved. The save is skipped while another save is
+still running, so edits made after that save started are not written. Pass `autoSave: false` in
+`integration` to keep saving manual.
 
 ### Automatic saves write only unsaved changes
 
@@ -224,8 +225,8 @@ next Root mount.
 In read-only mode `setLayoutDirection`, `toggleLayoutDirection` and `openImport` from
 `useWorkflowBuilderActions()` do nothing, Import in the workflow menu is disabled, and the template
 selector, including the welcome one on an empty diagram, does not open. An Import window or
-template selector already open when read-only mode switches on closes without changing the
-diagram. Leave read-only mode before changing the layout direction,
+template selector already open when read-only mode switches on stays open, and confirming it
+closes it without changing the diagram. Leave read-only mode before changing the layout direction,
 importing or opening the templates.
 
 ## Palette
@@ -304,9 +305,9 @@ compared as the clock written in it, without conversion.
 
 Declare the properties these pickers write as `type: 'date'`, `type: 'datetime'` or
 `type: 'time'` in the node schema, inside nested objects too. The SDK validates them itself
-and accepts a variable reference in their place. `type: 'string'` with `format: 'date'`
-rejects a variable reference, and with `format: 'time'` it also rejects the stored `HH:mm`,
-which has no seconds.
+and accepts a variable reference in their place. `type: 'string'` with `format: 'time'`
+rejects the stored `HH:mm`, which has no seconds, and with `format: 'date-time'` it rejects
+the stored `datetime`, which has neither seconds nor a zone.
 
 ### Who is affected
 
