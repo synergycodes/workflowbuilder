@@ -80,11 +80,11 @@ release  ───────────────●───────�
 
 ## First release of a new package
 
-Applies to `@workflowbuilder/mcp` today, and to any package added later (`@workflowbuilder/ui` went this way for 1.0.0). npm registers a trusted publisher on an existing package's settings page and offers no place to do it for a name that is not in the registry yet, so the first version is published from a maintainer's machine and everything after it goes through CI. Checked 2026-09-17 against [npm's trusted publishing docs](https://docs.npmjs.com/trusted-publishers/), which only describe the per-package page, and against community reports that the first publish needs a login or token ([GitHub community thread](https://github.com/orgs/community/discussions/176761), [npmdigest guide](https://npmdigest.com/guides/npm-trusted-publishing)). Before following the manual path, have an org owner open the npm UI and try to add the trusted publisher for the unpublished name: if the form accepts it, skip step 3, and the tag workflow publishes the first version with provenance.
+Applies to any package added later (`@workflowbuilder/ui` went this way for 1.0.0, `@workflowbuilder/mcp` for 0.1.0). npm registers a trusted publisher on an existing package's settings page and offers no place to do it for a name that is not in the registry yet, so the first version is published from a maintainer's machine and everything after it goes through CI. Checked 2026-09-17 against [npm's trusted publishing docs](https://docs.npmjs.com/trusted-publishers/), which only describe the per-package page, and against community reports that the first publish needs a login or token ([GitHub community thread](https://github.com/orgs/community/discussions/176761), [npmdigest guide](https://npmdigest.com/guides/npm-trusted-publishing)). Before following the manual path, have an org owner open the npm UI and try to add the trusted publisher for the unpublished name: if the form accepts it, skip step 3, and the tag workflow publishes the first version with provenance.
 
 `@workflowbuilder/temporal` 0.1.0 was published by hand and has no scoped tag or GitHub Release; 0.2.0 is the first release that runs `release-temporal.yml`, so confirm its trusted publisher on npmjs.com before tagging.
 
-For `@workflowbuilder/mcp` the release PR carries every package the script names in step 2: the snapshot labels the API with the versions in `package.json`, and on `main` that API runs ahead of npm by whatever sits in `.changeset/`. The first mcp release is therefore also a release of each of the SDK, the UI and the Temporal plugin that has version changes pending, whatever size those changes are: `pnpm release:version sdk ui temporal mcp` when all three do. The only way to release mcp alone is a release branch cut from `release` instead of `main` (its tip is the code of the versions on npm, with no changesets pending) with the mcp commits cherry-picked onto it; today that is every commit that introduced `packages/mcp-server`, because none of them has reached `release` yet.
+For `@workflowbuilder/mcp` the release PR carries every package the script names in step 2: the snapshot labels the API with the versions in `package.json`, and on `main` that API runs ahead of npm by whatever sits in `.changeset/`. An mcp release is therefore also a release of each of the SDK, the UI and the Temporal plugin that has version changes pending, whatever size those changes are: `pnpm release:version sdk ui temporal mcp` when all three do. mcp is not released alone while one of them has changes pending.
 
 The whole sequence:
 
@@ -250,7 +250,7 @@ git commit -m "chore(<pkg>): release X.Y.Z"
 git push -u origin release-<pkg>-X.Y.Z
 ```
 
-Open a PR `release-<pkg>-X.Y.Z → release`.
+Open a PR `release-<pkg>-X.Y.Z → main`.
 
 ### 2. Pre-merge verification
 
@@ -276,7 +276,7 @@ Inspect the dry-run output. For the SDK the tarball should contain:
 
 - `package.json` with `catalog:` references replaced by real versions. (`workspace:*` deps live in `devDependencies` only; `pnpm publish` rewrites each to the sibling's version number, and consumers never install devDependencies.)
 - `dist/index.js`, `dist/index.d.ts`, `dist/style.css`.
-- Two lazy chunks next to `dist/index.js`, one of them the syntax highlighter, and the Inter font files with their licences under `dist/assets/`.
+- One shared chunk and one lazy syntax-highlighter chunk next to `dist/index.js`, and the Inter and Poppins font files with their licences under `dist/assets/`.
 - `README.md`, `LICENSE`, `CHANGELOG.md`.
 - **No** `src/`, `node_modules/`, `tsconfig*.json`, `vite.config.*`, decision logs, or test files.
 
@@ -285,6 +285,19 @@ For `@workflowbuilder/temporal`: `dist/index.js`, `dist/client/index.js`, `dist/
 ### 3. Merge the release PR
 
 Merge `release-<pkg>-X.Y.Z` into `main` first (squash, as every PR into `main`). Then open a PR from `main` into `release` and merge it with a merge commit, so the tip of `release` carries the release commit.
+
+If that PR conflicts, which happens once after `release` received commits that never reached `main`, prepare the merge on a branch from `release` and resolve every conflict to `main`'s side:
+
+```bash
+git fetch origin
+git checkout -b sync-main-into-release origin/release
+git merge --no-ff --no-commit origin/main
+git restore --source=origin/main --staged --worktree -- .
+git commit
+git diff --stat origin/main HEAD   # must print nothing
+```
+
+Open that branch as the PR into `release` and merge it with a merge commit. Once `release` matches `main`, later merges do not conflict.
 
 Merging into `release` deploys nothing else: the public docs site goes out by hand (step 8), once what it describes is on npm. Until then the live site stays as it was.
 
@@ -350,7 +363,7 @@ Both should show the new version. The npm page (<https://www.npmjs.com/package/@
 gh workflow run deploy-docs.yml --ref release
 ```
 
-The same from the browser: Actions → "Deploy docs" → "Run workflow" → branch `release`. What goes live is `apps/docs` as it stands on `release`: the snapshot of `main` from when the last release branch was cut, not `main` as it stands today. To take something back, revert it on `release` and run the workflow again.
+The same from the browser: Actions → "Deploy docs" → "Run workflow" → branch `release`. What goes live is `apps/docs` as it stands on `release`: `main` as of its last merge into `release`, not `main` as it stands today. To take something back, revert it on `main`, make the same revert on `release` and run the workflow again; a change made on `release` alone makes the next merge from `main` conflict.
 
 ### 9. Bump the examples
 
@@ -371,7 +384,7 @@ A published version cannot be overwritten on npm. Options when something went wr
 
   The `npm view` idempotency check in the workflow means a re-push after a partial failure is safe — if the publish step already succeeded, the next run will skip it gracefully.
 
-- **You merged the release PR but want to back out before tagging**: revert the merge commit on `release` (`git revert -m 1 <merge-sha>`) and the release commit on `main` (a revert PR). The revert on `main` brings the changesets back; they get consumed in the next attempt.
+- **You merged the release PR but want to back out before tagging**: revert the release commit on `main` (a revert PR), then merge `main` into `release` again. Do not revert the merge on `release`: it carries everything from `main` since the last sync, and the next merge would not bring it back. The revert on `main` brings the changesets back; they get consumed in the next attempt.
 
 `npm unpublish` is restricted to releases less than 72 hours old and only when there are no dependents. Treat publish as one-way.
 
@@ -407,7 +420,7 @@ A published version cannot be overwritten on npm. Options when something went wr
 - **Dedicated `release` branch.** `main` is "what we're building", `release` is "what's currently on npm". Each commit on `release` corresponds to one release. Why this over main-only:
   - "What's published" is visible as a branch in the UI (no `git tag --list` scanning).
   - Branch protection can require approval on the release PR — second human gate before publish.
-  - Hotfix path is natural: branch from a `release` commit (or tag), patch, mini-release PR.
+  - Hotfix path: the fix lands on `main` and reaches `release` with the next release (§ Release procedure, step 3).
   - Matches ng-diagram's flow exactly — patterns we can re-use.
 
 - **Defensive lint/typecheck/test in workflow.** Catches "code landed on release in a broken state and nobody noticed until publish time". Costs a few minutes per release; saves a botched npm publish.
