@@ -21,9 +21,10 @@ export type PropertiesBarItem = {
 };
 
 /**
- * Props accepted by `<WorkflowBuilder.PropertiesPanel />` and by a decorator on the `'PropertiesPanel'` slot.
+ * Props the built-in properties panel passes to a decorator on the `'PropertiesPanel'` slot.
+ * `<WorkflowBuilder.PropertiesPanel />` itself takes no props.
  *
- * Provide localized labels (`headerLabel`, `deleteNodeLabel`,
+ * They carry localized labels (`headerLabel`, `deleteNodeLabel`,
  * `deleteEdgeLabel`), the active tab + change handler, and an optional
  * `tabs` array for extra tabs alongside the default "Properties" tab.
  * The Delete button shows only with `onDeleteClick`; a decorator on the
