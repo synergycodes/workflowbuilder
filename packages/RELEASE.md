@@ -6,12 +6,12 @@ The flow is **A+ (Changesets + commitlint + release branch + tag-triggered CI pu
 
 This repo publishes **four** packages. Each has its own **scoped** release tag and its own workflow, and each is released on its own, when its maintainer decides:
 
-| Package                     | Tag format                        | Workflow                                 | Status                                               |
-| --------------------------- | --------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
-| `@workflowbuilder/sdk`      | `@workflowbuilder/sdk@X.Y.Z`      | `.github/workflows/release-sdk.yml`      | on npm                                               |
-| `@workflowbuilder/ui`       | `@workflowbuilder/ui@X.Y.Z`       | `.github/workflows/release-ui.yml`       | on npm                                               |
-| `@workflowbuilder/temporal` | `@workflowbuilder/temporal@X.Y.Z` | `.github/workflows/release-temporal.yml` | on npm                                               |
-| `@workflowbuilder/mcp`      | `@workflowbuilder/mcp@X.Y.Z`      | `.github/workflows/release-mcp.yml`      | not on npm yet, see § First release of a new package |
+| Package                     | Tag format                        | Workflow                                 | Status |
+| --------------------------- | --------------------------------- | ---------------------------------------- | ------ |
+| `@workflowbuilder/sdk`      | `@workflowbuilder/sdk@X.Y.Z`      | `.github/workflows/release-sdk.yml`      | on npm |
+| `@workflowbuilder/ui`       | `@workflowbuilder/ui@X.Y.Z`       | `.github/workflows/release-ui.yml`       | on npm |
+| `@workflowbuilder/temporal` | `@workflowbuilder/temporal@X.Y.Z` | `.github/workflows/release-temporal.yml` | on npm |
+| `@workflowbuilder/mcp`      | `@workflowbuilder/mcp@X.Y.Z`      | `.github/workflows/release-mcp.yml`      | on npm |
 
 Two rules keep the packages independent of each other:
 
@@ -89,7 +89,7 @@ For `@workflowbuilder/mcp` the release PR carries every package the script names
 The whole sequence:
 
 1. **Make the package publishable on `main`** in an ordinary PR: drop `"private": true`, check that `package.json` has `publishConfig.access: public`, `files`, `repository.directory` and `license`, that `LICENSE` and `CHANGELOG.md` sit next to it, and that `CHANGELOG.md` contains nothing but the `# Changelog` heading (see "Reformat the generated CHANGELOG section" for why). Every README link that leaves the package directory has to be an absolute GitHub URL: npm renders the README, and a relative `../` link is dead there.
-2. **Cut the release PR** exactly as in § Release procedure: `pnpm release:version <pkg>` (for mcp, together with the packages the script names), rewrite the generated section into Keep a Changelog form, PR into `release`, merge. If the package already has pending changesets, the first version on npm is what they add up to, not the number in a hand-written section (`@workflowbuilder/ui` sat at `0.1.0` in `package.json` with a major changeset pending, so its first publish was `1.0.0`, and its hand-written `## [1.0.0]` section was where the generated bullets landed). Fold the hand-written notes into the generated section rather than shipping two.
+2. **Cut the release PR** exactly as in § Release procedure: `pnpm release:version <pkg>` (for mcp, together with the packages the script names), rewrite the generated section into Keep a Changelog form, then merge it into `main` and `main` into `release` (§ Release procedure, step 3). If the package already has pending changesets, the first version on npm is what they add up to, not the number in a hand-written section (`@workflowbuilder/ui` sat at `0.1.0` in `package.json` with a major changeset pending, so its first publish was `1.0.0`, and its hand-written `## [1.0.0]` section was where the generated bullets landed). Fold the hand-written notes into the generated section rather than shipping two.
 3. **Publish from the release head**, logged in to npm (`npm login`) as a member of the `workflowbuilder` org with 2FA enabled:
 
    ```bash
@@ -107,7 +107,7 @@ The whole sequence:
 
 4. **Register the trusted publisher and disallow tokens** for the new package (§ One-time setup, step 2).
 5. **Tag as usual**: `pnpm release:tag <pkg>`. The workflow runs its checks, sees the version already on npm, skips the publish step and creates the GitHub Release from the CHANGELOG. That run proves the tag trigger, the build and the release-notes extraction end to end; the OIDC exchange itself gets its first real run on the next version.
-6. **Sync back** (§ Release procedure, step 6) and drop the "not on npm yet" wording for the package from the table above and from `CLAUDE.md`. For mcp, deploy the docs site now (§ Release procedure, step 8): its "Use with AI assistants" page and the npm README's link to it both wait for this publish.
+6. **Drop the "not on npm yet" wording** for the package from the table above and from `CLAUDE.md`. For mcp, deploy the docs site now (§ Release procedure, step 8): its "Use with AI assistants" page and the npm README's link to it both wait for this publish.
 
 ## Daily flow (every PR touching a published package)
 
@@ -276,7 +276,7 @@ Inspect the dry-run output. For the SDK the tarball should contain:
 
 - `package.json` with `catalog:` references replaced by real versions. (`workspace:*` deps live in `devDependencies` only; `pnpm publish` rewrites each to the sibling's version number, and consumers never install devDependencies.)
 - `dist/index.js`, `dist/index.d.ts`, `dist/style.css`.
-- The lazy icon chunks (~1500 `dist/*.js` files).
+- Two lazy chunks next to `dist/index.js`, one of them the syntax highlighter, and the Inter font files with their licences under `dist/assets/`.
 - `README.md`, `LICENSE`, `CHANGELOG.md`.
 - **No** `src/`, `node_modules/`, `tsconfig*.json`, `vite.config.*`, decision logs, or test files.
 
@@ -284,7 +284,7 @@ For `@workflowbuilder/temporal`: `dist/index.js`, `dist/client/index.js`, `dist/
 
 ### 3. Merge the release PR
 
-Merge `release-<pkg>-X.Y.Z` into `release` (merge commit gives cleaner blame; pick one strategy and stick with it).
+Merge `release-<pkg>-X.Y.Z` into `main` first (squash, as every PR into `main`). Then open a PR from `main` into `release` and merge it with a merge commit, so the tip of `release` carries the release commit.
 
 Merging into `release` deploys nothing else: the public docs site goes out by hand (step 8), once what it describes is on npm. Until then the live site stays as it was.
 
@@ -329,17 +329,9 @@ The workflow `.github/workflows/release-<pkg>.yml`:
 
 Monitor at <https://github.com/synergycodes/workflowbuilder/actions>. If the workflow fails, see Troubleshooting below.
 
-### 6. Sync back to main
+### 6. Nothing to sync back
 
-After CI is green:
-
-```bash
-git checkout main && git pull
-git merge release          # fast-forward — release HEAD becomes main HEAD for the bump
-git push origin main
-```
-
-This brings the version bump, regenerated CHANGELOG, and changeset deletions back to `main` so subsequent PRs start from a clean state.
+`main` already has the version bump, the regenerated CHANGELOG and the changeset deletions from step 3. `main` requires a linear history, so `release` can neither be merged into it nor fast-forwarded onto it. Do not prepare a release on `release` alone: what reaches `release` without reaching `main` first makes the next release conflict.
 
 ### 7. Verify on npm
 
@@ -379,7 +371,7 @@ A published version cannot be overwritten on npm. Options when something went wr
 
   The `npm view` idempotency check in the workflow means a re-push after a partial failure is safe — if the publish step already succeeded, the next run will skip it gracefully.
 
-- **You merged the release PR but want to back out before tagging**: revert the merge commit on `release` (`git revert -m 1 <merge-sha>`). Main still has the pending changesets; they get consumed in the next attempt.
+- **You merged the release PR but want to back out before tagging**: revert the merge commit on `release` (`git revert -m 1 <merge-sha>`) and the release commit on `main` (a revert PR). The revert on `main` brings the changesets back; they get consumed in the next attempt.
 
 `npm unpublish` is restricted to releases less than 72 hours old and only when there are no dependents. Treat publish as one-way.
 
