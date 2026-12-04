@@ -13,9 +13,10 @@ replacement when it meets a removed slot or prop. The
 [4.0 changelog](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/CHANGELOG.md)
 lists every one of them with its replacement.
 
-Three changes are silent: one separates the editor's styles from the host page's, one reaches
-saved workflows rather than code, and one changes a path that TypeScript does not check. This
-page walks through all three. `@workflowbuilder/ui` moves to 2.0.0 in the same release.
+Some changes are silent or reported only in part: one separates the editor's styles from the
+host page's, one reaches saved workflows rather than code, one changes a path that TypeScript
+does not check, and the [node output schema](#node-output-schema) takes a new format. The
+sections below walk through them. `@workflowbuilder/ui` moves to 2.0.0 in the same release.
 
 ## Style boundary between the editor and the host page
 
@@ -332,6 +333,98 @@ data.properties.customErrors = [
 
 The message comes from the error itself; a `MessageOnError` of your own can still set `text`
 to override it.
+
+## Node output schema
+
+A node definition's `outputSchema` is now a JSON Schema per source handle. The flat
+`properties` shape that 3.0.0 read is no longer read: a node that still has it offers no
+variables to the nodes after it, and saved references to its variables show as missing until
+the definition is rewritten. TypeScript reports most uses of the old shape, and the editor logs
+one `console.warn` naming the node types still in it, ending with
+`(migration: node-output-schema)`.
+
+Rewrite each `outputSchema`:
+
+| 3.0.0                                                        | 4.0                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
+| a key with dots, `'result.status'`                           | the same key, or nested `properties`, which also offer `result` itself as a variable                |
+| `label`                                                      | `title`                                                                                             |
+| `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
+| `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
+| `variants: { name: { variantRule, properties } }`, an object | `variants: [{ variantRule, bySourceHandleType }]`, an array                                         |
+| `variantRule: { dataPropertyName, dataPropertyValue }`       | `variantRule: { onlyIfPropertyNameEquals: { path, value } }`                                        |
+| only the first matching variant applies                      | every matching variant applies, and their variables are merged                                      |
+
+```ts
+// 3.0.0
+outputSchema: {
+  type: 'default',
+  properties: {
+    status: { type: 'string', label: 'Status' },
+    errorMessage: { type: 'string', label: 'Error message' },
+  },
+}
+
+// 4.0
+outputSchema: {
+  type: 'default',
+  bySourceHandleType: {
+    settled: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', title: 'Status' },
+        errorMessage: { type: 'string', title: 'Error message' },
+      },
+    },
+  },
+}
+```
+
+In 3.0.0 only the first matching variant applied, so a variant without a rule at the end worked
+as a fallback. Now it applies next to every other matching variant, and 4.0 has no rule for
+"any other value". Replace the fallback with one variant per value it should cover, or keep it without
+a rule and accept that its variables also appear next to the others:
+
+```ts
+// 3.0.0: `ok` is offered only when `channel` is not 'email'
+outputSchema: {
+  type: 'variant',
+  variants: {
+    email: {
+      variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
+      properties: { messageId: { type: 'string', label: 'Message ID' } },
+    },
+    other: { variantRule: undefined, properties: { ok: { type: 'boolean', label: 'OK' } } },
+  },
+}
+
+// 4.0: `ok` is offered only for 'sms'; add a variant like it for every other `channel`
+outputSchema: {
+  type: 'variant',
+  variants: [
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'email' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { messageId: { type: 'string', title: 'Message ID' } } },
+      },
+    },
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'sms' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { ok: { type: 'boolean', title: 'OK' } } },
+      },
+    },
+  ],
+}
+```
+
+`settled` gives the variables to every source handle, as 3.0.0 did. To give a handle its own
+variables, use `bySourceHandleType.success` and `bySourceHandleType.error` (a handle whose id
+contains `error`), or `bySourceHandle.<handleId>`. Variable references keep their form,
+`{{nodes.<nodeId>.result.status}}`, so saved workflows need no change once the definitions are
+rewritten. See
+[Use Variable Picker](/guides/use-variable-picker/) for the full format.
 
 ## `nodeId` on `getHandleId`
 

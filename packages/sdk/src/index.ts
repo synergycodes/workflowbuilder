@@ -328,7 +328,7 @@ export type {
   VariableTypePrimitive,
   VariableReference,
 } from '@workflow-builder/types/variables/variables';
-export type { NodeSchemaOutput, SourceHandleType } from '@workflow-builder/types/variables/node-output-schema';
+export type { NodeOutputSchema, SourceHandleType } from '@workflow-builder/types/variables/node-output-schema';
 export { useNodeVariables } from './features/variables/hooks/use-node-variables';
 // Non-React counterpart of `useNodeVariables`; `undefined` until the node is indexed.
 export { getNodeVariablesSuggestions } from './features/variables/stores/core/get-node-variables-suggestions';

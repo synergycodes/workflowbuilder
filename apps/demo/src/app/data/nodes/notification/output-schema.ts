@@ -1,6 +1,6 @@
-import type { NodeSchemaOutput } from '@workflowbuilder/sdk';
+import type { NodeOutputSchema } from '@workflowbuilder/sdk';
 
-export const schemaOutput: NodeSchemaOutput = {
+export const outputSchema: NodeOutputSchema = {
   type: 'default',
   bySourceHandleType: {
     success: {
