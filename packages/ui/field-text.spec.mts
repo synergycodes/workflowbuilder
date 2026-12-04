@@ -41,4 +41,15 @@ describe('single-line field text and height', () => {
       expect.arrayContaining(['display: flex', 'align-items: center']),
     );
   });
+
+  // justify-content would override the SDK's `text-align: left` on the trigger.
+  it('aligns the DatePicker date horizontally with text-align on a label that fills the trigger', () => {
+    const trigger = declarations('components/date-picker/date-picker.module.css', '.container');
+
+    expect(trigger).toContain('text-align: center');
+    expect(trigger.filter((declaration) => declaration.startsWith('justify-content'))).toEqual([]);
+    expect(declarations('components/date-picker/date-picker.module.css', '.trigger-label')).toContain(
+      'flex: 1 1 auto',
+    );
+  });
 });

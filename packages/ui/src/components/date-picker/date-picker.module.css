@@ -5,10 +5,10 @@
   cursor: pointer;
   width: 100%;
   margin: 0;
-  /* The height is exact and the Body line overflows the content box: flex, not the line box, centres the date. */
+  /* Flex centres the Body line vertically; text-align, not justify-content, so a consumer can left-align the date. */
   display: flex;
   align-items: center;
-  justify-content: center;
+  text-align: center;
 
   &[aria-expanded='true'] {
     border-color: var(--wb-public-input-root-border-color-focus);
@@ -45,6 +45,7 @@
 }
 
 .trigger-label {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
