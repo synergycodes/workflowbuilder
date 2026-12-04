@@ -137,7 +137,7 @@ This part Claude (or any contributor) handles per change — not the maintainer.
    - **A change in `@workflowbuilder/ui` that SDK users also get**, because the SDK bundles UI, needs a changeset for each package, each written for that package's reader.
 
    **A major release does not carry the old API next to the new.** When a breaking change lands, the old name, prop, option or accepted shape goes in that release, and its upgrade guide section is the migration path: it takes an app from the last published version to the new one in one step. Three things stay:
-   - A minor or patch release removes nothing. A replacement added there lives next to the old API, which is marked deprecated and goes in the next major.
+   - For a package at 1.0 or above, a minor or patch release removes nothing. A replacement added there lives next to the old API, which is marked deprecated and goes in the next major.
    - Where the SDK can cheaply detect the old usage and TypeScript cannot, it logs one `console.warn` naming the replacement.
    - Saved workflow data is not API: keep reading what a published version wrote, or give the conversion in the upgrade guide.
 
