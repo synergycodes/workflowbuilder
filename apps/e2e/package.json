@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
+    "demo:readme-gif": "playwright test -c playwright.demo.config.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "typecheck": "tsc --noEmit",
