@@ -62,7 +62,7 @@ export function useNodeTypes(): NodeTypes {
       for (const key of Object.keys(custom)) {
         if (BUILT_IN_KEYS.has(key)) {
           console.warn(
-            `[workflow-builder] nodeTemplates key "${key}" overrides a built-in renderer. Pick a unique key unless the override is intentional.`,
+            `[@workflowbuilder/sdk] nodeTemplates key "${key}" overrides a built-in renderer. Pick a unique key unless the override is intentional.`,
           );
         }
       }

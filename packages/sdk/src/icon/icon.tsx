@@ -66,7 +66,7 @@ function warnMissingIcon(name: string) {
   if (warnedIconNames.has(name)) return;
   warnedIconNames.add(name);
   console.warn(
-    `[workflow-builder] Icon "${name}" is not registered, so a question mark is shown instead. ` +
+    `[@workflowbuilder/sdk] Icon "${name}" is not registered, so a question mark is shown instead. ` +
       'Register it in the app through <WorkflowBuilder.Root icons>, or in a plugin through registerIcons: ' +
       'https://www.workflowbuilder.io/docs/guides/configuring-the-editor/#icons',
   );

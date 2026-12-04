@@ -138,7 +138,7 @@ export function WorkflowBuilderRoot({
 
   useWarnOnce(
     !!theme && !onThemeChange && builtInControls?.themeToggle !== false,
-    '[workflow-builder] `theme` is set without `onThemeChange`, so the theme toggle does nothing. Pass `onThemeChange` to follow it, or hide the toggle with `builtInControls={{ themeToggle: false }}`.',
+    '[@workflowbuilder/sdk] `theme` is set without `onThemeChange`, so the theme toggle does nothing. Pass `onThemeChange` to follow it, or hide the toggle with `builtInControls={{ themeToggle: false }}`.',
   );
 
   // Latest callback in a ref: hosts often pass an inline function, which must not re-run the effect.
