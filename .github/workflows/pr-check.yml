@@ -1,7 +1,7 @@
 name: PR Check
 
 # Runs on every PR to give reviewers fast feedback on whether the change
-# is safe to merge. Two things are gated here: the published packages
+# is safe to merge. Gated here: the published packages
 # @workflowbuilder/sdk, @workflowbuilder/ui (plus its private
 # @workflowbuilder/ui-tokens build), @workflowbuilder/temporal and
 # @workflowbuilder/mcp, and the execution pipeline (execution-core, backend,
@@ -10,12 +10,12 @@ name: PR Check
 # every deploy, the deploy Dockerfile's air-gap boundary (every RUN after
 # `pnpm fetch` must be --network=none), and global format consistency.
 # apps/docs has its own path-filtered workflow (pr-check-docs.yml); demo and
-# ai-studio are not linted or type-checked here — they're internal and have their
-# own broken-state tolerances — but their CSS goes through the style lint below
-# like every other workspace's. ai-studio is built and driven in a browser by the
-# e2e job, on the full stack (backend, Temporal, worker) with a fake LLM. The
-# e2e-packages job packs the SDK and the UI library, installs both tarballs into
-# a consumer app outside the repo and drives that app in a browser.
+# ai-studio are type-checked and tested by the apps job but not linted, and their
+# CSS goes through the style lint below like every other workspace's. ai-studio
+# is built and driven in a browser by the e2e job, on the full stack (backend,
+# Temporal, worker) with a fake LLM. The e2e-packages job packs the SDK and the
+# UI library, installs both tarballs into a consumer app outside the repo and
+# drives that app in a browser.
 
 # PRs into main and release get checks. Add an integration branch here for
 # the time it is the base of stacked PRs.
@@ -414,6 +414,36 @@ jobs:
 
       - name: Test
         run: pnpm --filter @workflow-builder/execution-core --filter @workflow-builder/ai-config --filter @workflow-builder/temporal-connection --filter @workflow-builder/backend --filter @workflow-builder/execution-worker test
+
+  apps:
+    name: Demo + AI Studio typecheck + test
+    runs-on: ubuntu-latest
+    # Both apps run on the SDK's `dist`, which `pnpm install` builds through the SDK's `prepare`.
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: npm i -g corepack@latest
+
+      - name: Install pnpm
+        run: corepack prepare
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter @workflow-builder/demo --filter @workflow-builder/ai-studio typecheck
+
+      - name: Test
+        run: pnpm --filter @workflow-builder/demo --filter @workflow-builder/ai-studio test
 
   e2e:
     name: AI Studio end-to-end

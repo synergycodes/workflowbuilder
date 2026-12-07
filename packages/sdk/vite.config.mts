@@ -8,6 +8,7 @@ import svgr from 'vite-plugin-svgr';
 
 import { editorPostcssPlugins } from '../ui/postcss-pipeline.mjs';
 import { copyUiFontAssets } from './font-assets.mjs';
+import { claimWatcherLock, watcherLockAddress } from './watcher-lock.mjs';
 
 // Packages that must NOT be bundled into the SDK build. Two reasons:
 // 1. Singleton hazards — i18next translation registry, zustand store
@@ -109,57 +110,20 @@ function isOnDisk(filePath: string, content: string | Uint8Array): boolean {
   return fs.readFileSync(filePath, 'utf8').replace(SOURCE_MAP_COMMENT, '') === content.replace(SOURCE_MAP_COMMENT, '');
 }
 
-const watcherLock = path.resolve(import.meta.dirname, 'node_modules/.sdk-watcher.pid');
-
-function watcherLockOwner(): number | undefined {
-  return fs.existsSync(watcherLock) ? Number(fs.readFileSync(watcherLock, 'utf8')) : undefined;
-}
-
-function isRunning(processId: number): boolean {
-  try {
-    process.kill(processId, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
-  }
-}
-
-// Two watchers on one `dist` break each other's declaration build, so a later one leaves the job to the first.
-function claimWatcherLock() {
-  const owner = watcherLockOwner();
-  if (owner !== undefined && owner !== process.pid && isRunning(owner)) {
-    console.log(`sdk watcher already running (pid ${owner}); this one exits and the apps keep using its dist`);
-    // eslint-disable-next-line unicorn/no-process-exit -- code 0, so the dev command that started it keeps its app
-    process.exit(0);
-  }
-
-  fs.writeFileSync(watcherLock, String(process.pid));
-  process.on('exit', () => {
-    if (watcherLockOwner() === process.pid) fs.rmSync(watcherLock);
-  });
-  // A signal's default action skips the 'exit' handlers.
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
-    process.once(signal, () => process.exit());
-  }
-}
-
 // The app keeps the last good `dist` and shows no error overlay, so this line is the only signal of a failure.
 function reportFailedRebuild() {
   console.error('sdk dist failed');
 }
 
-/**
- * `vite build --watch` only. An app dev server reads `dist` while this rebuilds, so `dist` is never emptied,
- * unchanged files are not rewritten (each write is a reload in the app), and the entry and stylesheet the app
- * imports are written last, each in one rename, once the chunks they point at are on disk. Hashed chunks a rebuild
- * leaves behind are removed one build later, since an app that has not reloaded yet may still fetch them.
- */
-function watchOutput(): Plugin {
+// `vite build --watch` only: keeps `dist` readable for a running app. Why: apps-run-sdk-dist.decision-log.md.
+export function watchOutput(): Plugin {
   const deferredWrites = new Map<string, string | Uint8Array>();
   let currentFiles = new Set<string>();
   let previousFiles = new Set<string>();
   let olderFiles = new Set<string>();
   let isWritten = false;
+  let isFirstBuild = true;
+  let firstBuildStart = 0;
 
   function removeFilesNoRecentBuildEmitted() {
     for (const fileName of olderFiles) {
@@ -173,8 +137,8 @@ function watchOutput(): Plugin {
   return {
     name: 'wb-sdk:watch-output',
     apply: (config, { command }) => command === 'build' && Boolean(config.build?.watch),
-    config() {
-      claimWatcherLock();
+    async config() {
+      await claimWatcherLock(watcherLockAddress(import.meta.dirname));
       return {
         logLevel: 'warn',
         build: { emptyOutDir: false, sourcemap: true, reportCompressedSize: false },
@@ -182,6 +146,7 @@ function watchOutput(): Plugin {
     },
     buildStart() {
       isWritten = false;
+      if (isFirstBuild) firstBuildStart = Date.now();
     },
     buildEnd(error) {
       if (error) reportFailedRebuild();
@@ -222,11 +187,30 @@ function watchOutput(): Plugin {
       order: 'post',
       sequential: true,
       handler() {
+        // Rollup watches files only once the first build ends, so a save made during it starts no rebuild.
+        const savedDuringFirstBuild = isFirstBuild
+          ? this.getWatchFiles().filter((file) => isModifiedAfter(file, firstBuildStart))
+          : [];
+        isFirstBuild = false;
         if (!isWritten) return;
         console.log(`sdk dist ready (${new Date().toLocaleTimeString()})`);
+        for (const file of savedDuringFirstBuild) {
+          console.warn(
+            `sdk dist stale: ${path.relative(import.meta.dirname, file)} changed during the first build, save it again`,
+          );
+        }
       },
     },
   };
+}
+
+// Watch ids include virtual modules and query strings, which are not paths.
+function isModifiedAfter(file: string, time: number) {
+  try {
+    return fs.statSync(file).mtimeMs > time;
+  } catch {
+    return false;
+  }
 }
 
 export default defineConfig(({ command }) => ({
