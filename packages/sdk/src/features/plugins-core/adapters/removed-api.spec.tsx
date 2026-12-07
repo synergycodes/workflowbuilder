@@ -9,6 +9,7 @@ import { PropertiesBar } from '../../properties-bar/components/properties-bar/pr
 import { renderInRoot } from '../../ui-extensions/test-utils';
 import { hasRegisteredComponentDecorator, registerComponentDecorator } from './adapter-components';
 import { registerFunctionDecorator } from './adapter-functions';
+import { REMOVED_SLOTS_SECTION, RENAMED_NAMES_SECTION } from './removed-api';
 
 const NAME = 'removed-api-spec';
 
@@ -46,7 +47,7 @@ describe('registerComponentDecorator with a slot 4.0 removed', () => {
 
     registerComponentDecorator(slot, { name: NAME, content: () => null });
 
-    expectOneWarningNaming(warn, `'${slot}'`, ...replacements);
+    expectOneWarningNaming(warn, `'${slot}'`, ...replacements, REMOVED_SLOTS_SECTION);
     expect(hasRegisteredComponentDecorator(slot, NAME)).toBeFalsy();
   });
 });
@@ -60,7 +61,7 @@ describe('registerComponentDecorator with a slot 4.0 renamed', () => {
 
     registerComponentDecorator(slot, { name: NAME, modifyProps: (props: object) => props });
 
-    expectOneWarningNaming(warn, `'${slot}'`, `'${newSlot}'`, propsType);
+    expectOneWarningNaming(warn, `'${slot}'`, `'${newSlot}'`, propsType, RENAMED_NAMES_SECTION);
     expect(hasRegisteredComponentDecorator(slot, NAME)).toBeFalsy();
   });
 });
@@ -71,7 +72,13 @@ describe('registerFunctionDecorator with getControlsDotsItems', () => {
 
     registerFunctionDecorator('getControlsDotsItems', { name: NAME, callback: () => {} });
 
-    expectOneWarningNaming(warn, "'getControlsDotsItems'", 'WorkflowMenuItem', 'builtInControls');
+    expectOneWarningNaming(
+      warn,
+      "'getControlsDotsItems'",
+      'WorkflowMenuItem',
+      'builtInControls',
+      REMOVED_SLOTS_SECTION,
+    );
   });
 });
 
@@ -101,7 +108,13 @@ describe('a prop 4.0 removed reaching its component', () => {
       />,
     );
 
-    expectOneWarningNaming(warn, 'onMenuHeaderClick', 'PropertiesPanel', 'PropertiesPanelMenuItem');
+    expectOneWarningNaming(
+      warn,
+      'onMenuHeaderClick',
+      'PropertiesPanel',
+      'PropertiesPanelMenuItem',
+      REMOVED_SLOTS_SECTION,
+    );
     expect(screen.getByText('Review')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
   });
@@ -114,7 +127,7 @@ describe('a prop 4.0 removed reaching its component', () => {
       builtInControls: { export: false, import: false, settings: false },
     });
 
-    expectOneWarningNaming(warn, 'onDuplicateClick', 'ProjectSelection', 'WorkflowMenuItem');
+    expectOneWarningNaming(warn, 'onDuplicateClick', 'ProjectSelection', 'WorkflowMenuItem', REMOVED_SLOTS_SECTION);
     expect(screen.queryByRole('button', { name: 'Project actions' })).toBeNull();
   });
 });

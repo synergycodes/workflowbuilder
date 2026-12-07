@@ -138,7 +138,7 @@ This part Claude (or any contributor) handles per change — not the maintainer.
 
    **A major release does not carry the old API next to the new.** When a breaking change lands, the old name, prop, option or accepted shape goes in that release, and its upgrade guide section is the migration path: it takes an app from the last published version to the new one in one step. Three things stay:
    - For a package at 1.0 or above, a minor or patch release removes nothing. A replacement added there lives next to the old API, which is marked deprecated and goes in the next major.
-   - Where the SDK can cheaply detect the old usage and TypeScript cannot, it logs one `console.warn` naming the replacement.
+   - Where the SDK can cheaply detect the old usage and TypeScript cannot, it logs one `console.warn` naming the replacement and linking the upgrade guide section. The warning stays for that major and is deleted in the next one.
    - Saved workflow data is not API: keep reading what a published version wrote, or give the conversion in the upgrade guide.
 
    **Write against the last published version, not against the branch.** A reader of the CHANGELOG upgrades from the released version straight to the next one, and never sees the intermediate states a long-lived branch passed through. Describe the net change and give migration steps only for names that were actually published. When a later commit on the same branch supersedes an earlier one, rewrite or delete the earlier changeset instead of adding a second entry, so one change produces one CHANGELOG bullet.
