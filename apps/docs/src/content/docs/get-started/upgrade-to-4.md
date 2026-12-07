@@ -377,6 +377,98 @@ to override it.
 
 ## Nodes
 
+### Node output schema
+
+A node definition's `outputSchema` is now a JSON Schema per source handle. The flat
+`properties` shape that 3.0.0 read is no longer read: a node that still has it offers no
+variables to the nodes after it, and saved references to its variables show as missing until
+the definition is rewritten. TypeScript reports most uses of the old shape, and the editor logs
+one `console.warn` naming the node types still in it, ending with
+`(migration: node-output-schema)`.
+
+Rewrite each `outputSchema`:
+
+| 3.0.0                                                        | 4.0                                                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
+| a key with dots, `'result.status'`                           | the same key, or nested `properties`, which also offer `result` itself as a variable                |
+| `label`                                                      | `title`                                                                                             |
+| `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
+| `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
+| `variants: { name: { variantRule, properties } }`, an object | `variants: [{ variantRule, bySourceHandleType }]`, an array                                         |
+| `variantRule: { dataPropertyName, dataPropertyValue }`       | `variantRule: { onlyIfPropertyNameEquals: { path, value } }`                                        |
+| only the first matching variant applies                      | every matching variant applies, and their variables are merged                                      |
+
+```ts
+// 3.0.0
+outputSchema: {
+  type: 'default',
+  properties: {
+    status: { type: 'string', label: 'Status' },
+    errorMessage: { type: 'string', label: 'Error message' },
+  },
+}
+
+// 4.0
+outputSchema: {
+  type: 'default',
+  bySourceHandleType: {
+    settled: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', title: 'Status' },
+        errorMessage: { type: 'string', title: 'Error message' },
+      },
+    },
+  },
+}
+```
+
+In 3.0.0 only the first matching variant applied, so a variant without a rule at the end worked
+as a fallback. Now it applies next to every other matching variant, and 4.0 has no rule for
+"any other value". Replace the fallback with one variant per value it should cover, or keep it without
+a rule and accept that its variables also appear next to the others:
+
+```ts
+// 3.0.0: `ok` is offered only when `channel` is not 'email'
+outputSchema: {
+  type: 'variant',
+  variants: {
+    email: {
+      variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
+      properties: { messageId: { type: 'string', label: 'Message ID' } },
+    },
+    other: { variantRule: undefined, properties: { ok: { type: 'boolean', label: 'OK' } } },
+  },
+}
+
+// 4.0: `ok` is offered only for 'sms'; add a variant like it for every other `channel`
+outputSchema: {
+  type: 'variant',
+  variants: [
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'email' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { messageId: { type: 'string', title: 'Message ID' } } },
+      },
+    },
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'sms' } },
+      bySourceHandleType: {
+        settled: { type: 'object', properties: { ok: { type: 'boolean', title: 'OK' } } },
+      },
+    },
+  ],
+}
+```
+
+`settled` gives the variables to every source handle, as 3.0.0 did. To give a handle its own
+variables, use `bySourceHandleType.success` and `bySourceHandleType.error` (a handle whose id
+contains `error`), or `bySourceHandle.<handleId>`. Variable references keep their form,
+`{{nodes.<nodeId>.result.status}}`, so saved workflows need no change once the definitions are
+rewritten. See
+[Use Variable Picker](/guides/use-variable-picker/) for the full format.
+
 ### Node spacing, width and stroke
 
 Built-in node templates and `NodePanel` draw nodes 258px wide instead of 241px,
@@ -408,6 +500,11 @@ The node icon is a 36px square with an 18px glyph (46px and 24px before), and th
   border; add 1px to a custom value to keep the old size.
 - `--wb-public-node-icon-container-border-color` colors the tile border only while the icon is
   disabled; otherwise the 1px border is transparent.
+
+### `nodeId` on `getHandleId`
+
+`getHandleId` no longer takes `nodeId`. The option was already ignored in 3.0, because a handle id
+is local to its node: remove it where you pass it.
 
 ### `isConnecting` on node templates
 
@@ -710,10 +807,6 @@ resolves to nothing, so rename your overrides:
 
 Three canvas edge stroke tokens changed as well; see [Edge stroke tokens](#edge-stroke-tokens).
 
-`--wb-public-input-height-*` is now the exact height of an `Input`, `Select` or `DatePicker`, not a
-minimum. A larger vertical `--wb-public-input-padding-*` no longer grows the field, it takes room from
-the text: to make a field taller, raise `--wb-public-input-height-*`.
-
 The SDK also stops writing `lang` to `<html>`. It sets `lang` on its own element and on the popup
 container, from the language the editor resolved. If your page relied on the SDK for the document
 language, set `<html lang="…">` yourself.
@@ -862,6 +955,12 @@ shows the 3.0 editor does not come as a surprise.
 - **Text fields.** Input, Text area, Select and Date Picker trigger borders get stronger on hover
   instead of fading. The Date Picker trigger reads `--wb-public-input-root-border-color-hover`,
   so an override of it also restyles the Date Picker.
+- **Field text and height.** `Input`, `Select` and `DatePicker` use the Body text styles and no
+  longer crop the bottom of letters such as g, p and y. Each size has an exact height of 42, 36,
+  32 or 28px, so an `Input` or a `Select` is 2 to 4px lower. Form labels are 12px instead of 10px,
+  so a field with a label is up to 6px taller. `--wb-public-input-height-*` is now that exact
+  height, not a minimum, and a larger vertical `--wb-public-input-padding-*` no longer grows the
+  field: raise `--wb-public-input-height-*` to make a field taller.
 - **Snackbars.** They fade in and rise 8px into place, and fade out where they stand, instead of
   sliding from the bottom of the viewport.
 - **Small button icons.** Buttons in sizes `s` and `xs` show 14px icons instead of 18px and
@@ -879,103 +978,6 @@ shows the 3.0 editor does not come as a surprise.
 One behaviour change needs no step but can surprise a custom form control: the properties form
 mounts anew for each selected node, so a custom `jsonForm` renderer loses its local state and runs
 its mount and unmount effects on every selection change.
-
-## Node output schema
-
-A node definition's `outputSchema` is now a JSON Schema per source handle. The flat
-`properties` shape that 3.0.0 read is no longer read: a node that still has it offers no
-variables to the nodes after it, and saved references to its variables show as missing until
-the definition is rewritten. TypeScript reports most uses of the old shape, and the editor logs
-one `console.warn` naming the node types still in it, ending with
-`(migration: node-output-schema)`.
-
-Rewrite each `outputSchema`:
-
-| 3.0.0                                                        | 4.0                                                                                                 |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `properties: { key: { type, label, description } }`          | `bySourceHandleType.settled: { type: 'object', properties: { key: { type, title, description } } }` |
-| a key with dots, `'result.status'`                           | the same key, or nested `properties`, which also offer `result` itself as a variable                |
-| `label`                                                      | `title`                                                                                             |
-| `type: 'datetime'`                                           | `type: 'string', format: 'date-time'`                                                               |
-| `type: 'date'`                                               | `type: 'string', format: 'date'`                                                                    |
-| `variants: { name: { variantRule, properties } }`, an object | `variants: [{ variantRule, bySourceHandleType }]`, an array                                         |
-| `variantRule: { dataPropertyName, dataPropertyValue }`       | `variantRule: { onlyIfPropertyNameEquals: { path, value } }`                                        |
-| only the first matching variant applies                      | every matching variant applies, and their variables are merged                                      |
-
-```ts
-// 3.0.0
-outputSchema: {
-  type: 'default',
-  properties: {
-    status: { type: 'string', label: 'Status' },
-    errorMessage: { type: 'string', label: 'Error message' },
-  },
-}
-
-// 4.0
-outputSchema: {
-  type: 'default',
-  bySourceHandleType: {
-    settled: {
-      type: 'object',
-      properties: {
-        status: { type: 'string', title: 'Status' },
-        errorMessage: { type: 'string', title: 'Error message' },
-      },
-    },
-  },
-}
-```
-
-In 3.0.0 only the first matching variant applied, so a variant without a rule at the end worked
-as a fallback. Now it applies next to every other matching variant, and 4.0 has no rule for
-"any other value". Replace the fallback with one variant per value it should cover, or keep it without
-a rule and accept that its variables also appear next to the others:
-
-```ts
-// 3.0.0: `ok` is offered only when `channel` is not 'email'
-outputSchema: {
-  type: 'variant',
-  variants: {
-    email: {
-      variantRule: { dataPropertyName: 'channel', dataPropertyValue: 'email' },
-      properties: { messageId: { type: 'string', label: 'Message ID' } },
-    },
-    other: { variantRule: undefined, properties: { ok: { type: 'boolean', label: 'OK' } } },
-  },
-}
-
-// 4.0: `ok` is offered only for 'sms'; add a variant like it for every other `channel`
-outputSchema: {
-  type: 'variant',
-  variants: [
-    {
-      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'email' } },
-      bySourceHandleType: {
-        settled: { type: 'object', properties: { messageId: { type: 'string', title: 'Message ID' } } },
-      },
-    },
-    {
-      variantRule: { onlyIfPropertyNameEquals: { path: 'channel', value: 'sms' } },
-      bySourceHandleType: {
-        settled: { type: 'object', properties: { ok: { type: 'boolean', title: 'OK' } } },
-      },
-    },
-  ],
-}
-```
-
-`settled` gives the variables to every source handle, as 3.0.0 did. To give a handle its own
-variables, use `bySourceHandleType.success` and `bySourceHandleType.error` (a handle whose id
-contains `error`), or `bySourceHandle.<handleId>`. Variable references keep their form,
-`{{nodes.<nodeId>.result.status}}`, so saved workflows need no change once the definitions are
-rewritten. See
-[Use Variable Picker](/guides/use-variable-picker/) for the full format.
-
-## `nodeId` on `getHandleId`
-
-`getHandleId` no longer takes `nodeId`. The option was already ignored in 3.0, because a handle id
-is local to its node: remove it where you pass it.
 
 ## Where to go next
 
