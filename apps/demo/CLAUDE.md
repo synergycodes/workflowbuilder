@@ -1,6 +1,6 @@
 # Demo
 
-Reference app showcasing `@workflowbuilder/sdk`. React + Vite, port 4200.
+Reference app showcasing `@workflowbuilder/sdk`. React + Vite, port 4200. It runs the SDK's built `dist`, as a customer's app does; `pnpm dev:demo` starts the SDK watcher next to it (root `CLAUDE.md`).
 
 > **Reference, not work surface**: this directory is the canonical example for SDK consumers, **not the place to build new apps**. Do not edit demo directly when extending the SDK — scaffold a sibling app via `/wb.create-app <your-name>` (it can copy nodes/templates/plugins from here as a starting point), then iterate in `apps/<your-name>/`. The target-aware `/wb.create-{node,plugin,template}` skills write into your app, not demo.
 

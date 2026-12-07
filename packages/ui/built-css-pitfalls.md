@@ -9,11 +9,10 @@ run on the UI dist alone: the `[data-wb-theme]`-in-`wb-ui.base` placement of pub
 consumer bundle may set a public variable on its own subtree as a scoped override) and the SDK
 prefix, which the SDK dist carries legitimately.
 
-The demo and AI Studio alias `@workflowbuilder/sdk` to its source, so their dev servers never
-produce a dist for the checker to read; they run `editorPostcssPlugins('sdk')` from
-`postcss-pipeline.mts` themselves and show the change at once. That is deliberate: the
-checker's verdict comes from `pnpm build:lib` instead, run before a push and again by
-`pr-check.yml` on every PR.
+The demo and AI Studio import the SDK's built `dist`, so the CSS they run is the CSS the checker
+reads. The SDK watcher behind their dev commands (`pnpm dev:sdk`) rebuilds that `dist` on save but
+does not run the checker: its verdict comes from `pnpm build:lib`, run before a push, by every
+`pnpm install` through the SDK's `prepare`, and by `pr-check.yml` on every PR.
 
 ## Malformed `var()` argument
 

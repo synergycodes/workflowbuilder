@@ -2,7 +2,7 @@
 import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
-import { type Plugin, defineConfig } from 'vite';
+import { type Plugin, type Rollup, defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import svgr from 'vite-plugin-svgr';
 
@@ -53,49 +53,178 @@ const EXTERNAL_PACKAGES = [
 const isExternalPackage = (id: string) =>
   EXTERNAL_PACKAGES.some((packageName) => id === packageName || id.startsWith(`${packageName}/`));
 
+const distributionDirectory = path.resolve(import.meta.dirname, 'dist');
+const STYLESHEET = 'style.css';
+const ENTRY = 'index.js';
+
+// The font faces are merged before the write, so the stylesheet reaches disk once, in its final form.
 function emitUiFontAssets(): Plugin {
-  const distributionDirectory = path.resolve(import.meta.dirname, 'dist');
-  let buildFailed = false;
+  const uiDistribution = path.resolve(import.meta.dirname, '../ui/dist');
 
   return {
     name: 'wb-sdk:emit-ui-font-assets',
     apply: 'build',
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const fontStylesPath = path.resolve(uiDistribution, 'fonts.css');
+        if (!fs.existsSync(fontStylesPath)) {
+          throw new Error('@workflowbuilder/ui dist is missing fonts.css - build the UI first: `pnpm build:ui`');
+        }
+        const stylesheet = bundle[STYLESHEET];
+        if (stylesheet?.type !== 'asset') {
+          throw new Error(
+            `wb-sdk:emit-ui-font-assets: the Vite build emitted no ${STYLESHEET} to receive the font faces`,
+          );
+        }
+
+        const layerOrder = fs
+          .readFileSync(path.resolve(import.meta.dirname, '../ui/src/styles/layers.css'), 'utf8')
+          .trim();
+        const fontStyles = fs.readFileSync(fontStylesPath, 'utf8').replace(layerOrder, '').trimStart();
+        const withoutUiFontFaces = String(stylesheet.source).replaceAll(
+          /@font-face\s*{(?=[^{}]*font-family:\s*["']?(?:Poppins|Inter)["']?\s*;)[^{}]*}/g,
+          '',
+        );
+        stylesheet.source = `${withoutUiFontFaces}\n${fontStyles}`;
+      },
+    },
+    writeBundle() {
+      copyUiFontAssets(path.resolve(uiDistribution, 'assets'), path.resolve(distributionDirectory, 'assets'));
+    },
+  };
+}
+
+function outputContent(output: Rollup.OutputChunk | Rollup.OutputAsset): string | Uint8Array {
+  return output.type === 'chunk' ? output.code : output.source;
+}
+
+const SOURCE_MAP_COMMENT = /\/\/# sourceMappingURL=\S+\n?$/;
+
+// Only watch builds append the source map comment: compared with it, the first one after an install would rewrite
+// every chunk and reload the app for nothing.
+function isOnDisk(filePath: string, content: string | Uint8Array): boolean {
+  if (!fs.existsSync(filePath)) return false;
+  if (typeof content !== 'string') return fs.readFileSync(filePath).equals(content);
+  return fs.readFileSync(filePath, 'utf8').replace(SOURCE_MAP_COMMENT, '') === content.replace(SOURCE_MAP_COMMENT, '');
+}
+
+const watcherLock = path.resolve(import.meta.dirname, 'node_modules/.sdk-watcher.pid');
+
+function watcherLockOwner(): number | undefined {
+  return fs.existsSync(watcherLock) ? Number(fs.readFileSync(watcherLock, 'utf8')) : undefined;
+}
+
+function isRunning(processId: number): boolean {
+  try {
+    process.kill(processId, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+// Two watchers on one `dist` break each other's declaration build, so a later one leaves the job to the first.
+function claimWatcherLock() {
+  const owner = watcherLockOwner();
+  if (owner !== undefined && owner !== process.pid && isRunning(owner)) {
+    console.log(`sdk watcher already running (pid ${owner}); this one exits and the apps keep using its dist`);
+    // eslint-disable-next-line unicorn/no-process-exit -- code 0, so the dev command that started it keeps its app
+    process.exit(0);
+  }
+
+  fs.writeFileSync(watcherLock, String(process.pid));
+  process.on('exit', () => {
+    if (watcherLockOwner() === process.pid) fs.rmSync(watcherLock);
+  });
+  // A signal's default action skips the 'exit' handlers.
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.once(signal, () => process.exit());
+  }
+}
+
+// The app keeps the last good `dist` and shows no error overlay, so this line is the only signal of a failure.
+function reportFailedRebuild() {
+  console.error('sdk dist failed');
+}
+
+/**
+ * `vite build --watch` only. An app dev server reads `dist` while this rebuilds, so `dist` is never emptied,
+ * unchanged files are not rewritten (each write is a reload in the app), and the entry and stylesheet the app
+ * imports are written last, each in one rename, once the chunks they point at are on disk. Hashed chunks a rebuild
+ * leaves behind are removed one build later, since an app that has not reloaded yet may still fetch them.
+ */
+function watchOutput(): Plugin {
+  const deferredWrites = new Map<string, string | Uint8Array>();
+  let currentFiles = new Set<string>();
+  let previousFiles = new Set<string>();
+  let olderFiles = new Set<string>();
+  let isWritten = false;
+
+  function removeFilesNoRecentBuildEmitted() {
+    for (const fileName of olderFiles) {
+      if (previousFiles.has(fileName) || currentFiles.has(fileName)) continue;
+      fs.rmSync(path.resolve(distributionDirectory, fileName), { force: true });
+    }
+    olderFiles = previousFiles;
+    previousFiles = currentFiles;
+  }
+
+  return {
+    name: 'wb-sdk:watch-output',
+    apply: (config, { command }) => command === 'build' && Boolean(config.build?.watch),
+    config() {
+      claimWatcherLock();
+      return {
+        logLevel: 'warn',
+        build: { emptyOutDir: false, sourcemap: true, reportCompressedSize: false },
+      };
+    },
     buildStart() {
-      buildFailed = false;
+      isWritten = false;
     },
     buildEnd(error) {
-      buildFailed = error !== undefined;
+      if (error) reportFailedRebuild();
     },
-    closeBundle() {
-      if (buildFailed) return;
-
-      const uiDistribution = path.resolve(import.meta.dirname, '../ui/dist');
-      const stylesheetPath = path.resolve(distributionDirectory, 'style.css');
-      const fontStylesPath = path.resolve(uiDistribution, 'fonts.css');
-      const assetsDirectory = path.resolve(distributionDirectory, 'assets');
-
-      if (!fs.existsSync(fontStylesPath)) {
-        throw new Error('@workflowbuilder/ui dist is missing fonts.css - build the UI first: `pnpm build:ui`');
-      }
-      if (!fs.existsSync(stylesheetPath)) {
-        throw new Error(
-          `wb-sdk:emit-ui-font-assets: ${stylesheetPath} is missing - ` +
-            'the Vite build emitted no SDK stylesheet to receive the font faces',
-        );
-      }
-
-      const layerOrder = fs
-        .readFileSync(path.resolve(import.meta.dirname, '../ui/src/styles/layers.css'), 'utf8')
-        .trim();
-      const fontStyles = fs.readFileSync(fontStylesPath, 'utf8').replace(layerOrder, '').trimStart();
-      const stylesheet = fs
-        .readFileSync(stylesheetPath, 'utf8')
-        .replaceAll(/@font-face\s*{(?=[^{}]*font-family:\s*["']?(?:Poppins|Inter)["']?\s*;)[^{}]*}/g, '');
-
-      copyUiFontAssets(path.resolve(uiDistribution, 'assets'), assetsDirectory);
-
-      fs.writeFileSync(stylesheetPath, stylesheet);
-      fs.appendFileSync(stylesheetPath, `\n${fontStyles}`);
+    renderError: reportFailedRebuild,
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        deferredWrites.clear();
+        currentFiles = new Set(Object.keys(bundle));
+        for (const [fileName, output] of Object.entries(bundle)) {
+          const content = outputContent(output);
+          if (isOnDisk(path.resolve(distributionDirectory, fileName), content)) {
+            delete bundle[fileName];
+          }
+        }
+        for (const fileName of [STYLESHEET, ENTRY]) {
+          const output = bundle[fileName];
+          if (output === undefined) continue;
+          deferredWrites.set(fileName, outputContent(output));
+          delete bundle[fileName];
+        }
+      },
+    },
+    writeBundle: {
+      order: 'pre',
+      handler() {
+        for (const [fileName, content] of deferredWrites) {
+          const target = path.resolve(distributionDirectory, fileName);
+          fs.writeFileSync(`${target}.tmp`, content);
+          fs.renameSync(`${target}.tmp`, target);
+        }
+        removeFilesNoRecentBuildEmitted();
+        isWritten = true;
+      },
+    },
+    closeBundle: {
+      order: 'post',
+      sequential: true,
+      handler() {
+        if (!isWritten) return;
+        console.log(`sdk dist ready (${new Date().toLocaleTimeString()})`);
+      },
     },
   };
 }
@@ -129,6 +258,8 @@ export default defineConfig(({ command }) => ({
         }
       },
     }),
+    // Last, so it sees the stylesheet with the font faces merged in.
+    watchOutput(),
   ],
   resolve: {
     alias: {
@@ -165,7 +296,7 @@ export default defineConfig(({ command }) => ({
     rollupOptions: {
       external: isExternalPackage,
     },
-    outDir: './dist',
+    outDir: distributionDirectory,
     emptyOutDir: true,
   },
   test: {

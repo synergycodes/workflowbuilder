@@ -37,6 +37,20 @@ This is a sibling to `apps/demo`, not a layer over it. They share the SDK; nothi
 | Plugin model | Plugins decorate the editor | Direct JSX composition; slim plugins for node run status, edge run states (an `OptionalEdgePath` wrapper), the panel's Delete button and the run view's hidden Save button |
 | Dev port     | 4200                        | 4201                                                                                                                                                                       |
 
+## The SDK it runs
+
+Like a customer's app, AI Studio imports `@workflowbuilder/sdk` through the package `exports`, so it runs
+`packages/sdk/dist` in `vite build` and in the dev server. `pnpm dev:ai-studio` starts the SDK watcher, which rebuilds
+`dist` after an SDK edit; `WB_SDK_SOURCE=1` serves the SDK from source instead (root `CLAUDE.md`).
+
+The unit tests run in two Vitest projects (`vite.config.mts`). `sdk-dist` runs the tests against the built SDK.
+`sdk-source` runs the tests named `*.sdk-source.test.ts(x)`: they render SDK internals the package does not export
+(imports from `packages/sdk/src/`), so they need the SDK's source for the public entry too, or the internal
+component and `useStore` from `dist` would each hold their own store. The same holds for types: the app narrows the
+SDK's icon names through `declare module '@workflowbuilder/sdk'`, which reaches the public entry but not source files
+imported by path, so `tsconfig.sdk-source.json` typechecks these tests with the public entry mapped to source.
+A test on the built SDK that imports from `packages/sdk/src/` fails with a message naming the convention.
+
 ## Stopping and resetting a run
 
 Stop sends `DELETE /api/executions/:id`. The controls offer it for every status in which the server may still hold the run: `pending`, `running`, `waiting`, `cancelling` and `disconnected`. They offer Reset once the run has ended, and beside Stop as soon as Stop is clicked, because a cancel the server accepts can still never finish. Until the run ends, that Reset is labelled "Reset without cancelling: the run may still be running on the server". The controls stay on screen while a run exists, even after its trigger node is deleted, and show Run only when the canvas has a start node. From the click on Run until the backend answers, Stop shows disabled and Reset stays hidden, so a second start cannot follow.

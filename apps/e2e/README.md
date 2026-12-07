@@ -1,7 +1,11 @@
 # @workflow-builder/e2e
 
-Browser tests for AI Studio on the full stack: UI -> HTTP/SSE -> backend -> Temporal -> worker. Everything the repo
-owns is real; only the LLM is a fake. Playwright, Chromium only.
+Two Playwright suites, Chromium only:
+
+- AI Studio on the full stack: UI -> HTTP/SSE -> backend -> Temporal -> worker. Everything the repo owns is real; only
+  the LLM is a fake. `pnpm e2e`, most of this README.
+- The packed `@workflowbuilder/sdk` and `@workflowbuilder/ui` in a consumer app outside the repo. `pnpm e2e:packages`,
+  see [Packed packages](#packed-packages).
 
 ## Running
 
@@ -40,8 +44,9 @@ The database is dropped in teardown. The backend and the worker get their config
 environment only: their `.env` files are not read, and `AI_*`, `TEMPORAL_*`, `TAVILY_*`, `TURNSTILE_*`, `RATE_LIMIT_*`
 and `VITE_*` variables of your shell are not passed on.
 
-The worker and the backend import `packages/temporal/dist`, and the app uses `packages/ui/dist`. Both are built on
-install; after editing those packages run `pnpm build:temporal` or `pnpm build:ui` before `pnpm e2e`.
+The worker and the backend import `packages/temporal/dist`, and the app uses `packages/ui/dist` and
+`packages/sdk/dist`. All three are built on install; after editing those packages run `pnpm build:temporal`,
+`pnpm build:ui` or `pnpm build:lib` before `pnpm e2e` (a running `pnpm dev:sdk` keeps the SDK's up to date).
 
 ## Environment
 
@@ -154,3 +159,34 @@ Four places where the app gives no role or name to hold on to, and what the help
   `ai-studio.log`. A stack that did not start names the log to read.
 - In CI the `e2e` job of `pr-check.yml` uploads the report and `test-results/` as the `e2e-report` artifact when it
   fails.
+
+## Packed packages
+
+`pnpm e2e:packages` (`playwright.packages.config.ts`) checks what a customer installs, which the in-repo apps cannot:
+there the SDK and the UI library come from the workspace, and a bug that shows only in the published shape stays
+hidden. Its global setup (`src/packages/global-setup.ts`):
+
+1. Packs `packages/ui` and `packages/sdk` with `pnpm pack`. Packing runs each package's `prepare`, so the tarballs hold
+   a fresh production build, the built-CSS checker included.
+2. Copies the consumer app `packages-consumer/` into a temporary directory outside the repo, so nothing resolves from
+   the workspace's `node_modules`.
+3. Installs the two tarballs as two separate packages, with the app's pinned dependencies from the registry, through
+   `npm install --ignore-scripts`. The SDK bundles its own copy of the UI library, so the page holds two copies, as a
+   customer's does.
+4. Typechecks the app with `tsc`, builds it with `vite build` and serves it with `vite preview` on `E2E_PACKAGES_PORT`
+   (default `4321`).
+
+It needs no Docker and no database, but it needs the npm registry. One run takes about a minute; the logs of each step
+are in `test-results/packages-logs/`, the report in `playwright-report/packages/`. The temporary directory is removed
+afterwards. Packing rebuilds `packages/ui/dist` and `packages/sdk/dist` in place, so an app dev server running
+meanwhile can show errors until both builds are back; reload the page then.
+
+`packages-tests/published-packages.spec.ts` guards two breakages:
+
+| Test                                                                        | Fails when                                                                                                                                                  |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a popup of the separately installed UI library opens in the editor, styled  | the host's copy of the UI library no longer shares the popup container with the SDK's copy (`packages/ui/src/shared/portal-container/portal-container.tsx`) |
+| the side panels are opaque; an SDK rule wins over a host rule without an id | the SDK build stops finishing its CSS (`packages/ui/postcss-pipeline.mts`)                                                                                  |
+
+Change `packages-consumer/` like any consumer app: pin each dependency to an exact version, the one the repo's lockfile
+resolves.

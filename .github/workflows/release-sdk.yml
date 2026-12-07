@@ -46,6 +46,8 @@ jobs:
         run: corepack prepare
 
       - name: Install dependencies
+        # Also builds the SDK (`prepare` runs `build:lib`, built-CSS checker included), so a broken
+        # build fails here, before npm. `pnpm publish` runs `prepare` once more for the tarball.
         run: pnpm install --frozen-lockfile
 
       # Defensive layer — if any of these fail, we'd rather find out
@@ -59,9 +61,6 @@ jobs:
 
       - name: Test
         run: pnpm --filter @workflowbuilder/sdk test
-
-      - name: Build SDK
-        run: pnpm --filter @workflowbuilder/sdk build:lib
 
       - name: Verify version matches tag
         # Tag `@workflowbuilder/sdk@X.Y.Z` must match packages/sdk/package.json

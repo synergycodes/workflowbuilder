@@ -220,6 +220,7 @@ For debugging, the parts that `pnpm dev:ai-studio` orchestrates can also be run 
 pnpm infra:up                                              # Postgres + Temporal
 pnpm dev:backend                                           # Hono on port 3001
 pnpm dev:worker                                            # Temporal worker
+pnpm dev:sdk                                               # SDK watch build: the frontend runs packages/sdk/dist
 pnpm --filter @workflow-builder/ai-studio dev              # Frontend on port 4201
 ```
 
@@ -296,14 +297,15 @@ All scripts run from the monorepo root. Grouped by purpose:
 
 ### Dev (running apps)
 
-| Script          | What it does                                                                                             |
-| --------------- | -------------------------------------------------------------------------------------------------------- |
-| `dev`           | Default — runs `dev:demo` (lightweight, no backend)                                                      |
-| `dev:demo`      | Demo frontend only (Vite + typecheck watch); no backend dependency                                       |
-| `dev:ai-studio` | Orchestrator — starts infra, waits for Temporal, then backend + worker + AI Studio frontend concurrently |
-| `dev:backend`   | Backend only (Hono server with `tsx watch`)                                                              |
-| `dev:worker`    | Execution worker only (Temporal worker with `tsx watch`)                                                 |
-| `dev:docs`      | Docs site (Astro)                                                                                        |
+| Script          | What it does                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `dev`           | Default — runs `dev:demo` (lightweight, no backend)                                                                   |
+| `dev:demo`      | Demo frontend (Vite + typecheck watch) and the SDK watcher; no backend dependency                                     |
+| `dev:ai-studio` | Orchestrator: starts infra, waits for Temporal, then SDK watcher + backend + worker + AI Studio frontend concurrently |
+| `dev:sdk`       | SDK watch build into `packages/sdk/dist`, which both frontends run                                                    |
+| `dev:backend`   | Backend only (Hono server with `tsx watch`)                                                                           |
+| `dev:worker`    | Execution worker only (Temporal worker with `tsx watch`)                                                              |
+| `dev:docs`      | Docs site (Astro)                                                                                                     |
 
 ### Infra (Docker lifecycle)
 

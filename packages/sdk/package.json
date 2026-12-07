@@ -61,7 +61,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:lib": "vite build && pnpm exec tsx ../ui/scripts/check-built-css.ts dist",
-    "prepublishOnly": "pnpm build:lib"
+    "dev": "vite build --watch",
+    "prepare": "pnpm build:lib"
   },
   "peerDependencies": {
     "@xyflow/react": "^12.0.0",

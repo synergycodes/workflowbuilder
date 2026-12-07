@@ -67,7 +67,8 @@ RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     --filter backend... --filter execution-worker...
 
 # VITE_BACKEND_URL is baked at build time; empty = same-origin /api,
-# proxied by the web target's nginx.
+# proxied by the web target's nginx. The install builds the dist of every
+# workspace package the app imports (tokens, UI, SDK) through their `prepare`.
 FROM source AS frontend-build
 ARG VITE_BACKEND_URL=
 RUN --network=none --mount=type=cache,id=pnpm-store,target=/pnpm/store \

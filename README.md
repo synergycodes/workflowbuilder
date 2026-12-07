@@ -284,7 +284,7 @@ None of the three has a built-in default. Any OpenAI-compatible endpoint works: 
 
 #### Expected output
 
-After the preflight table and the Docker lines, wait for `Temporal ready`, then `backend listening` from `[backend]`, `execution worker started` from `[worker]` and, from `[ai-studio]`, Vite's `Local:   http://127.0.0.1:4201/`. The backend and the worker log through a structured logger, so their fields follow the message as JSON.
+After the preflight table and the Docker lines, wait for `Temporal ready`, then `backend listening` from `[backend]`, `execution worker started` from `[worker]`, `sdk dist ready` from `[sdk]` and, from `[ai-studio]`, Vite's `Local:   http://127.0.0.1:4201/`. The backend and the worker log through a structured logger, so their fields follow the message as JSON.
 
 #### Troubleshooting
 
