@@ -34,7 +34,7 @@ Requires React 18 or 19. Everything else the SDK needs (JsonForms, i18next, imme
 
 ## Upgrading
 
-Moving from 3.x to 4.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/) for the style changes (the editor now needs a sized parent, and `--wb-*` overrides move to `.workflow-builder-root`) and the [changelog](./CHANGELOG.md) for the renamed and removed API.
+Moving from 3.x to 4.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/): it covers every change that needs action, from the renamed and removed API to the style changes (the editor now needs a sized parent, and `--wb-*` overrides move to `.workflow-builder-root`).
 
 Moving from 2.3.0 to 3.0? See the [3.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-3/).
 
@@ -205,6 +205,12 @@ Pick one of three strategies via the `integration` prop.
     endpoints: { load: '/api/load', save: '/api/save' },
   }}
 />
+```
+
+Every strategy saves automatically: after a change that comes more than 10 seconds after the last successful save or the initial load, when the tab closes, and when `<WorkflowBuilder.Root>` unmounts. Automatic saves write only unsaved changes and wait for the initial load. They run from `<WorkflowBuilder.Root>`, so a custom layout without the editor header saves too. `autoSave: false` turns all three off, while the Save button and `save()` from `useWorkflowBuilderActions()` still write:
+
+```tsx
+<WorkflowBuilder.Root integration={{ strategy: 'props', onDataSave, autoSave: false }} />
 ```
 
 Full guide: [Persistence strategies on the docs site](https://www.workflowbuilder.io/docs/get-started/persistence/callback/).

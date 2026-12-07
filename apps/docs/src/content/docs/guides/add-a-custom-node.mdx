@@ -129,19 +129,23 @@ The flag is independent of how the node looks — any node type can be an entry 
 
 ## 5. Register the node
 
-Pass your node array to the `nodeTypes` prop on `<WorkflowBuilder.Root>`:
+Pass your node array to the `nodeTypes` prop on `<WorkflowBuilder.Root>`, and register the icon it names through the `icons` prop (install `@iconify-icons/ph` for it; see [Icons](/guides/configuring-the-editor/#icons)):
 
 ```tsx
-import { WorkflowBuilder } from '@workflowbuilder/sdk';
+import globeIcon from '@iconify-icons/ph/globe';
+import { WorkflowBuilder, defineIcons } from '@workflowbuilder/sdk';
 
 import '@workflowbuilder/sdk/style.css';
 
 import { webhookNode } from './webhook/webhook';
 
+const appIcons = defineIcons({ Globe: globeIcon });
+
 export function App() {
   return (
     <WorkflowBuilder.Root
       name="my-flow"
+      icons={appIcons}
       nodeTypes={[webhookNode]}
       initialNodes={[]}
       initialEdges={[]}
