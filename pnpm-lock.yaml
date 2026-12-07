@@ -193,7 +193,7 @@ importers:
         version: 4.0.1
       zustand:
         specifier: ^5.0.1
-        version: 5.0.3(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
+        version: 5.1.0(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@types/react':
         specifier: 'catalog:'
@@ -288,10 +288,10 @@ importers:
         version: 2.0.0
       '@jsonforms/core':
         specifier: ^3.4.1
-        version: 3.5.1
+        version: 3.8.0
       '@jsonforms/react':
         specifier: ^3.4.1
-        version: 3.5.1(@jsonforms/core@3.5.1)(react@19.3.1)
+        version: 3.8.0(@jsonforms/core@3.8.0)(react@19.3.1)
       '@microsoft/clarity':
         specifier: ^1.0.0
         version: 1.0.2
@@ -342,7 +342,7 @@ importers:
         version: 1.5.0
       zustand:
         specifier: ^5.0.1
-        version: 5.0.3(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
+        version: 5.1.0(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
     devDependencies:
       '@types/express':
         specifier: ^5.0.5
@@ -620,10 +620,10 @@ importers:
         version: 4.1.1
       '@jsonforms/core':
         specifier: ^3.4.0
-        version: 3.5.1
+        version: 3.8.0
       '@jsonforms/react':
         specifier: ^3.4.0
-        version: 3.5.1(@jsonforms/core@3.5.1)(react@19.3.1)
+        version: 3.8.0(@jsonforms/core@3.8.0)(react@19.3.1)
       ace-builds:
         specifier: ^1.43.4
         version: 1.43.4
@@ -717,7 +717,7 @@ importers:
         version: 3.0.4(@types/debug@4.1.12)(@types/node@22.12.0)(jiti@2.6.1)(jsdom@26.0.0)(terser@5.51.2)(tsx@4.21.0)(yaml@2.8.4)
       zustand:
         specifier: ^5.0.1
-        version: 5.0.3(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
+        version: 5.1.0(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
 
   packages/temporal:
     dependencies:
@@ -811,7 +811,7 @@ importers:
     devDependencies:
       '@jsonforms/core':
         specifier: ^3.4.0
-        version: 3.5.1
+        version: 3.8.0
 
   packages/ui:
     dependencies:
@@ -2347,13 +2347,13 @@ packages:
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
 
-  '@jsonforms/core@3.5.1':
-    resolution: {integrity: sha512-Jrq/UcfvKsAprLJ+9TMFa8pKsfdyv3dAw85XstSNRcjDT19LreBlhVqIvTvtgZidg8Iet3yqy5xlNnB+XyrvrQ==}
+  '@jsonforms/core@3.8.0':
+    resolution: {integrity: sha512-XSvaZuQSs/MceG5nDDcrE879onPHkGBy0xEuLeZMUkSM/M8wc1dEUrJtMOZVNSITocm9YXFY1qQ5gnsPP38zAg==}
 
-  '@jsonforms/react@3.5.1':
-    resolution: {integrity: sha512-fQwCpzyNcf0FruYhc46dK6GfCcX09HkRX2PGYir7dllQPRI1axHd6t98To/h+48/L2PkFdRMGMCcIsoTXNC1qg==}
+  '@jsonforms/react@3.8.0':
+    resolution: {integrity: sha512-k81+yWLpCQl+3XizS1bLjXoBwYhW1OAkjSXFA8W5qNtfPZjSOXDgtiuMOGYDv4b60tu2e9RB8h2P2O7QhfkhiA==}
     peerDependencies:
-      '@jsonforms/core': 3.5.1
+      '@jsonforms/core': 3.8.0
       react: ^16.12.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
   '@jsonjoy.com/base64@1.1.2':
@@ -8846,8 +8846,8 @@ packages:
   zod@4.3.6:
     resolution: {integrity: sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5fHuF3STjcYyKr+Qhg==}
 
-  zustand@4.5.6:
-    resolution: {integrity: sha512-ibr/n1hBzLLj5Y+yUcU7dYw8p6WnIVzdJbnX+1YpaScvZVF2ziugqHs+LAmHw4lWO9c/zRj+K1ncgWDQuthEdQ==}
+  zustand@4.5.7:
+    resolution: {integrity: sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw==}
     engines: {node: '>=12.7.0'}
     peerDependencies:
       '@types/react': '>=16.8'
@@ -8861,8 +8861,8 @@ packages:
       react:
         optional: true
 
-  zustand@5.0.3:
-    resolution: {integrity: sha512-14fwWQtU3pH4dE0dOpdMiWjddcH+QzKIgk1cl8epwSE7yag43k/AD/m4L6+K7DytAOr9gGBe3/EXj9g7cdostg==}
+  zustand@5.1.0:
+    resolution: {integrity: sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==}
     engines: {node: '>=12.20.0'}
     peerDependencies:
       '@types/react': '>=18.0.0'
@@ -10392,16 +10392,16 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2': {}
 
-  '@jsonforms/core@3.5.1':
+  '@jsonforms/core@3.8.0':
     dependencies:
       '@types/json-schema': 7.0.15
       ajv: 8.18.0
       ajv-formats: 2.1.1(ajv@8.18.0)
       lodash: 4.17.21
 
-  '@jsonforms/react@3.5.1(@jsonforms/core@3.5.1)(react@19.3.1)':
+  '@jsonforms/react@3.8.0(@jsonforms/core@3.8.0)(react@19.3.1)':
     dependencies:
-      '@jsonforms/core': 3.5.1
+      '@jsonforms/core': 3.8.0
       lodash: 4.17.21
       react: 19.3.1
 
@@ -11992,7 +11992,7 @@ snapshots:
       classcat: 5.0.5
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      zustand: 4.5.6(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)
+      zustand: 4.5.7(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
@@ -18285,7 +18285,7 @@ snapshots:
 
   zod@4.3.6: {}
 
-  zustand@4.5.6(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1):
+  zustand@4.5.7(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1):
     dependencies:
       use-sync-external-store: 1.6.0(react@19.3.1)
     optionalDependencies:
@@ -18293,7 +18293,7 @@ snapshots:
       immer: 10.1.1
       react: 19.3.1
 
-  zustand@5.0.3(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1)):
+  zustand@5.1.0(@types/react@19.3.3)(immer@10.1.1)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1)):
     optionalDependencies:
       '@types/react': 19.3.3
       immer: 10.1.1
