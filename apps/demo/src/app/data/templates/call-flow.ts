@@ -14,8 +14,8 @@ const diagram: DiagramModel = {
           properties: {
             label: 'Incoming Call',
             description: 'Trigger',
-            dataSource: 'Time-based Trigger',
-            type: 'timeBasedTrigger',
+            dataSource: 'Event-based Trigger',
+            type: 'eventBasedTrigger',
           },
           type: 'trigger',
           isStartNode: true,

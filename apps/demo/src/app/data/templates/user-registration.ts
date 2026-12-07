@@ -14,8 +14,8 @@ const diagram: DiagramModel = {
           properties: {
             label: 'New User Created',
             description: 'Trigger',
-            dataSource: 'Time-based Trigger',
-            type: 'timeBasedTrigger',
+            dataSource: 'Event-based Trigger',
+            type: 'eventBasedTrigger',
           },
           type: 'trigger',
           isStartNode: true,
