@@ -25,7 +25,9 @@ function classesIn(file: string) {
 
 // Snackbar's default tone is the base style, with no class of its own.
 const SNACKBAR_STYLED_TONES = SNACKBAR_TONES.filter((tone) => tone !== 'default');
-const TEXT_AREA_SIZE_CLASSES = FIELD_SIZES.filter((size) => size !== 'xs').map((size) => `size-${size}`);
+const TEXT_AREA_SIZES = FIELD_SIZES.filter((size) => size !== 'xs');
+const TEXT_AREA_SIZE_CLASSES = TEXT_AREA_SIZES.map((size) => `size-${size}`);
+const TEXT_AREA_FONT_CLASSES = TEXT_AREA_SIZES.map((size) => `font-${size}`);
 
 const cases: [file: string, values: readonly string[]][] = [
   ['components/avatar/avatar.module.css', ['s', 'm', 'l', 'xl']],
@@ -57,6 +59,7 @@ const cases: [file: string, values: readonly string[]][] = [
   ['shared/styles/field-control-height.module.css', FIELD_SIZES],
   ['shared/styles/list-item-size.module.css', ITEM_SIZES],
   ['shared/styles/list-item.module.css', ['critical']],
+  ['components/text-area/text-area.module.css', TEXT_AREA_FONT_CLASSES],
 ];
 
 describe.each(cases)('%s', (file, values) => {

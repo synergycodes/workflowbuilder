@@ -45,6 +45,7 @@
 }
 
 .input {
+  /* Not yet the Body S and exact height of the UI fields (follow-up: variable-text-body-typography). */
   composes: wb-text-label-m from global;
   position: relative;
   z-index: 1;

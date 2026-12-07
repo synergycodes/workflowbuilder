@@ -5,7 +5,9 @@
   cursor: pointer;
   width: 100%;
   margin: 0;
-  /* The browser default for a button; a host `button { all: unset }` would left-align the date. */
+  /* Flex centres the Body line vertically; text-align, not justify-content, so a consumer can left-align the date. */
+  display: flex;
+  align-items: center;
   text-align: center;
 
   &[aria-expanded='true'] {
@@ -43,6 +45,8 @@
 }
 
 .trigger-label {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

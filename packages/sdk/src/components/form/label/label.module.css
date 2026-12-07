@@ -27,13 +27,10 @@
   }
 }
 
-.l {
-  composes: wb-text-body-s from global;
-}
-
+.l,
 .m,
 .s {
-  composes: wb-text-label-s from global;
+  composes: wb-text-body-s from global;
 }
 .title {
   font-weight: 600;
