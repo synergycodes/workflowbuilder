@@ -6,6 +6,10 @@ import type { VariableType } from '@workflow-builder/types/variables/variables';
 import type { IconType } from '../../../../node/common';
 
 export type VariableSuggestion = {
+  /**
+   * Raw variable reference content without the surrounding `{` and `}` brackets. Must not contain
+   * `{` or `}`: such an id does not render as a variable.
+   */
   id: string;
   display: string;
   label: string;
