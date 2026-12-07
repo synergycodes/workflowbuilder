@@ -18,8 +18,8 @@ const RENAMED_SLOTS = new Map<string, { slot: string; propsType: string }>([
 ]);
 
 const UPGRADE_GUIDE = 'https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/';
-const RENAMED_NAMES_SECTION = `${UPGRADE_GUIDE}#renamed-names`;
-const REMOVED_SLOTS_SECTION = `${UPGRADE_GUIDE}#removed-slots-and-props`;
+export const RENAMED_NAMES_SECTION = `${UPGRADE_GUIDE}#renamed-names`;
+export const REMOVED_SLOTS_SECTION = `${UPGRADE_GUIDE}#removed-slots-and-props`;
 
 const REMOVED_FUNCTIONS = new Map<string, string>([
   ['getControlsDotsItems', 'Add items with <WorkflowMenuItem> and hide Export and Import with builtInControls.'],

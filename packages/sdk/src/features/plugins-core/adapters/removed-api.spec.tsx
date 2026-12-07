@@ -9,11 +9,9 @@ import { PropertiesBar } from '../../properties-bar/components/properties-bar/pr
 import { renderInRoot } from '../../ui-extensions/test-utils';
 import { hasRegisteredComponentDecorator, registerComponentDecorator } from './adapter-components';
 import { registerFunctionDecorator } from './adapter-functions';
+import { REMOVED_SLOTS_SECTION, RENAMED_NAMES_SECTION } from './removed-api';
 
 const NAME = 'removed-api-spec';
-const UPGRADE_GUIDE = 'https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/';
-const RENAMED_NAMES_SECTION = `${UPGRADE_GUIDE}#renamed-names`;
-const REMOVED_SLOTS_SECTION = `${UPGRADE_GUIDE}#removed-slots-and-props`;
 
 const node = {
   id: 'node-1',
