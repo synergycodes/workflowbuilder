@@ -97,7 +97,7 @@
     "@workflowbuilder/ui": "workspace:*",
     "@xyflow/react": "catalog:",
     "eslint-plugin-react": "7.37.2",
-    "eslint-plugin-react-hooks": "5.1.0-rc.1",
+    "eslint-plugin-react-hooks": "5.1.0",
     "eslint-plugin-tsdoc": "^0.4.0",
     "react": "catalog:",
     "react-dom": "catalog:",
