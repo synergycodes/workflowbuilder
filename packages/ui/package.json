@@ -71,7 +71,7 @@
     "@fontsource/poppins": "^5.3.0",
     "@iconify-icons/ph": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "^19.1.0",
+    "@types/react-dom": "^19.3.0",
     "@workflowbuilder/ui-tokens": "workspace:*",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
