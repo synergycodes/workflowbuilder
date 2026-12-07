@@ -45,6 +45,8 @@ The `PropertiesBar` component is no longer exported: mount `<WorkflowBuilder.Pro
 and decorate the `'PropertiesPanel'` slot instead. A decorator registered on `'PropertiesBar'` or
 `'DiagramContainer'` registers nothing and logs a `console.warn` naming the new slot.
 
+`showSnackbar` takes `tone` instead of `variant`; see [Tone](#tone).
+
 ## Removed slots and props
 
 The 3.x way of extending the editor header, the palette and the properties panel is removed.
@@ -68,6 +70,10 @@ its replacement, in production too.
 A plugin function has no JSX of its own, so it renders these components from a component it
 registers on the `OptionalAppChildren` slot; see
 [A plugin that adds UI](/guides/build-a-plugin/#a-plugin-that-adds-ui).
+
+Header content also moves. A decorator on `OptionalAppBarControls` with `place: 'before'`
+rendered after the language selector; `EditorHeaderControlsContent` renders ahead of every
+built-in control, or after all of them with `place="after"`.
 
 A plugin that added a Save button of its own through `OptionalAppBarTools` usually took over
 saving too. In 4.0 auto-save does not depend on the header (see
@@ -597,8 +603,10 @@ theme, and `@workflowbuilder/ui` used on its own.
 
 The SDK no longer sets `margin`, `overflow` or `background-color` on `<body>`, and the canvas no
 longer sizes itself to the window. The editor fills its parent, so the parent needs a height, or
-the editor renders 0px tall. If your page background came from the SDK, set it yourself. The
-same goes for the other page-wide rules 3.x shipped: themed scrollbars (`::-webkit-scrollbar`),
+the editor renders 0px tall: the page is blank, the SDK logs nothing, and the only console
+message is React Flow's own
+`The React Flow parent container needs a width and a height to render the graph`. If your page
+background came from the SDK, set it yourself. The same goes for the other page-wide rules 3.x shipped: themed scrollbars (`::-webkit-scrollbar`),
 `button { cursor: pointer }` and the hidden spinners on number and time inputs now apply inside
 the editor only. For a full-window editor:
 
@@ -842,7 +850,9 @@ shows the 3.0 editor does not come as a surprise.
   its body.
 - **Layout spacing.** The default layout's outer spacing (canvas edge, header and panel gaps) is
   `0.75rem` instead of `1rem`. Set `--wb-public-layout-spacing: 1rem` to keep the previous
-  spacing.
+  spacing. The editor header is 58px tall instead of 62px, so the palette and the properties
+  panel start 82px below the editor's top edge instead of 94px. An overlay placed against them
+  with a fixed offset needs the new value.
 - **Chips, snackbars and edges.** The outline Chip, the Snackbar borders and the Dark edge strokes
   use new design system colors.
 - **Popups.** Menu and Select popups get a 1px subtle border, themeable with
