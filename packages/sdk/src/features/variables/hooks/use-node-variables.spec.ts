@@ -19,7 +19,7 @@ const fetchDefinition = {
   icon: 'PlayCircle',
   defaultPropertiesData: {},
   schema: { type: 'object', properties: {} },
-  schemaOutput: { type: 'default', bySourceHandle: {} },
+  outputSchema: { type: 'default', bySourceHandle: {} },
 } as unknown as PaletteItem;
 
 function node(id: string): WorkflowBuilderNode {

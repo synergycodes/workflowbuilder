@@ -1,8 +1,8 @@
 import type { PaletteItem } from '@workflowbuilder/sdk';
 
 import { defaultPropertiesData } from './default-properties-data';
+import { outputSchema } from './output-schema';
 import { type NotificationNodeSchema, schema } from './schema';
-import { schemaOutput } from './schema-output';
 import { uischema } from './uischema';
 
 export const notification: PaletteItem<NotificationNodeSchema> = {
@@ -12,6 +12,6 @@ export const notification: PaletteItem<NotificationNodeSchema> = {
   icon: 'PaperPlaneRight',
   defaultPropertiesData,
   schema,
-  schemaOutput,
+  outputSchema,
   uischema,
 };
