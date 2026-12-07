@@ -252,6 +252,7 @@
   white-space: pre-wrap;
   word-wrap: break-word;
   resize: vertical;
+  overflow-y: auto;
 }
 
 .multiLine .highlighter {
@@ -262,4 +263,6 @@
 .multiLine .input,
 .multiLine .highlighter {
   line-height: 170%;
+  /* Same gutter on both layers keeps their widths equal, so the highlights wrap like the text */
+  scrollbar-gutter: stable;
 }
