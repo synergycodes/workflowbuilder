@@ -700,9 +700,9 @@ theme, and `@workflowbuilder/ui` used on its own.
 
 The SDK no longer sets `margin`, `overflow` or `background-color` on `<body>`, and the canvas no
 longer sizes itself to the window. The editor fills its parent, so the parent needs a height, or
-the editor renders 0px tall: the page is blank, the SDK logs nothing, and the only console
-message is React Flow's own
-`The React Flow parent container needs a width and a height to render the graph`. If your page
+the editor renders 0px tall: the page is blank and the SDK logs nothing. The only hint is a React
+Flow warning that the `parent container needs a width and a height to render the graph`, and React
+Flow prints it in a development build only. If your page
 background came from the SDK, set it yourself. The same goes for the other page-wide rules 3.x shipped: themed scrollbars (`::-webkit-scrollbar`),
 `button { cursor: pointer }` and the hidden spinners on number and time inputs now apply inside
 the editor only. For a full-window editor:
@@ -961,6 +961,9 @@ shows the 3.0 editor does not come as a surprise.
   so a field with a label is up to 6px taller. `--wb-public-input-height-*` is now that exact
   height, not a minimum, and a larger vertical `--wb-public-input-padding-*` no longer grows the
   field: raise `--wb-public-input-height-*` to make a field taller.
+- **Multi-line variable fields.** A `VariableTextArea` field keeps room for its scrollbar even
+  while the text fits (`scrollbar-gutter: stable`), so its text wraps one scrollbar width earlier
+  than in 3.0. A browser that overlays its scrollbars reserves nothing.
 - **Snackbars.** They fade in and rise 8px into place, and fade out where they stand, instead of
   sliding from the bottom of the viewport.
 - **Small button icons.** Buttons in sizes `s` and `xs` show 14px icons instead of 18px and
