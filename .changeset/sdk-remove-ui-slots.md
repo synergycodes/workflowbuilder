@@ -2,7 +2,7 @@
 '@workflowbuilder/sdk': major
 ---
 
-**Breaking.** The 3.x way of extending the editor header, the palette and the properties panel is removed; `builtInControls`, the `…Content` and `…MenuItem` components, `useWorkflowBuilderState()` and `useWorkflowBuilderActions()` are the only way. Using a removed element logs a `console.warn` naming its replacement, in production too. Removed, with the replacement:
+**Breaking.** The 3.x way of extending the editor header, the palette and the properties panel is removed; `builtInControls`, the `…Content` and `…MenuItem` components, `useWorkflowBuilderState()` and `useWorkflowBuilderActions()` are the only way. Using a removed element logs a `console.warn` naming its replacement and linking its section of the upgrade guide, in production too. Removed, with the replacement:
 
 - the `OptionalAppBarTools` slot -> `EditorHeaderToolsContent`, plus `builtInControls={{ save: false }}` to hide Save and `autoSave: false` in `integration` to stop the automatic saves;
 - the `OptionalAppBarControls` slot -> `EditorHeaderControlsContent`;
