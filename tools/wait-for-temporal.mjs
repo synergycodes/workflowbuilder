@@ -1,5 +1,5 @@
 // Cross-platform replacement for the previous bash `until curl … sleep … done` loop.
-// Polls the Temporal UI port and exits 0 once it answers; falls back to fetch's own
+// Polls the Temporal server through the UI port and exits 0 once it answers; falls back to fetch's own
 // timeout signalling so we don't hang forever if Temporal never comes up.
 import process from 'node:process';
 
@@ -7,7 +7,8 @@ import process from 'node:process';
 // `apps/backend/docker-compose.yml`. On Windows, Node subprocesses spawned via
 // pnpm chains can resolve `localhost` to `::1` (IPv6) first, which fails because
 // the docker port is bound to 127.0.0.1 only. See `apps/backend/local-dev-binding.decision-log.md`.
-const TEMPORAL_URL = 'http://127.0.0.1:8233';
+// The UI root answers 200 even when the Temporal server is down; this route goes through to it.
+const TEMPORAL_URL = 'http://127.0.0.1:8233/api/v1/namespaces/default';
 const INTERVAL_MS = 2000;
 const TIMEOUT_MS = 120_000;
 

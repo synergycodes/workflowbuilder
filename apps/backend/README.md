@@ -307,11 +307,11 @@ All scripts run from the monorepo root. Grouped by purpose:
 
 ### Infra (Docker lifecycle)
 
-| Script       | What it does                                                             |
-| ------------ | ------------------------------------------------------------------------ |
-| `infra:up`   | Starts Postgres + Temporal + Temporal UI via docker compose              |
-| `infra:down` | Stops and removes the containers                                         |
-| `infra:wait` | Polls Temporal UI until it responds (used internally by `dev:ai-studio`) |
+| Script       | What it does                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `infra:up`   | Starts Postgres + Temporal + Temporal UI via docker compose                                    |
+| `infra:down` | Stops and removes the containers                                                               |
+| `infra:wait` | Polls the Temporal server through the UI until it answers (used internally by `dev:ai-studio`) |
 
 ### Database (Drizzle)
 
