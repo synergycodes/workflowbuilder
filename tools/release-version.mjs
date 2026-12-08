@@ -189,7 +189,8 @@ for (const r of released) {
   console.log('    (packages/RELEASE.md § "Reformat the generated CHANGELOG section").');
 }
 console.log(`  - git add -A && git commit -m "${commitMessage}"`);
-console.log('  - Open a PR into `release`. Once it is merged, tag from the release head:');
+console.log('  - Open a PR into `main` and squash-merge it, then merge `main` into `release`');
+console.log('    (packages/RELEASE.md § "Merge the release PR"). Then tag from the release head:');
 for (const r of released)
   console.log(`      pnpm release:tag ${r.short}    # creates and pushes ${r.name}@${r.version}`);
 
