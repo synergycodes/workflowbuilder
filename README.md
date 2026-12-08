@@ -6,7 +6,10 @@
 
 ### Your users draw the workflow. Temporal runs it. You see every step.
 
-![In AI Studio, a Review step is dragged into the Refund Review workflow and connected. The run pauses for a decision, the reviewer corrects the refund amount from 49 to 39 and approves, and the run completes with the customer's confirmation.](docs/assets/ai-studio-refund-review-run.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ai-studio-refund-review-run-dark.gif">
+  <img alt="In AI Studio, a Review step is dragged into the Refund Review workflow and connected. The run pauses for a decision, the reviewer corrects the refund amount from 49 to 39 and approves, and the run completes with the customer's confirmation." src="docs/assets/ai-studio-refund-review-run.gif">
+</picture>
 
 Workflow Builder ships the full stack: a white-label React workflow builder for your users, durable execution on your own [Temporal](https://temporal.io), human approval steps for AI agents and business processes, and a live view of every run.
 

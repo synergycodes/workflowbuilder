@@ -153,16 +153,18 @@ works on native Windows.
 
 ```bash
 pnpm dev:ai-studio                                       # in another terminal, with AI_API_KEY set
-pnpm --filter @workflow-builder/e2e demo:readme-gif     # needs ffmpeg on PATH
+pnpm --filter @workflow-builder/e2e demo:readme-gif     # needs ffmpeg on PATH; records the dark version
+DEMO_THEME=light pnpm --filter @workflow-builder/e2e demo:readme-gif   # light; PowerShell: $env:DEMO_THEME='light'
 ```
 
 `DEMO_APP_URL` points it at another AI Studio (default `http://localhost:4201`). It writes to
-`apps/e2e/test-results/demo/`: `readme-run.gif`, `readme-run.mp4` and the lossless frames both are encoded from, and
-prints the GIF's length and size. Waits for the backend and the model are cut, not sped up. Camera moves, drags and
+`apps/e2e/test-results/demo/<theme>/`: `readme-run.gif`, `readme-run.mp4` and the lossless frames both are encoded from,
+and prints the GIF's length and size. Waits for the backend and the model are cut, not sped up. Camera moves, drags and
 the app's own fit animations are captured frame by frame, because the live screencast drops frames while the whole
 canvas repaints. The cursor is drawn by the page, because the recording has none. Pacing and the scene live in
-`demo/readme-gif.spec.ts`. The README shows `docs/assets/ai-studio-refund-review-run.gif`: copy a new `readme-run.gif`
-over it.
+`demo/readme-gif.spec.ts`. The README shows `docs/assets/ai-studio-refund-review-run-dark.gif` to viewers in GitHub's
+dark theme and `docs/assets/ai-studio-refund-review-run.gif` to everyone else: copy each theme's new `readme-run.gif`
+over its file.
 
 ## Reading a failure
 

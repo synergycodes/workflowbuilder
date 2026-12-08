@@ -18,7 +18,10 @@ import { startRecording } from './recorder';
 // Review, not Human decision: only the Review preset has the Escalated output the template's escalation path needs.
 const PALETTE_ITEM = 'Review';
 const CORRECTED_AMOUNT = '39';
-const OUTPUT = path.resolve(import.meta.dirname, '../test-results/demo');
+// `DEMO_THEME=light` records the light version; the README shows each to viewers of that GitHub theme.
+const THEME = process.env['DEMO_THEME'] ?? 'dark';
+if (THEME !== 'dark' && THEME !== 'light') throw new Error(`DEMO_THEME must be dark or light, not ${THEME}.`);
+const OUTPUT = path.resolve(import.meta.dirname, `../test-results/demo/${THEME}`);
 // shortcut: page areas measured at 1280x720 (right of the palette, below Run, left of the open properties panel);
 // remeasure on layout changes.
 const BESIDE_PANEL: Rect = { x: 360, y: 150, width: 560, height: 500 };
@@ -35,7 +38,11 @@ const handle = (from: Locator, id: string) => from.locator(`.react-flow__handle[
 test('README GIF: a Review step added to Refund Review, a run that waits, a corrected amount approved', async ({
   page,
 }) => {
-  await page.addInitScript(() => localStorage.setItem('ai-studio:disclaimer-acknowledged-v2', 'true'));
+  // The SDK takes its theme from this key only, not from prefers-color-scheme.
+  await page.addInitScript((theme) => {
+    localStorage.setItem('ai-studio:disclaimer-acknowledged-v2', 'true');
+    localStorage.setItem('wb-theme', theme);
+  }, THEME);
   await showCursor(page);
   await page.goto('/');
   const mouse = glidingMouse(page);
