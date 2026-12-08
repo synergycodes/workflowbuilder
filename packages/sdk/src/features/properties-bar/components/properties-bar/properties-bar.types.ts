@@ -29,6 +29,7 @@ export type PropertiesBarItem = {
  * `tabs` array for extra tabs alongside the default "Properties" tab.
  * The Delete button shows only with `onDeleteClick`; a decorator on the
  * `'PropertiesPanel'` slot that sets it to `undefined` removes the button.
+ * In read-only mode the button is disabled and `onDeleteClick` is not called.
  *
  * The header shows the selected node's icon, label and type label, or the
  * selected edge's icon, label and "Link".
