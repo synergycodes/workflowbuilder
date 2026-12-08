@@ -298,9 +298,11 @@ git fetch origin
 git checkout -b sync-main-into-release origin/release
 git merge --no-ff --no-commit origin/main
 git restore --source=origin/main --staged --worktree -- .
-git commit
+git commit --no-verify
 git diff --stat origin/main HEAD   # must print nothing
 ```
+
+`--no-verify` skips the pre-commit hook for this one commit. The merge stages every file that differs between the two branches, and the hook would format, lint and type-check all of them at once. The last line shows that the tree equals `main`, which already passed those checks.
 
 Open that branch as the PR into `release` and merge it with a merge commit. Once `release` matches `main`, later merges do not conflict.
 

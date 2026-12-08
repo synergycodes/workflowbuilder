@@ -177,4 +177,4 @@ const remote = git(['remote', 'get-url', 'origin'])
   .stdout.trim()
   .match(/github\.com[:/](.+?)(?:\.git)?$/);
 if (remote) console.log(`Watch: https://github.com/${remote[1]}/actions/workflows/release-${short}.yml`);
-console.log('When it is green: git checkout main && git pull && git merge release && git push origin main');
+console.log('When it is green: nothing to sync back to `main`. Continue with packages/RELEASE.md § "Verify on npm".');
