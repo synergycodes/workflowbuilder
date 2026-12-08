@@ -55,6 +55,9 @@ export async function showCursor(page: Page) {
   });
 }
 
+// The pointer rests on its target before it acts, so the viewer sees where the action happens before its effect.
+const AIM_MS = 350;
+
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 // The second animation frame has the first one's changes painted.
@@ -106,11 +109,15 @@ export function glidingMouse(page: Page) {
     centerOf,
     async click(target: Locator) {
       await moveTo(await centerOf(target));
+      await page.waitForTimeout(AIM_MS);
       await page.mouse.down();
       await page.mouse.up();
     },
     async drag(from: Point, to: Point, onFrame?: () => Promise<void>) {
       await moveTo(from, onFrame);
+      if (onFrame) {
+        for (let index = 0; index < Math.round((AIM_MS / 1000) * CAMERA_FPS); index++) await onFrame();
+      } else await page.waitForTimeout(AIM_MS);
       await page.mouse.down();
       await moveTo(to, onFrame, true);
       await page.mouse.up();

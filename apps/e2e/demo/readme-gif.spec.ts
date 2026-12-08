@@ -27,8 +27,8 @@ const CAMERA_MS = 450;
 const PAN_MS = 650;
 // The SDK's fit view animation (FIT_VIEW_DURATION_TIME) plus a margin.
 const FIT_MS = 900;
-// A pause after each key action, so the next one reads as separate.
-const ACTION_MS = 200;
+// How long the effect of a key action stays on screen before the pointer moves on.
+const ACTION_MS = 600;
 
 const handle = (from: Locator, id: string) => from.locator(`.react-flow__handle[data-handleid="${id}"]`);
 
@@ -113,12 +113,13 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   const amountMode = panel.locator('[data-output-field="refundAmount"]').getByRole('combobox');
   await mouse.click(amountMode);
   await mouse.click(page.getByRole('option', { name: 'Editable', exact: true }));
-  await beat(150);
+  await beat(800);
 
   // 3. Wire the three outcomes with the panel out of the way.
   await clickAbove(added);
   // Mostly a pan, which reads as a jump at 12 fps unless it is slower than a zoom.
   await frame([gap, send!, escalate!, rejected!], FULL_WIDTH, PAN_MS);
+  await beat(300);
   await wire(added, 'source:inner:approved', node('send-1'));
   await wire(added, 'source:inner:escalated', node('escalate-1'));
   await wire(added, 'source:inner:rejected', node('rejected-1'));
@@ -136,22 +137,32 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   await expect(page.getByRole('button', { name: 'Open palette' })).toBeVisible();
   recording.cutEnd();
   await recording.follow(FIT_MS);
-  await step(logRow(page, 'trigger-1', 'Completed'), 400);
-  await step(logRow(page, 'draft-1', 'Started'), 500);
+  await beat(500);
+  // The pointer goes to each node before its state is shown, so cause and effect stay in one place.
+  const pointAt = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    await mouse.moveTo({ x: box.x + box.width / 2, y: box.y + box.height + 12 });
+  };
+  await pointAt(node('trigger-1'));
+  await step(logRow(page, 'trigger-1', 'Completed'), 800);
+  await pointAt(node('draft-1'));
+  await step(logRow(page, 'draft-1', 'Started'), 800);
   // The notice steps aside while the waiting node is selected, which is why the step was deselected.
   const decide = page.getByRole('button', { name: 'Decide', exact: true });
-  await step(decide, 700);
+  await step(decide, 0);
+  await pointAt(added);
+  await beat(1000);
 
   // 5. Open the decision from the notice, correct the amount, approve.
   await mouse.click(decide);
   const amount = decisionField(panel.getByRole('group', { name: 'Decision' }), 'Refund amount');
   await mouse.click(amount);
   await amount.selectText();
-  await page.keyboard.type(CORRECTED_AMOUNT, { delay: 80 });
-  await beat(400);
+  await page.keyboard.type(CORRECTED_AMOUNT, { delay: 120 });
+  await beat(700);
   await mouse.click(panel.getByRole('button', { name: 'Approve', exact: true }));
   // Deselecting while the run still reports the wait would bring the Decide notice back.
-  await step(logRow(page, addedId, 'Completed'), 200);
+  await step(logRow(page, addedId, 'Completed'), 800);
 
   // 6. Follow the run to the result on the diagram the run fitted.
   await clickAbove(node('draft-1'));
@@ -163,11 +174,14 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
     while (body && !['auto', 'scroll'].includes(getComputedStyle(body).overflowY)) body = body.parentElement;
     body?.scrollTo({ top: body.scrollHeight });
   });
-  await beat(150);
+  await beat(300);
+  await pointAt(node('send-1'));
+  await step(logRow(page, 'send-1', 'Completed'), 800);
+  await pointAt(node('done-1'));
   recording.cutStart();
   await expect(runStatus(page)).toHaveText('Completed');
   recording.cutEnd();
-  await beat(600);
+  await beat(1200);
 
   // 7. Reset clears the run, brings the palette back and fits again, so the last frame leads back into the first one.
   await mouse.click(page.getByRole('button', { name: 'Reset', exact: true }));
