@@ -18,7 +18,7 @@ import { startRecording } from './recorder';
 // Review, not Human decision: only the Review preset has the Escalated output the template's escalation path needs.
 const PALETTE_ITEM = 'Review';
 const CORRECTED_AMOUNT = '39';
-// `DEMO_THEME=light` records the light version; the README shows each to viewers of that GitHub theme.
+// The README GIF is dark; `DEMO_THEME=light` records a light one.
 const THEME = process.env['DEMO_THEME'] ?? 'dark';
 if (THEME !== 'dark' && THEME !== 'light') throw new Error(`DEMO_THEME must be dark or light, not ${THEME}.`);
 const OUTPUT = path.resolve(import.meta.dirname, `../test-results/demo/${THEME}`);
