@@ -11,7 +11,12 @@ const diagram: DiagramModel = {
         position: { x: 18, y: 630 },
         data: {
           segments: [],
-          properties: { label: 'Incoming Call', description: 'Trigger', dataSource: 'Time-based Trigger' },
+          properties: {
+            label: 'Incoming Call',
+            description: 'Trigger',
+            dataSource: 'Event-based Trigger',
+            type: 'eventBasedTrigger',
+          },
           type: 'trigger',
           isStartNode: true,
           icon: 'Lightning',

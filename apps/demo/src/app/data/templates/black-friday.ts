@@ -15,6 +15,7 @@ const diagram: DiagramModel = {
             label: '10 Days Before Black Friday',
             description: 'Trigger',
             dataSource: 'Time-based Trigger',
+            type: 'timeBasedTrigger',
           },
           type: 'trigger',
           isStartNode: true,
