@@ -76,16 +76,16 @@ class and attribute; while it is `null` the popups wait for it instead of using 
 
 ```tsx
 import { PortalContainerProvider } from '@workflowbuilder/ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
-export function Panel() {
+export function Panel({ children }: { children: ReactNode }) {
   const [popups, setPopups] = useState<HTMLDivElement | null>(null);
 
   return (
     <>
       <div ref={setPopups} className="workflow-builder-root" data-wb-theme="light" />
       <div className="workflow-builder-root" data-wb-theme="light">
-        <PortalContainerProvider container={popups}>{/* components */}</PortalContainerProvider>
+        <PortalContainerProvider container={popups}>{children}</PortalContainerProvider>
       </div>
     </>
   );
