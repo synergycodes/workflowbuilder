@@ -807,6 +807,11 @@ resolves to nothing, so rename your overrides:
 
 Three canvas edge stroke tokens changed as well; see [Edge stroke tokens](#edge-stroke-tokens).
 
+**`--wb-ds-*` names are no longer part of the supported contract.** The 3.0 guide listed them as
+safe to override. From 4.0 they are generated from the design tokens and can change in a minor
+release; `--wb-public-*` is the contract. Existing `--wb-ds-*` overrides keep working, but check
+them after each upgrade.
+
 The SDK also stops writing `lang` to `<html>`. It sets `lang` on its own element and on the popup
 container, from the language the editor resolved. If your page relied on the SDK for the document
 language, set `<html lang="…">` yourself.
