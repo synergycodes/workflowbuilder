@@ -5,11 +5,11 @@ sidebar:
   order: 4
 ---
 
-A plugin is a synchronous function that registers component decorators, function decorators, JsonForms extensions, and / or translations by calling the SDK's `register*` APIs. `<WorkflowBuilder.Root>` invokes every plugin in the `plugins` prop in order, once on first mount, via a lazy `useState` initializer.
+A plugin is a synchronous function that registers component decorators, function decorators and / or translations by calling the SDK's `register*` APIs. Custom JsonForms renderers and cells have no `register*` API: pass them through the `jsonForm` prop on `<WorkflowBuilder.Root>`. `<WorkflowBuilder.Root>` invokes every plugin in the `plugins` prop in order, once per Root, during its first render. React 18 in Strict Mode repeats that first render in development, so there every plugin runs twice: a repeated `register*` call replaces the earlier registration, but any other side effect in the plugin happens twice.
 
 Combined with [Custom JsonForms control](/guides/custom-jsonforms-control/), the three registration functions below cover most customisation needs.
 
-All three are side-effecting and safe to call more than once — pass a `name` to deduplicate.
+All three are side-effecting and safe to call more than once. The two decorator functions deduplicate by `name`: a registration with a `name` already in use replaces the earlier one. `registerPluginTranslation` takes no `name`; registering the same strings again merges them over the earlier ones.
 
 ## Plugins as initializer callbacks
 
@@ -87,8 +87,12 @@ Set props through `modifyProps`: it runs before every wrapper, so it composes wi
 | `OptionalNodeHeaderEnd`  | End of the canvas node's header, empty by default, for a run indicator (`nodeId`)           |
 | `OptionalNodeFooter`     | Below the canvas node's content, empty by default, for a `NodeFooter` (`nodeId`)            |
 | `OptionalEdgePath`       | Path of every built-in edge; draws `EdgePath` by default (`EdgePathProps`)                  |
+| `Canvas`                 | The canvas (`WorkflowBuilderCanvasProps`)                                                   |
+| `PropertiesPanel`        | The properties panel (`WorkflowBuilderPropertiesPanelProps`)                                |
+| `WorkflowNodeTemplate`   | The built-in node template (`WorkflowBuilderNodeTemplateProps`)                             |
+| `StartNodeTemplate`      | The built-in start-node template                                                            |
 
-The editor header, the palette and the properties panel have no slots: see [Built-in interface: hide, move, add](#built-in-interface-hide-move-add). A decorator registered on one of the slots that 4.0 removed logs a warning naming its replacement and renders nothing; the 4.0 changelog lists them.
+Your own UI in the editor header, the palette and the properties panel goes through a separate model: see [Built-in interface: hide, move, add](#built-in-interface-hide-move-add). The `PropertiesPanel` slot still renders decorator `content` and takes `modifyProps`. A decorator registered on one of the slots that 4.0 removed logs a warning naming its replacement and renders nothing; the 4.0 changelog lists them.
 
 The four node slots render on the canvas only, not on palette entries, and only the built-in node templates render them: a [custom node template](/guides/add-a-custom-node/#7-optional-custom-node-template) has to render them itself. `OptionalNodeOverlay` and `OptionalNodeCorner` sit inside `NodePanel.Overlay`, a layer positioned absolutely over the whole node, so their content positions itself. The layer is `pointer-events: none`, so interactive content in these slots sets `pointer-events: auto`. A `'wrapper'` decorator on `OptionalNodeCorner` that returns its own element instead of `children` replaces the validation `Status`; `'before'` and `'after'` render as siblings of it inside the overlay, not in the corner:
 
@@ -370,7 +374,7 @@ The workflow menu's Export and Import items are not a decorable function: add it
 ### Return conventions
 
 - **Before-decorator**: return nothing (observe) or `{ replacedParams: [...] }` (substitute arguments).
-- **After-decorator**: return nothing (observe) or `{ replacedReturn: ... }` (substitute the result).
+- **After-decorator**: return nothing (observe) or `{ replacedReturn: ... }` (substitute the result). A falsy `replacedReturn` (`false`, `0`, `''`, `null`) is ignored and the original result stays.
 
 ### Example
 
