@@ -1,5 +1,5 @@
 /**
- * The `icon` prop of `Accordion`, `IconSwitch` and `Modal`.
+ * The `icon` prop of `IconSwitch` and `Modal`.
  *
  * @category Shared
  */

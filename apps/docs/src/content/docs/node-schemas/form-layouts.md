@@ -65,7 +65,7 @@ Rendered as a labeled section with a header and a border around its children. Us
   label: 'Authentication',
   elements: [
     { type: 'Text', scope: '#/properties/username' },
-    { type: 'Text', scope: '#/properties/password', inputType: 'password' },
+    { type: 'Text', scope: '#/properties/tenant' },
   ],
 }
 ```
@@ -111,11 +111,9 @@ Plain text label — uses the editor's default body styling.
 
 Same as `Label`, but renders a small subset of HTML for short instructional copy that needs formatting.
 
-| Prop       | Type     | Required | Notes                      |
-| ---------- | -------- | -------- | -------------------------- |
-| `text`     | string   | yes      | HTML source.               |
-| `required` | boolean  | no       | Same semantics as `Label`. |
-| `size`     | ItemSize | no       | Same semantics as `Label`. |
+| Prop   | Type   | Required | Notes        |
+| ------ | ------ | -------- | ------------ |
+| `text` | string | yes      | HTML source. |
 
 ```ts
 {

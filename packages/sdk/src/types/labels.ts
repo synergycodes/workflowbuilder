@@ -8,4 +8,4 @@ type LabelOwnProps = { required?: boolean; size?: ItemSize; variant?: LabelVaria
 
 export type LabelElement = Override<BaseLabelElement, LabelOwnProps>;
 
-export type RichTextElement = Override<BaseLabelElement, LabelOwnProps & { type: 'RichText' }>;
+export type RichTextElement = Override<BaseLabelElement, { type: 'RichText' }>;
