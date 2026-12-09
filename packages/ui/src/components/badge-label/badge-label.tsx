@@ -30,7 +30,7 @@ export type BadgeLabelVariant = 'default' | 'inverse';
 
 /**
  * Read-only uppercase label. Recolour it by overriding `--wb-public-badge-label-background-color` and
- * `-color`, which also colours the glyph (the `-inverse` ones for the Inverse variant), on `:root` or one instance.
+ * `-color`, which also colours the glyph (the `-inverse` ones for the Inverse variant), on `.workflow-builder-root` or one instance.
  *
  * @category BadgeLabel
  */
