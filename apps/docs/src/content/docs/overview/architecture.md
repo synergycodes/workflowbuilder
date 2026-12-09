@@ -19,24 +19,26 @@ All libraries are open-source with no additional license purchase required.
 
 ## Repository layout
 
-The project is a pnpm workspace. The editor itself lives in a single distributable package (`packages/sdk`, published on npm as `@workflowbuilder/sdk`); everything in `apps/` is either a consumer of that package, an optional execution-side service, or developer tooling.
+The project is a pnpm workspace. The editor is `packages/sdk`, published on npm as `@workflowbuilder/sdk`, and `packages/temporal`, published as `@workflowbuilder/temporal`, runs what people draw on Temporal. Everything in `apps/` is a consumer of the SDK, the reference backend with its Temporal Worker, or developer tooling. The main folders:
 
 ```
 packages/
-├── sdk/               # The editor — distributed as @workflowbuilder/sdk
-├── execution-core/    # Optional workflow execution runtime
+├── sdk/               # The editor, published as @workflowbuilder/sdk
+├── ui/                # Its component library, published as @workflowbuilder/ui
+├── temporal/          # Runs diagrams on Temporal, published as @workflowbuilder/temporal
+├── execution-core/    # Graph runner, bundled into @workflowbuilder/temporal
 └── types/             # Shared types for the execution layer
 
 apps/
 ├── demo/              # Reference React host that consumes the SDK
-├── ai-studio/         # Reference AI workflow product built on the SDK (sibling to demo)
+├── ai-studio/         # Reference AI workflow product: editor, live run view, decision panel
+├── backend/           # Reference backend: versions, runs, live run events, human decisions
+├── execution-worker/  # Temporal Worker built on @workflowbuilder/temporal
 ├── docs/              # This documentation site (Astro + Starlight)
-├── backend/           # Optional REST backend used by the demo's `api` strategy
-├── execution-worker/  # Optional async worker for execution jobs
 └── tools/             # Internal scripts and developer utilities
 ```
 
-`@workflowbuilder/sdk` is the only artifact an external app needs. The execution-side packages and apps (`execution-core`, `backend`, `execution-worker`) are independent — the SDK serialises workflows to JSON and emits save events; what runs them is up to you.
+An app that only embeds the editor needs `@workflowbuilder/sdk` alone: the SDK serialises workflows to JSON and emits save events. To run them, add `@workflowbuilder/temporal` to your Temporal Worker, start from the reference backend and Worker in this repository, or hand the JSON to an engine of your own.
 
 ## SDK structure
 
@@ -50,7 +52,7 @@ packages/sdk/src/
 │   ├── resolve-integration.ts          #   integration-discriminated-union → flat shape helper
 │   ├── root-shell.tsx                  #   internal subtree under StoreContext.Provider
 │   └── index.ts                        #   barrel re-export
-├── bootstrap.ts                # Module-level init (i18next, modals + i18n plugins)
+├── bootstrap.ts                # Module-level init of i18next with the SDK locales
 ├── index.ts                    # Curated public barrel + compound `WorkflowBuilder` namespace
 ├── components/                 # Reusable UI primitives (forms, sidebar, loader)
 ├── data/                       # Default palette + templates registries
@@ -99,6 +101,7 @@ A workflow is a flat JSON object:
 ```typescript
 type IntegrationDataFormat = {
   name: string;
+  globalVariables: Record<string, unknown>; // variable definitions by id
   layoutDirection: 'DOWN' | 'RIGHT';
   nodes: WorkflowBuilderNode[];
   edges: WorkflowBuilderEdge[];
@@ -109,7 +112,7 @@ Each node carries its type, position, icon, and a `properties` object whose shap
 
 ## Execution
 
-Workflow Builder focuses on the editor layer. The serialised JSON is designed to be consumed by a backend execution engine — yours or the in-repo runtime (`packages/execution-core/` + `apps/execution-worker/` cover the demo's runtime; `apps/backend/` is the REST surface they sit behind). For in-editor execution, the optional [Flow Runner plugin](/plugins/flow-runner/) (Enterprise) traverses the workflow graph and runs node functions directly.
+The serialised JSON is what a run executes. The [`@workflowbuilder/temporal`](/guides/use-with-temporal/) plugin runs a diagram as one durable Temporal Workflow Execution, one Activity per node, and calls one executor function per node type: the part you write. It bundles `packages/execution-core`, the graph runner. In this repository, `apps/backend` is the HTTP API in front of it (versions, runs, live run events over SSE, human decisions) and `apps/execution-worker` is the Temporal Worker that AI Studio runs on. You can also hand the JSON to an engine of your own. For in-editor execution, the optional [Flow Runner plugin](/plugins/flow-runner/) (Enterprise) traverses the workflow graph and runs node functions directly.
 
 ## See also
 
