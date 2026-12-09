@@ -27,7 +27,7 @@ Battle-tested in production by teams shipping AI workflow products.
 ## Install
 
 ```bash
-npm install @workflowbuilder/sdk @xyflow/react zustand
+npm install @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
 Requires React 18 or 19. Everything else the SDK needs (JsonForms, i18next, immer, …) is a regular dependency and installs automatically. See [Peer dependencies](#peer-dependencies) below.
@@ -162,7 +162,7 @@ If you omit `<WorkflowBuilder.EditorHeader />`, read state with [`useWorkflowBui
 | `theme`             | `'light' \| 'dark'`                | Controlled theme: the editor shows this value and never saves its own. Without `onThemeChange` the theme is pinned.                                                                                                                                                                                                                                                                                 |
 | `onThemeChange`     | `(theme: Theme) => void`           | Called with the requested theme when the user toggles it while `theme` is controlled.                                                                                                                                                                                                                                                                                                               |
 | `builtInControls`   | `BuiltInControls`                  | Hides built-in controls by key (`logo`, `folderName`, `workflowName`, `version`, `save`, `cleanUp`, `saveAsPdf`, `publish`, `readOnlyToggle`, `themeToggle`, `languageSelector`, `settings`, `workflowRename`, `export`, `import`, `templates`, `paletteToggle`, `delete`, `propertiesPanelToggle`); every key defaults to `true`. Hiding a control does not block its action or keyboard shortcut. |
-| `edgeEndpoint`      | `EdgeEndpoint`                     | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
+| `edgeEndpoint`      | `'arrow' \| 'circle' \| 'none'`    | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
 | `children`          | `ReactNode`                        | Custom layout. Omit for the default floating-overlay layout (editor header, palette, canvas, properties panel). See [Compose a custom layout](#compose-a-custom-layout).                                                                                                                                                                                                                            |
 
 Exact prop types come from the auto-generated [`WorkflowBuilderRootProps`](https://www.workflowbuilder.io/docs/api/core/workflowbuilderrootprops/) reference. For how and when to reach for each prop, see [Configuring the editor](https://www.workflowbuilder.io/docs/guides/configuring-the-editor/).
@@ -439,7 +439,7 @@ Mount one `<WorkflowBuilder.Root>` per page. Plugin / JsonForms / i18n registrie
 
 ## TypeScript
 
-`dist/index.d.ts` ships with all required types inlined: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed.
+`dist/index.d.ts` ships the SDK's types: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed. The file has two imports that do not resolve from the package; TypeScript reports them only with `skipLibCheck: false`, so keep `skipLibCheck: true`.
 
 Full API reference: <https://www.workflowbuilder.io/docs/api/core/workflowbuilder/>.
 

@@ -1,6 +1,6 @@
 # CSS layers and scoping
 
-Why it is built this way, with the rejected alternatives: `style-boundary.decision-log.md`.
+Why it is built this way, with the rejected alternatives: [`style-boundary.decision-log.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/style-boundary.decision-log.md).
 
 `@workflowbuilder/ui` (and the SDK, which follows the same model) uses one cascade layer, for
 variables only:
@@ -36,15 +36,15 @@ runs it on every PR.
 ## Where a value comes from
 
 No component rule holds a literal value. The browser resolves a chain of variables when it
-renders, and `data-wb-theme` on the editor box decides which themed block applies. A panel
-background in dark mode:
+renders, and `data-wb-theme` on the editor box decides which themed block applies. The date
+picker dropdown background in dark mode:
 
 ```css
-.panel {
-  background: var(--wb-public-panel-bg);
+.calendar {
+  background: var(--wb-public-date-picker-dropdown-background);
 } /* component rule, index.css */
 [data-wb-theme] {
-  --wb-public-panel-bg: var(--wb-ds-ui-bg-base);
+  --wb-public-date-picker-dropdown-background: var(--wb-ds-ui-bg-base);
 } /* public default, wb-ui.base   */
 [data-wb-theme='dark'] {
   --wb-ds-ui-bg-base: var(--wb-ds-colors-gray-700);
@@ -117,13 +117,13 @@ silently when a file is copied out alone, and constructed stylesheets ignore `@i
 
 `scripts/check-stylesheet.ts` (run by `check-built-css.ts` on both dists) fails the build on a
 missing order statement, an unknown layer name, a painting rule inside `@layer`, or an
-unprefixed rule outside it. See `built-css-pitfalls.md`.
+unprefixed rule outside it. See [`built-css-pitfalls.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/built-css-pitfalls.md).
 
 ## box-sizing
 
 In this package `box-sizing: border-box` is injected into every styling rule of every
 `*.module.css` at build time by `postcss-box-sizing.mts`; you will not find the declarations
-in source (rationale: `postcss-box-sizing.decision-log.md`). The SDK does not run that plugin;
+in source (rationale: [`postcss-box-sizing.decision-log.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/ui/postcss-box-sizing.decision-log.md)). The SDK does not run that plugin;
 it ships one weightless `:where(.workflow-builder-root) *` rule, so host `box-sizing` rules win
 inside custom nodes and panels.
 

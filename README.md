@@ -113,7 +113,7 @@ Workflow Builder is made by [Synergy Codes](https://www.synergycodes.com/): 15+ 
 Install the SDK and its peer dependencies from npm. No clone, no Docker.
 
 ```bash
-npm install @workflowbuilder/sdk @xyflow/react zustand
+npm install @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
 Requires React 18 or 19.
