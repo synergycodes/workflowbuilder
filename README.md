@@ -2,13 +2,13 @@
 
 <a href="https://www.workflowbuilder.io/"><img alt="Workflow Builder" src="https://cdn.synergycodes.com/workflow-builder-logo-solid.svg" width="201" height="40"></a>
 
-# Open-source framework for workflow orchestration in your product
+# Workflow Builder: open-source AI workflow orchestration framework
 
 ### Your users draw the workflow. Temporal runs it. You see every step.
 
 ![In AI Studio, a Review step is dragged into the Refund Review workflow and connected. The run pauses for a decision, the reviewer corrects the refund amount from 49 to 39 and approves, and the run completes with the customer's confirmation.](docs/assets/ai-studio-refund-review-run.gif)
 
-Workflow Builder ships the full stack: a white-label React workflow builder for your users, durable execution on your own [Temporal](https://temporal.io), human approval steps for AI agents and business processes, and a live view of every run.
+Workflow Builder is an open-source AI workflow orchestration framework. Each step is your code, an AI agent, or a person, and a run can wait for weeks. It ships the full stack: a white-label React workflow builder for your users, durable execution on your own [Temporal](https://temporal.io), human approval steps for AI agents and business processes, and a live view of every run.
 
 [![Build](https://github.com/synergycodes/workflowbuilder/actions/workflows/build.yml/badge.svg)](https://github.com/synergycodes/workflowbuilder/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](./LICENSE)
@@ -43,7 +43,7 @@ Workflow Builder ships all of it, the editor and the workflow orchestration on T
 
 **Observe.** Watch a run live on the canvas: each step is marked running, completed, failed, skipped or waiting, and the log shows what every step returned and why one failed. Every run keeps the exact graph it ran and its ordered event history, streamed to the browser as it happens. In Temporal Web UI each step shows up under your node's name. AI Studio has this run view built in, as open code you can carry into your own app.
 
-**Own.** Apache 2.0, the whole stack in this repository: embed it, white-label it, ship it to your customers. It runs on your Temporal and your Postgres, with any OpenAI-compatible model, including one inside your network. No per-run pricing from us, and open code you can fork.
+**Own.** Apache 2.0: embed it, white-label it, ship it to your customers. It runs on your Temporal and your Postgres, with any OpenAI-compatible model, including one inside your network. No per-run pricing from us, and open code you can fork.
 
 ## How it fits together
 
@@ -70,13 +70,13 @@ flowchart LR
 | **Execution backend** | HTTP API around the engine: drafts and published versions, starting, cancelling and listing runs, a snapshot of each run's graph, live run events over SSE, human decisions, ports for your auth and tenancy.                                                                                                                                                             | this repo: [`apps/backend`](./apps/backend/README.md), with the Temporal Worker in [`apps/execution-worker`](./apps/execution-worker/README.md)               |
 | **AI Studio**         | The whole stack as one app: AI workflow templates, a live run view on the canvas and the decision panel. The [hosted demo](https://aistudio.workflowbuilder.io/) is this app.                                                                                                                                                                                             | this repo: [`apps/ai-studio`](./apps/ai-studio/README.md)                                                                                                     |
 
-**Your code plugs in, the framework calls it.** You write one executor function per node type, which can call your APIs, an LLM or an agent framework. Every node is your code, so there is no low-code ceiling: your users compose the flow, your executors do the work. A store port decides where run events land. `AuthPort` and `TenantContextPort` connect your identity provider and tenant model.
+**Your code plugs in, the framework calls it.** You write one executor function per node type, which can call your APIs, an LLM or an agent framework. Every node is your code, so a step can do anything your code can: your users compose the flow, your executors do the work. A store port decides where run events land. `AuthPort` and `TenantContextPort` connect your identity provider and tenant model.
 
 ## Why not just…
 
 **…build it on React Flow?** You will have a canvas quickly. Then come the properties forms, validation, theming, versions, a worker that executes the graph, retries and backoff, human steps and run history. Workflow Builder is built on React Flow and ships the rest.
 
-**…embed n8n or another automation tool?** As of October 2026, n8n's [license FAQ](https://docs.n8n.io/n8n-community-license/community-license/license-faq) rules out letting external users build workflows through your product, and its paid [OEM offer](https://n8n.io/oem/) is priced per execution and keeps n8n branding in the editor. Workflow Builder is Apache 2.0, white-label included: it renders as React components inside your app, with no iframe, runs your node types and lives on your infrastructure.
+**…embed n8n or another automation tool?** Workflow Builder becomes part of your product: it renders as React components inside your app, with no iframe, runs your node types and lives on your infrastructure, under Apache 2.0 with white-labeling included. For what embedding n8n in your product requires, see its [license FAQ](https://docs.n8n.io/n8n-community-license/community-license/license-faq) and [OEM offer](https://n8n.io/oem/).
 
 **…use Temporal alone?** Temporal runs workflows your developers write in code, and its Web UI is made for debugging. Workflow Builder adds visual workflow orchestration on top: your users draw the workflow, one generic workflow runs every drawing on your Temporal, and AI Studio shows the run on the same canvas, in open code you can carry into your own frontend. It is the DSL-interpreter pattern from Temporal's own samples, with an editor, versions, human steps and run history around it.
 
@@ -84,7 +84,7 @@ flowchart LR
 
 ## Built for teams shipping
 
-- **An "Automations" tab in a SaaS product.** Your customers build journeys, routing rules or approval chains out of your product's own actions. Vercom built RCS Flow Studio, a no-code campaign builder for its enterprise clients, on Workflow Builder.
+- **An "Automations" tab in a SaaS product.** Your customers build journeys, routing rules or approval chains out of your product's own actions. Vercom built a visual campaign builder for large business clients on Workflow Builder.
 - **An AI workflow builder for your customers.** Multi-step AI workflows with branches, and a person checking the result before anything irreversible happens. Six templates run in [AI Studio](https://aistudio.workflowbuilder.io/).
 - **Approval and review processes.** Refunds, claims, onboarding: the AI drafts, a person decides, the run records the decision.
 - **Temporal teams.** Let operations change a process without a deploy, and show business users their runs on the canvas they drew instead of in Temporal's Web UI.
@@ -93,18 +93,18 @@ flowchart LR
 >
 > Adam Lewkowicz, Founder & CTO, [Vercom](https://www.workflowbuilder.io/case-study/vercom)
 
-Workflow Builder is made by [Synergy Codes](https://www.synergycodes.com/): 15+ years of building diagramming tools, 200+ custom workflow tools delivered across 20+ industries.
+[Synergy Codes](https://www.synergycodes.com/) builds Workflow Builder in the open. The same team has shipped 200+ diagram and workflow products in 20+ industries.
 
 ## Get started
 
-| You want to                                   | Start with                                                                                            | Setup         | Docker |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| See a run end to end, with a human decision   | [Hosted AI Studio](https://aistudio.workflowbuilder.io/)                                              | none          | no     |
-| Put the editor in your React app              | [A. Embed the SDK](#path-a-embed-the-sdk)                                                             | ~1 min        | no     |
-| Orchestrate what your users draw, on Temporal | [D. Add workflow orchestration on your Temporal](#path-d-add-workflow-orchestration-on-your-temporal) | your Temporal | no     |
-| Try the Temporal plugin on your machine       | [Temporal sample](examples/workflow-builder-temporal/)                                                | Temporal CLI  | no     |
-| Run the whole stack on your machine           | [C. Run the full stack demo](#path-c-run-the-full-stack-demo)                                         | ~10 min       | yes    |
-| Explore the editor alone from this repo       | [B. Try the demo](#path-b-try-the-demo)                                                               | ~2 min        | no     |
+| You want to                                   | Start with                                                                                            | Docker |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------ |
+| See a run end to end, with a human decision   | [Hosted AI Studio](https://aistudio.workflowbuilder.io/)                                              | no     |
+| Put the editor in your React app              | [A. Embed the SDK](#path-a-embed-the-sdk)                                                             | no     |
+| Orchestrate what your users draw, on Temporal | [D. Add workflow orchestration on your Temporal](#path-d-add-workflow-orchestration-on-your-temporal) | no     |
+| Try the Temporal plugin on your machine       | [Temporal sample](examples/workflow-builder-temporal/)                                                | no     |
+| Run the whole stack on your machine           | [C. Run the full stack demo](#path-c-run-the-full-stack-demo)                                         | yes    |
+| Explore the editor alone from this repo       | [B. Try the demo](#path-b-try-the-demo)                                                               | no     |
 
 **In the hosted demo:** open **Templates** in the palette, pick **Refund Review** and press **Run**. The AI drafts a refund, the run stops at the review step, and you decide. The demo is shared and rate-limited.
 
@@ -142,7 +142,7 @@ body {
 }
 ```
 
-It mounts the default layout (editor header, palette, canvas, properties panel) and persists to `localStorage` out of the box. The palette is empty until you pass `nodeTypes`. Full guide (props, persistence, theming, plugins, API reference): [React Component on the docs site](https://www.workflowbuilder.io/docs/get-started/quick-start/wb-as-react-component/). Or try it without installing:
+It mounts the default layout (editor header, palette, canvas, properties panel) and persists to `localStorage` by default. The palette is empty until you pass `nodeTypes`. Full guide (props, persistence, theming, plugins, API reference): [React Component on the docs site](https://www.workflowbuilder.io/docs/get-started/quick-start/wb-as-react-component/). Or try it without installing:
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/fork/github/synergycodes/workflowbuilder/tree/main/examples/workflow-builder-starter?title=Workflow%20Builder%20Starter%20Example&file=src%2Fapp.tsx)
 
