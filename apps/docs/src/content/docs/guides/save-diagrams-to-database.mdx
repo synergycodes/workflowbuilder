@@ -57,6 +57,7 @@ The `data` object POSTed to your API has this shape:
 ```json
 {
   "name": "My Workflow",
+  "globalVariables": {},
   "layoutDirection": "DOWN",
   "nodes": [
     {
@@ -88,7 +89,19 @@ GET  /api/workflows/:id
 POST /api/workflows/:id
 ```
 
-Pass the ID to the integration wrapper or manage it in your parent component using the [through props](/get-started/persistence/callback/) strategy.
+Put the ID in both endpoint URLs and give `<WorkflowBuilder.Root>` the ID as its `key`, so opening another diagram mounts a new editor:
+
+```tsx
+<WorkflowBuilder.Root
+  key={diagramId}
+  integration={{
+    strategy: 'api',
+    endpoints: { load: `/api/workflows/${diagramId}`, save: `/api/workflows/${diagramId}` },
+  }}
+/>
+```
+
+Without the `key`, the editor loads only once per mount: after an ID change it keeps the first diagram and saves it to the new diagram's URL. To manage the ID and the data in your parent component instead, use the [via callback](/get-started/persistence/callback/) strategy.
 
 ## See also
 

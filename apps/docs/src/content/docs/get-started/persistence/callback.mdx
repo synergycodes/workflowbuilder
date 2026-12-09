@@ -51,16 +51,19 @@ The editor calls `onDataSave` automatically only when the diagram has unsaved ch
 
 ## Data format
 
-The `data` object passed to `onDataSave` has the following shape:
+The `data` object passed to `onDataSave` is an `IntegrationDataFormat`:
 
 ```typescript
-type IntegrationDataFormat = {
-  name: string;
-  layoutDirection: 'DOWN' | 'RIGHT';
-  nodes: WorkflowBuilderNode[];
-  edges: WorkflowBuilderEdge[];
-};
+import type { IntegrationDataFormat } from '@workflowbuilder/sdk';
 ```
+
+Its fields:
+
+- `name` - the workflow name
+- `globalVariables` - the global variables defined in the editor's Settings, keyed by variable ID (`{}` when there are none)
+- `layoutDirection` - `'DOWN'` or `'RIGHT'`
+- `nodes` - `WorkflowBuilderNode[]`
+- `edges` - `WorkflowBuilderEdge[]`
 
 This is the same format used by the other integration strategies and accepted back as initial props.
 

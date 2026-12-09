@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-The diagram state is the central data model of Workflow Builder. It holds all nodes, edges, layout direction, and the diagram name. Everything the user does on the canvas (placing nodes, drawing edges, moving elements) updates this state.
+The diagram state is the central data model of Workflow Builder. It holds all nodes, edges, global variables, layout direction, and the diagram name. Everything the user does on the canvas (placing nodes, drawing edges, moving elements) updates this state.
 
 ## State structure
 
@@ -14,6 +14,7 @@ The diagram is serialized as a flat JSON object:
 ```json
 {
   "name": "My Workflow",
+  "globalVariables": {},
   "layoutDirection": "DOWN",
   "nodes": [...],
   "edges": [...]
@@ -27,9 +28,9 @@ This is the same format used when saving to local storage, sending to an API, or
 The canvas is an infinite whiteboard built on React Flow:
 
 - **Drag and drop** nodes from the palette onto the canvas
-- **Pan** by clicking and dragging the canvas background
-- **Zoom** with scroll wheel or the zoom controls in the toolbar
-- **Select** nodes and edges by clicking; multi-select with Shift or a drag selection box
+- **Pan** with the scroll wheel, or by dragging the canvas with the middle or right mouse button
+- **Zoom** with `Ctrl` / `Cmd` and the scroll wheel, or with the keyboard shortcuts below
+- **Select** nodes and edges by clicking; drag on the canvas background to draw a selection box, or add to the selection with `Cmd` + click (macOS) or `Ctrl` + click (Windows/Linux)
 - **Move** nodes by dragging them
 - **Connect** nodes by dragging from a node's handle to another node
 - **Delete** selected elements with the Delete or Backspace key
@@ -41,7 +42,7 @@ The undo/redo history tracks node-related actions. Users can undo and redo using
 - `Ctrl+Z` / `Cmd+Z` - undo
 - `Ctrl+Shift+Z` / `Cmd+Shift+Z` - redo
 
-The undo/redo stack is powered by the [Undo/Redo plugin](/plugins/undo-redo/).
+The undo/redo stack is powered by the [Undo/Redo plugin](/plugins/undo-redo/), which lives in the demo app (`apps/demo`), not in the SDK.
 
 ## Auto-save
 
@@ -49,6 +50,7 @@ Workflow Builder automatically persists workflow changes in the background witho
 
 - **localStorage** - saves to `localStorage` under the key `workflowBuilderDiagram`, making it suitable for prototypes and single-user setups
 - **REST API** - POSTs the diagram JSON to your endpoint, supporting production-grade, multi-user environments
+- **via callback** - calls your `onDataSave` with `isAutoSave: true`
 
 ## Keyboard shortcuts
 
