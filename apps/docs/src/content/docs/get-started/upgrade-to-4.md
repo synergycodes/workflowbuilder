@@ -258,6 +258,10 @@ read-only and theme toggles are a `SegmentPicker` each instead of an `IconSwitch
 guides and UI tests that open Export or Import from the ⋮ menu or look for the toggles as
 switches.
 
+**What is stable about built-in controls.** The contract is the `builtInControls` keys, the
+actions and the state. Where a built-in control sits and how it looks can change in a minor
+release. An app that needs a fixed layout hides the control with its key and renders its own.
+
 ### The properties panel header label
 
 `headerLabel` on `WorkflowBuilderPropertiesPanelProps` (`PropertiesBarProps` in 3.0) is shown only
