@@ -11,8 +11,8 @@ describe('form label text style', () => {
     const compositions: string[] = [];
     postcss.parse(css).walkRules((rule) => {
       if (!rule.selectors.includes('.container')) return;
-      rule.walkDecls('composes', (declaration) => {
-        compositions.push(declaration.value);
+      rule.each((node) => {
+        if (node.type === 'decl' && node.prop === 'composes') compositions.push(node.value);
       });
     });
 

@@ -289,7 +289,7 @@ form, so delete them from your uischemas.
 
 `size` is removed from the `Label` uischema element and from the `FormControlWithLabel`
 component: a form label has one text size. Delete the option. To emphasise a `Label` element,
-set `variant: 'title'`.
+set `variant: 'title'`. Every label is 12px, as `size: 'large'` was in 3.x.
 
 ### Ace worker
 

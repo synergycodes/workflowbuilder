@@ -109,7 +109,7 @@ Plain text label — uses the editor's default body styling.
 
 ### `RichText`
 
-Same as `Label`, but renders a small subset of HTML for short instructional copy that needs formatting.
+A text-only element like `Label` that renders a small subset of HTML for short instructional copy. It takes only `text`.
 
 | Prop   | Type   | Required | Notes        |
 | ------ | ------ | -------- | ------------ |
