@@ -10,7 +10,7 @@ Run [Workflow Builder](https://www.workflowbuilder.io) diagrams as durable [Temp
 - **Issues:** <https://github.com/synergycodes/workflowbuilder/issues>
 - **Guide:** <https://www.workflowbuilder.io/docs/guides/use-with-temporal/>
 - **Sample:** <https://github.com/synergycodes/workflowbuilder/tree/main/examples/workflow-builder-temporal>
-- **Live demo:** <https://app.workflowbuilder.io/>
+- **Live demo:** <https://aistudio.workflowbuilder.io/>, AI Studio running on this plugin
 - **Requires:** Node.js 20.3 or newer, ESM. Tested on every pull request against the `1.23` line of the Temporal TypeScript SDK, and weekly against its newest release.
 - **Status:** pre-1.0. The API may still move between minor versions, see [Versioning and replay](#versioning-and-replay).
 
@@ -30,7 +30,7 @@ What it owns and what stays yours:
 npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @temporalio/client @temporalio/workflow @temporalio/plugin
 ```
 
-The `@temporalio/*` packages are peer dependencies, as in Temporal's own plugins, and **all of them have to be one version**. Temporal's packages pin each other exactly, and the activity context lives in module scope: a second copy of `@temporalio/activity` next to the worker's own makes `activityInfo()` come back empty at run time instead of failing at install. Listing them explicitly, at the version your worker uses, is what keeps a package manager from resolving a newer one for this package alone.
+The `@temporalio/*` packages are peer dependencies, as in Temporal's own plugins, and **all of them have to be one version**. Temporal's packages pin each other exactly, so a different version of one installs second copies of the others. Listing them explicitly, at the version your worker uses, is what keeps a package manager from resolving a newer one for this package alone.
 
 A backend that only starts and cancels runs uses `@temporalio/client` at run time, but declare the other peers too, at the same version, so the package manager does not pick its own. `@temporalio/worker` is the one it may leave out, and it is an optional peer for exactly that reason. This release is tested against the `1.23` line.
 

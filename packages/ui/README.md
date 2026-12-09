@@ -58,9 +58,9 @@ import '@workflowbuilder/ui/tokens.css';
 
 Wrap the components in an element that carries the `workflow-builder-root` class and the
 `data-wb-theme` attribute (`light` or `dark`), both on the same element. The theme tokens and
-component defaults are declared there, so nothing is written to your `<html>`, and the wrapper
-paints the theme's base surface, text colour and font so the components read correctly on any
-host page:
+component defaults are declared there, so no styles are applied to your `<html>` (only the
+primitive `--wb-ds-*` token variables are declared on `:root`), and the wrapper paints the
+theme's base surface, text colour and font so the components read correctly on any host page:
 
 ```html
 <div class="workflow-builder-root" data-wb-theme="light">…</div>
@@ -118,7 +118,7 @@ Forget cobbling together UI kits with diagram libraries. `@workflowbuilder/ui` p
 
 ## Customization
 
-`@workflowbuilder/ui` styles components with generated `--wb-ds-*` design tokens and exposes hand-authored `--wb-public-*` CSS variables for component-level customization.
+`@workflowbuilder/ui` styles components with generated `--wb-ds-*` design tokens and exposes hand-authored `--wb-public-*` CSS variables for component-level customization. `--wb-ds-*` names are generated from the design tokens and are not part of the supported contract: they can change in a minor release. `--wb-public-*` is the contract.
 
 Override on `.workflow-builder-root`, the element that carries `data-wb-theme`. An override on `:root`
 does not apply, because the defaults are declared on that element itself. Primitive tokens
@@ -224,6 +224,6 @@ To see components rendered live, start the documentation site with `pnpm dev:doc
 
 ## Showcase
 
-**[Workflow Builder](https://www.workflowbuilder.io/)** is a frontend-focused starter app for building workflows, offering core features, best practices, and easy backend integration for faster client delivery.
+**[Workflow Builder](https://www.workflowbuilder.io/)** is built with this library: its editor, panels and nodes are these components.
 
 https://www.workflowbuilder.io/

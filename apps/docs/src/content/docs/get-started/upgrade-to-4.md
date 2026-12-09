@@ -258,6 +258,10 @@ read-only and theme toggles are a `SegmentPicker` each instead of an `IconSwitch
 guides and UI tests that open Export or Import from the ⋮ menu or look for the toggles as
 switches.
 
+**What is stable about built-in controls.** The contract is the `builtInControls` keys, the
+actions and the state. Where a built-in control sits and how it looks can change in a minor
+release. An app that needs a fixed layout hides the control with its key and renders its own.
+
 ### The properties panel header label
 
 `headerLabel` on `WorkflowBuilderPropertiesPanelProps` (`PropertiesBarProps` in 3.0) is shown only
@@ -806,6 +810,11 @@ resolves to nothing, so rename your overrides:
 | `--wb-ds-components-chips-inset-outline` | `--wb-ds-components-chips-fg-outline` |
 
 Three canvas edge stroke tokens changed as well; see [Edge stroke tokens](#edge-stroke-tokens).
+
+**`--wb-ds-*` names are no longer part of the supported contract.** The 3.0 guide listed them as
+safe to override. From 4.0 they are generated from the design tokens and can change in a minor
+release; `--wb-public-*` is the contract. Existing `--wb-ds-*` overrides keep working, but check
+them after each upgrade.
 
 The SDK also stops writing `lang` to `<html>`. It sets `lang` on its own element and on the popup
 container, from the language the editor resolved. If your page relied on the SDK for the document
