@@ -15,12 +15,7 @@ The node library (palette) is the left sidebar panel that lists all available no
 
 ## Views
 
-The palette supports two display modes:
-
-| View          | Description                                      |
-| ------------- | ------------------------------------------------ |
-| **Flat list** | All node types shown as a single scrollable list |
-| **Grouped**   | Nodes organized into logical categories          |
+The palette has one view, and its shape follows the `nodeTypes` you pass to `<WorkflowBuilder.Root>`. A node type renders as a list entry. A group (`{ label, groupItems }`) renders as a collapsible section with its node types inside. Users cannot switch between a flat and a grouped view.
 
 ## Drag and drop
 
@@ -30,7 +25,7 @@ The palette is read-only. Users cannot add, remove, or reorder entries. The avai
 
 ## Templates
 
-Below the node list, the palette also surfaces pre-built workflow templates. Selecting a template replaces the current canvas with the template diagram, giving users a starting point for common workflow patterns.
+Below the node list, a **Templates** button opens a modal with pre-built workflow templates. Selecting a template replaces the current canvas with the template diagram, giving users a starting point for common workflow patterns.
 
 ## See also
 
