@@ -2,4 +2,4 @@
 '@workflowbuilder/sdk': major
 ---
 
-**Breaking.** The `size` of a `Label` uischema element, and the `size` prop of the `FormControlWithLabel` component, take the `@workflowbuilder/ui` size codes: replace `'small'`, `'medium'` and `'large'` with `'s'`, `'m'` and `'l'`.
+**Breaking.** `size` is removed from the `Label` uischema element and from the `FormControlWithLabel` component: a form label has one text size. Delete the option. To emphasise a `Label` element, set `variant: 'title'`.

@@ -285,6 +285,12 @@ Uischema options that no renderer read are removed from the types: `inputType` o
 element, and `required`, `size` and `variant` on a `RichText` element. They never changed the
 form, so delete them from your uischemas.
 
+### Form labels have one size
+
+`size` is removed from the `Label` uischema element and from the `FormControlWithLabel`
+component: a form label has one text size. Delete the option. To emphasise a `Label` element,
+set `variant: 'title'`.
+
 ### Ace worker
 
 The SDK's code editor in the Import and Export windows no longer starts an Ace web worker, which
@@ -589,10 +595,6 @@ This covers `SIZES`, `Size`, `ItemSize`, `SelectorSize`, `EdgeLabelSize`, `EDGE_
 `Avatar` takes only `s`, `m`, `l` and `xl`. Defaults are unchanged (`m`, `Avatar` `xl`). `ITEM_SIZES` and `SELECTOR_SIZES` list the values of
 `ItemSize` and `SelectorSize`. Public CSS variables keep their size words, for example
 `--wb-public-checkbox-size-extra-small` styles `size="xs"`.
-
-In the SDK, the `size` of a `Label` uischema element and the `size` prop of the
-`FormControlWithLabel` component take the same codes: replace `'small'`, `'medium'` and `'large'`
-with `'s'`, `'m'` and `'l'`.
 
 ### Tone
 

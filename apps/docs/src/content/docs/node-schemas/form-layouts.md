@@ -97,11 +97,11 @@ Text-only elements that don't bind to a property. Use them when the property pan
 
 Plain text label — uses the editor's default body styling.
 
-| Prop       | Type     | Required | Notes                                                                                                  |
-| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `text`     | string   | yes      | The label text.                                                                                        |
-| `required` | boolean  | no       | Append a `*` to indicate the following section contains required fields.                               |
-| `size`     | ItemSize | no       | `'s'`, `'m'` (default), `'l'`. Every size renders Body S. Type re-exported from `@workflowbuilder/ui`. |
+| Prop       | Type                   | Required | Notes                                                                    |
+| ---------- | ---------------------- | -------- | ------------------------------------------------------------------------ |
+| `text`     | string                 | yes      | The label text.                                                          |
+| `required` | boolean                | no       | Append a `*` to indicate the following section contains required fields. |
+| `variant`  | `'default' \| 'title'` | no       | `'title'` renders the label in semibold.                                 |
 
 ```ts
 { type: 'Label', text: 'Connection details' }
