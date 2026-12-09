@@ -55,7 +55,10 @@ picker dropdown background in dark mode:
 ```
 
 A host retheming the editor overrides `--wb-ds-*` or `--wb-public-*` on `.workflow-builder-root`;
-an unlayered declaration there beats every layered default above it.
+an unlayered declaration there beats every layered default above it. Primitive tokens
+(`--wb-ds-colors-*`, `--wb-ds-space-*`, `--wb-ds-size-*`, `--wb-ds-radius-*`) are the exception:
+override them on `:root`, where the canvas tokens read them. `--wb-public-*` is the supported
+contract; `--wb-ds-*` names can change in a minor release.
 
 ## Why the defaults stay layered
 
