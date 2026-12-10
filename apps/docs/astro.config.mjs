@@ -139,7 +139,7 @@ export default defineConfig({
         Sidebar: './src/components/sidebar.astro',
       },
       title: 'Workflow Builder',
-      description: 'Documentation for Workflow Builder — a customizable, plugin-based visual workflow builder.',
+      description: 'Documentation for Workflow Builder, an open-source AI workflow orchestration framework.',
       social: [
         { icon: 'github', href: 'https://github.com/synergycodes/workflowbuilder', label: 'GitHub' },
         { icon: 'youtube', href: 'https://www.youtube.com/@workflowbuilder', label: 'YouTube' },

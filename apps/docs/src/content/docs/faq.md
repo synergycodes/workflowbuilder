@@ -6,13 +6,13 @@ description: Frequently asked questions about Workflow Builder for developers.
 ## General
 
 1. **What is Workflow Builder?**
-   Workflow Builder is a frontend SDK for building visual workflow editors inside your own product. It lets you embed a drag-and-drop workflow designer into your SaaS while keeping execution, pricing, and business logic fully in your backend.
+   Workflow Builder is an open-source AI workflow orchestration framework. Each step is your code, an AI agent, or a person, and a run can wait for weeks. It consists of a workflow editor you embed in your React app (`@workflowbuilder/sdk`) and a plugin that runs what people draw on Temporal (`@workflowbuilder/temporal`). You can use the editor alone.
 
 2. **Is Workflow Builder a product or an SDK?**
-   It is a white-label SDK, not a standalone SaaS product. You install the editor from npm (`@workflowbuilder/sdk`) and run workflows on your own Temporal, self-hosted or Temporal Cloud. Both become part of your application, and nothing in your deployment depends on a service run by the Workflow Builder team.
+   It is a framework, not a hosted SaaS product. You install the editor from npm (`@workflowbuilder/sdk`) and run workflows on your own Temporal, self-hosted or Temporal Cloud. Both become part of your application, and nothing in your deployment depends on a service run by the Workflow Builder team.
 
 3. **Who is Workflow Builder for?**
-   Workflow Builder is built for SaaS companies adding workflow capabilities, AI/automation product teams, and engineering teams building visual configuration tools. It is not for end users looking for a ready-made automation tool.
+   Workflow Builder is built for SaaS companies adding workflow capabilities, AI/automation product teams, teams that run Temporal and want a visual editor on top, and engineering teams building visual configuration tools. It is not for end users looking for a ready-made automation tool.
 
 4. **Why use Workflow Builder instead of building a workflow editor ourselves?**
    Building a basic drag-and-drop canvas takes days. Turning it into a production-ready workflow editor takes months. The complexity hides in details that only surface during real usage:
@@ -23,19 +23,19 @@ description: Frequently asked questions about Workflow Builder for developers.
    - Serialization and deserialization with schema validation
    - A properties panel driven by configuration, not hardcoded per node type
 
-   Workflow Builder ships all of this out of the box. You skip the infrastructure work and go straight to building the nodes and logic that are specific to your product.
+   Workflow Builder ships all of this. You skip the infrastructure work and go straight to building the nodes and logic that are specific to your product.
 
 5. **How is Workflow Builder different from n8n, Make, or Zapier?**
    n8n, Make, and Zapier are automation products: you build and run workflows inside their application. Their editors are tightly coupled to their execution engines, databases, and APIs, so you cannot take the visual editor out as a standalone component.
 
-   Workflow Builder is a frontend SDK designed for teams that need an embedded workflow editor to build their own automation or AI-powered products. The editor renders as React components inside your app, your developers define the node types, and the `@workflowbuilder/temporal` plugin runs what people draw on your own Temporal. The Community Edition is licensed under Apache 2.0. The Enterprise Edition uses a perpetual commercial license. Both editions allow embedding in your own product.
+   Workflow Builder becomes part of your product instead. The editor renders as React components inside your app, your developers define the node types, and the `@workflowbuilder/temporal` plugin runs what people draw on your own Temporal. The Community Edition is licensed under Apache 2.0. The Enterprise Edition uses a perpetual commercial license. Both editions allow embedding in your own product.
 
    The editor also works alone: it saves each workflow as JSON that your own execution layer can consume.
 
 6. **How does Workflow Builder relate to React Flow?**
-   Workflow Builder is built on top of [React Flow](https://reactflow.dev/) (@xyflow/react). It extends React Flow with a production-ready workflow editor layer: a node library, schema-driven properties panel, design system, serialization, and plugin architecture.
+   The Workflow Builder editor is built on top of [React Flow](https://reactflow.dev/) (@xyflow/react). It extends React Flow with a production-ready workflow editor layer: a node library, schema-driven properties panel, design system, serialization, and plugin architecture.
 
-   If you've evaluated React Flow directly, Workflow Builder is the answer to "what would it take to turn React Flow into a shippable workflow editor." React Flow stays available underneath: pass its props through `reactFlowProps`, except the few the editor sets itself (such as `nodes` and `edges`), and call its hooks, such as `useReactFlow()`, inside `WorkflowBuilder.Root`. You start from a complete editor rather than a blank canvas.
+   If you've evaluated React Flow directly, the editor is the answer to "what would it take to turn React Flow into a shippable workflow editor." React Flow stays available underneath: pass its props through `reactFlowProps`, except the few the editor sets itself (such as `nodes` and `edges`), and call its hooks, such as `useReactFlow()`, inside `WorkflowBuilder.Root`. You start from a complete editor rather than a blank canvas.
 
 7. **What does the workflow JSON output look like?**
    Workflows serialize to a flat JSON structure:
@@ -79,7 +79,7 @@ description: Frequently asked questions about Workflow Builder for developers.
    A custom node type is a definition you pass in `nodeTypes`: a JSON Schema for its properties, an optional UI schema for the form, default values, a label and an icon. A React component for its look is optional. The schema drives the properties panel automatically - you define fields, validation rules, and defaults, and Workflow Builder generates the configuration UI. See the [Add Custom Node Type](/guides/add-a-custom-node/) guide for a step-by-step tutorial.
 
 9. **How customizable is the UI?**
-   Workflow Builder is a fully white-label SDK, so you can adjust:
+   The editor is fully white-label, so you can adjust:
    - Colors, typography, layout
    - Dark / light mode
    - Node visuals
@@ -88,7 +88,7 @@ description: Frequently asked questions about Workflow Builder for developers.
    Once embedded, Workflow Builder can look and feel like your branded product.
 
 10. **Can Workflow Builder support AI agents?**
-    Yes. Workflow Builder is execution-agnostic - each node in the visual diagram maps directly to a step your backend processes. Teams use it to design agent pipelines, prompt chains, decision trees, and tool-calling flows. You define node types for your AI operations (LLM calls, retrieval steps, tool use) and write their executors, which can call any model or agent framework. The `@workflowbuilder/temporal` plugin runs the diagram and handles retries and timeouts, and a human decision step after an AI step makes the run wait until a person approves the result. The reference worker in the repository calls the model through an OpenAI-compatible API.
+    Yes. An AI agent is one kind of step, next to your own code and a human decision. You define node types for your AI operations (LLM calls, retrieval steps, tool use) and write their executors, which can call any model or agent framework. The `@workflowbuilder/temporal` plugin runs the diagram and handles retries and timeouts, and a human decision step after an AI step makes the run wait until a person approves the result. The reference worker in the repository calls the model through an OpenAI-compatible API.
 
 ## Technical
 
@@ -108,9 +108,9 @@ description: Frequently asked questions about Workflow Builder for developers.
     Yes. Because workflows are JSON, you can generate, modify, and version them programmatically via your APIs.
 
 14. **How many nodes can the canvas handle?**
-    For most workflow editors - up to a few hundred nodes - no special optimization is needed. Complex automation diagrams work well up to approximately 500 nodes.
+    For most workflow editors - up to a few hundred nodes - no special optimization is needed.
 
-    Performance depends on node complexity, edge count, routing strategy, and browser capability.
+    Beyond that, performance depends on node complexity, edge count, routing strategy, and browser capability.
 
 15. **Does Workflow Builder send data to external servers?**
     The editor does not. It runs entirely in your application, collects no telemetry, and sends no workflow data to any external server.
@@ -120,7 +120,7 @@ description: Frequently asked questions about Workflow Builder for developers.
     The editor alone, or a fully self-hosted setup, is suitable for environments with strict data residency requirements - healthcare, finance, government.
 
 16. **Can the canvas, nodes, and panels be used independently?**
-    Yes. Workflow Builder is built as a set of composable React components, not a monolithic application. You can use the canvas with your own sidebar, replace the properties panel with a custom implementation, or embed only specific components into an existing layout.
+    Yes. The editor is built as a set of composable React components, not a monolithic application. You can use the canvas with your own sidebar, replace the properties panel with a custom implementation, or embed only specific components into an existing layout.
 
     Since you have the source code, you control which parts to use and which to replace. The plugin architecture provides defined extension points without requiring you to modify core components.
 
