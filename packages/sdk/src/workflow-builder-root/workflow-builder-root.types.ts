@@ -49,9 +49,8 @@ export type WorkflowBuilderEdgeTemplates = Record<string, ComponentType<EdgeProp
  * - `registerFunctionDecorator` — intercept a registered function before/after
  * - `registerPluginTranslation` — add i18next strings under `plugins.<name>`
  *
- * Plugins write into module-level registries; they do **not** see the per-Root
- * store. The Root invokes them through a `useRef`-guarded first-render hook,
- * so re-renders skip the work.
+ * Plugins write into module-level registries. The Root invokes them through a
+ * `useRef`-guarded first-render hook, so re-renders skip the work.
  *
  * @example
  * ```ts
@@ -328,7 +327,7 @@ export type WorkflowBuilderRootProps = PropsWithChildren<{
    */
   theme?: Theme;
   /**
-   * Called with the requested theme when the user toggles it (app bar or
+   * Called with the requested theme when the user toggles it (editor header or
    * `useWorkflowBuilderActions().setTheme`) while `theme` is controlled. Not called for a `setTheme` made
    * in a layout effect while the editor mounts; call it from `useEffect` or later.
    */

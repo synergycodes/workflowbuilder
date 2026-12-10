@@ -6,8 +6,6 @@ import type { WorkflowBuilderMenuItemProps } from '../ui-extension-registry';
  * after the built-in items (Export, Import, Save as PDF while supplied, and Settings), behind a separator.
  * Renders nothing itself. Render it anywhere under `<WorkflowBuilder.Root>`.
  *
- * Labels must be unique within one menu, and changing a label remounts the row.
- *
  * @category Components
  */
 export function WorkflowMenuItem(props: WorkflowBuilderMenuItemProps) {

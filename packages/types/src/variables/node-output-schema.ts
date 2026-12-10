@@ -4,7 +4,7 @@ import type { VariableType } from './variables';
 
 /**
  * Keys of `bySourceHandleType`, resolved from the handle id: `settled` always, `error` if the id contains `error`,
- * `success` otherwise. See variables-referencing-strategy.decision-log.md § 3.
+ * `success` otherwise.
  */
 export type SourceHandleType = 'settled' | 'success' | 'error';
 

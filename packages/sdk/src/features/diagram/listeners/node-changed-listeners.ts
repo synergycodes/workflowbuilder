@@ -21,8 +21,7 @@ const nodeChangedListeners = new Set<NodeChangedListener>();
  * remounts — the SDK does not clear it automatically. **Plugins must call
  * {@link removeNodeChangedListener} themselves in their cleanup** (e.g.
  * `useEffect` teardown) to avoid stacking zombie listeners across mount
- * cycles. See `apps/demo/src/app/plugins/avoid-nodes-edges/providers/avoid-nodes-edges-provider.tsx`
- * for the canonical pattern.
+ * cycles.
  *
  * @returns Nothing. Call {@link removeNodeChangedListener} with the same
  *   reference to unsubscribe.

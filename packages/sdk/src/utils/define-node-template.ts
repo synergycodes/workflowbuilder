@@ -4,7 +4,7 @@ import type { WorkflowBuilderNodeTemplateProps } from '../features/diagram/nodes
 
 /**
  * Erases the per-schema `P` parameter from a typed node template so it can
- * be stored in a {@link NodeTemplatesMap} without consumer-side casts.
+ * be stored in a {@link WorkflowBuilderNodeTemplates} map without consumer-side casts.
  *
  * The cast is safe in practice: SDK only mounts a template for a node
  * whose palette schema produces `P`. The pair (palette item, template)
