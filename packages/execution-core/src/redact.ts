@@ -1,7 +1,7 @@
 import type { EventEmitterPort } from './ports/event-emitter.port';
 
 // Write-time redaction for execution event payloads. Ships into Temporal's V8
-// workflow sandbox (imported by graph-runner), so it must stay deterministic:
+// workflow sandbox (imported by wave-runner), so it must stay deterministic:
 // no I/O, no clock, no random, no imports beyond types.
 //
 // Copy-on-write is load-bearing, not hygiene: the runner emits before handing

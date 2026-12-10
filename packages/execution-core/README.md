@@ -53,7 +53,8 @@ The mapped-type registry refuses to compile if a key drifts away from the union 
 
 ```
 src/
-├── graph-runner.ts          # Topological scheduler over nodes/edges — engine-agnostic, generic in TNode
+├── graph-runner.ts          # `runGraph`, the entry: hands each run to the wave runner
+├── wave-runner.ts           # Topological scheduler over nodes/edges, frozen at @workflowbuilder/temporal 0.4.0 — engine-agnostic, generic in TNode
 ├── resolve-start-node.ts    # Entry-shape rule: exactly one `role: 'start'` node, no orphans
 ├── execution-context.ts     # Readonly context passed to every node executor
 ├── ports/
@@ -271,7 +272,7 @@ In practice this means:
 - **No I/O.** Every side effect — node execution, event emission, status updates — flows through `ActivityRunnerPort` / `EventEmitterPort`. The Temporal adapter implements these via `proxyActivities`, so Temporal caches their results in history and returns the same value on replay.
 - **Deterministic iteration.** Internal state lives in `Map`s keyed by node id, populated in `definition.nodes` order. ES2015+ guarantees `Map` and `Set` iterate in insertion order, so `for…of` and spread (`{ ...nodeOutputs }`) traverse predictably.
 - **Positional `Promise.all`.** Concurrent waves use `Promise.all`, which resolves with results in input order regardless of completion order. The runner reads positionally and never branches on which promise finished first; `Promise.race` and `Promise.any` are not used.
-- **No top-level side effects.** `graph-runner.ts` only exports function declarations. Nothing reads the environment or instantiates dated objects at import time.
+- **No top-level side effects.** `graph-runner.ts` and `wave-runner.ts` export only function declarations. Nothing reads the environment or instantiates dated objects at import time.
 
 A regression test (`graph-runner.replay-determinism.test.ts`) runs each canonical topology (linear, fan-out, diamond, decision, skip, dead end, failure, stall) ten times against an identical deterministic port mock and asserts the resulting sequence of `EventEmitterPort` calls, statuses, and activity invocations is byte-equivalent across runs.
 
