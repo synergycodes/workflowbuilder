@@ -7,8 +7,6 @@ import type { WorkflowBuilderMenuItemProps } from '../ui-extension-registry';
  * itself. Render it anywhere under `<WorkflowBuilder.Root>`, including from inside a node's
  * properties form.
  *
- * Labels must be unique within one menu, and changing a label remounts the row.
- *
  * @category Components
  */
 export function PropertiesPanelMenuItem(props: WorkflowBuilderMenuItemProps) {

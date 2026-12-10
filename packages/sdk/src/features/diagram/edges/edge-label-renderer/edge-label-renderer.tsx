@@ -9,7 +9,6 @@ type EdgeLabelProps = {
   content: React.ReactNode;
   hovered: boolean;
   selected?: boolean;
-  icon?: string;
   onMouseEnter: () => void;
   onMouseLeave: () => void;
   centeringTransform?: string;

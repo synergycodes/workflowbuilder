@@ -56,7 +56,6 @@ export function LabelEdge({
     content,
     hovered,
     selected,
-    icon,
     onMouseEnter,
     onMouseLeave,
   };

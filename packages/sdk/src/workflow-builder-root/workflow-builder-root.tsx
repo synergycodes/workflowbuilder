@@ -30,9 +30,9 @@ import type {
 } from './workflow-builder-root.types';
 
 /**
- * Top-level component that wires up the Workflow Builder editor. Provides
- * the per-instance store, integration wrapper, ReactFlow context, global
- * overlay (snackbar, loader, plugin hooks), and renders either the
+ * Top-level component that wires up the Workflow Builder editor. Resets the
+ * editor store on mount, provides the integration wrapper, ReactFlow context
+ * and global overlay (snackbar, loader, plugin hooks), and renders either the
  * supplied children or `<DefaultLayout />` as a fallback.
  *
  * @example Hello world

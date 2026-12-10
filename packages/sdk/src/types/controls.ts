@@ -138,7 +138,6 @@ export type MessageOnErrorControlElement = Override<
     type: 'MessageOnError';
     // The text is optional; the message can be gathered from the error
     text?: string;
-    variant?: 'info' | 'warning' | 'error';
   }
 >;
 export type MessageOnErrorProps = WBControlProps<string, MessageOnErrorControlElement>;

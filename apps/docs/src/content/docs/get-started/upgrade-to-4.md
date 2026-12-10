@@ -282,8 +282,8 @@ The `RichText` form element sanitizes its `text` with DOMPurify and keeps only i
 ### Form options that had no effect
 
 Uischema options that no renderer read are removed from the types: `inputType` on a `Text`
-element, and `required`, `size` and `variant` on a `RichText` element. They never changed the
-form, so delete them from your uischemas.
+element, `variant` on a `MessageOnError` element, and `required`, `size` and `variant` on a
+`RichText` element. They never changed the form, so delete them from your uischemas.
 
 ### Form labels have one size
 
@@ -564,6 +564,11 @@ To keep the previous label borders:
   --wb-public-edge-label-border-size-selected: var(--wb-ds-size-37);
 }
 ```
+
+### `icon` on `EdgeLabel`
+
+The SDK's `EdgeLabel` no longer takes `icon`, which it never rendered: remove it where you pass
+it. To show an icon in the label, pass it in `content`.
 
 ## UI library
 
