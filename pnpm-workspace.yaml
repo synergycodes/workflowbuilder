@@ -6,7 +6,7 @@ catalog:
   # Exact-pinned: the keep-mounted modal relies on Base UI's transition
   # lifecycle, and this range ships to consumers. Bump = visual pass over
   # overlay transitions.
-  '@base-ui/react': 1.7.0
+  '@base-ui/react': 1.9.0
   '@iconify-icons/ph': ^2.0.0
   '@phosphor-icons/react': ^2.1.7
   '@xyflow/react': 12.12.1
