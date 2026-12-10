@@ -9,9 +9,9 @@ export type CompletedNodeExecution = {
   // `{ nodeId, port }`, unless `outcome` is set. Falsy ('' or a smuggled null) means "no
   // port", mirroring the router. 'errorRoute' is reserved for the error policy.
   nextPort?: string;
-  // A run-level result this completion declares; the run keeps the first one declared. Its port
-  // may then light no edge: a deliberate end, not a dead end. An object with non-blank `value`
-  // and `resolvedBy`; anything else counts as none.
+  // A run-level result this completion declares; an ancestor's outranks its descendants', then the step
+  // earliest in `definition.nodes` wins. Its port may then light no edge: a deliberate end, not a dead end. An
+  // object with non-blank `value` and `resolvedBy`; anything else counts as none.
   outcome?: ExecutionOutcome;
   // Never present — discriminates the union.
   waiting?: never;
@@ -19,6 +19,8 @@ export type CompletedNodeExecution = {
 
 export type WaitingNodeExecution = {
   waiting: true;
+  // Dropped at the run's first fatal failure instead of holding the run open: a wait nobody acts on.
+  yieldsToFailure?: true;
 };
 
 export type ParkedNode = {
