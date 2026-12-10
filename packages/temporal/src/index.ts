@@ -38,6 +38,7 @@ export type {
   NodeExecutionResult,
   NodeExecutor,
   NodeExecutorRegistry,
+  ParkedNode,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,

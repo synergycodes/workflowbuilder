@@ -21,14 +21,21 @@ export type WaitingNodeExecution = {
   waiting: true;
 };
 
+export type ParkedNode = {
+  resolution: Promise<CompletedNodeExecution>;
+  // Drops a wait that still waits and returns true; `resolution` may then never settle. Returns
+  // false if the wait already resolved; `resolution` then settles as usual.
+  abandon?: () => boolean;
+};
+
 export type NodeExecutionResult = CompletedNodeExecution | WaitingNodeExecution;
 
 // Graph runner calls this to execute a single node's activity.
 // Temporal adapter wraps proxyActivities; in-memory adapter calls the executor directly.
 export interface ActivityRunnerPort<TNode extends BaseNode> {
   executeNode(node: TNode, context: ExecutionContext): Promise<NodeExecutionResult>;
-  // Resolves with the verdict's completion. Engines that cannot park a node omit it;
-  // a waiting result then fails the run. Must record the wait before its first await;
+  // `resolution` settles with the verdict's completion. Engines that cannot park a node omit it;
+  // a waiting result then fails the run. Must record the wait before it returns;
   // the runner announces it only afterwards.
-  awaitResolution?(nodeId: string): Promise<CompletedNodeExecution>;
+  awaitResolution?(nodeId: string): ParkedNode;
 }

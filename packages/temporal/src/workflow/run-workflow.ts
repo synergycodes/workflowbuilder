@@ -27,6 +27,7 @@ import {
   type WorkflowExecutionInput,
   runGraph,
 } from './core-contract';
+import { abandonWait } from './deadline-wait';
 import { resolveFromValidatedProfiles } from './node-activity-options';
 import { freezeNodeActivityProfiles } from './profile-validation';
 import { createSequencedEventEmitter } from './sequenced-event-emitter';
@@ -78,8 +79,15 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
         );
         return nodeActivities.executeNode(node, context);
       },
-      awaitResolution: async (nodeId) => {
+      awaitResolution: (nodeId) => {
         waits.set(nodeId, { status: 'waiting' });
+        return { resolution: untilResolved(nodeId), abandon: () => abandonWait(waits, nodeId) };
+      },
+    };
+
+    // Matches by node id: safe only while a step runs once.
+    function untilResolved(nodeId: string): Promise<CompletedNodeExecution> {
+      return (async () => {
         try {
           await condition(() => waits.get(nodeId)?.status === 'resolved');
           // The condition above only unblocks on 'resolved'.
@@ -89,8 +97,8 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
             waits.delete(nodeId);
           }
         }
-      },
-    };
+      })();
+    }
 
     return runGraphWith(runner, input);
   };
