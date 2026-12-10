@@ -16,6 +16,6 @@
     "@playwright/test": "^1.65.0",
     "@temporalio/testing": "catalog:",
     "@types/node": "^22.12.0",
-    "postgres": "^3.4.5"
+    "postgres": "^3.4.10"
   }
 }
