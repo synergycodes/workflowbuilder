@@ -364,14 +364,14 @@ async function runNode<TNode extends BaseNode>(
 // `parked` is a counter, not a flag: with two nodes parked, the first verdict
 // must not flip the run back to 'running'.
 async function parkUntilResolved(
-  awaitResolution: (nodeId: string) => Promise<CompletedNodeExecution>,
+  awaitResolution: (nodeId: string) => { resolution: Promise<CompletedNodeExecution> },
   nodeId: string,
   events: EventEmitterPort,
   executionId: string,
   parked: { count: number },
 ): Promise<CompletedNodeExecution> {
   // Registered before it is announced, so a verdict sent on seeing node_waiting is never early.
-  const resolution = awaitResolution(nodeId);
+  const { resolution } = awaitResolution(nodeId);
   // Abandoned if the announcement throws; an unhandled rejection would fail the workflow task.
   resolution.catch(() => {});
   await events.emitEvent(executionId, 'node_waiting', undefined, nodeId);

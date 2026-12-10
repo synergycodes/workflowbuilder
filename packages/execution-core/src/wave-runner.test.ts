@@ -76,7 +76,7 @@ function makeGatedRunner(behaviors: Record<string, NodeBehavior> = {}): {
     port: {
       executeNode: base.port.executeNode,
       awaitResolution(nodeId) {
-        return new Promise((resolve, reject) => {
+        const resolution = new Promise<CompletedNodeExecution>((resolve, reject) => {
           pending.set(nodeId, { resolve, reject });
           for (const watcher of watchers) {
             if (pending.size >= watcher.count) {
@@ -85,6 +85,7 @@ function makeGatedRunner(behaviors: Record<string, NodeBehavior> = {}): {
             }
           }
         });
+        return { resolution };
       },
     },
     parkedIds: () => [...pending.keys()],
