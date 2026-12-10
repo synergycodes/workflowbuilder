@@ -8,7 +8,7 @@ Demo composes the SDK with a curated palette, templates, and ~13 plugins. It is 
 
 ## Node anatomy
 
-Each node type lives in `src/app/data/nodes/<node-name>/`. Canonical pattern is 4 files:
+Each node type lives in `src/app/data/nodes/<node-name>/`. Canonical pattern is 4 files plus an optional `output-schema.ts`:
 
 | File                         | Purpose                                                                               |
 | ---------------------------- | ------------------------------------------------------------------------------------- |
@@ -16,24 +16,27 @@ Each node type lives in `src/app/data/nodes/<node-name>/`. Canonical pattern is 
 | `schema.ts`                  | JSON Schema with `satisfies NodeSchema`; spreads `sharedProperties` from the SDK      |
 | `uischema.ts`                | UI Schema using `getScope<Schema>` for type-safe scopes                               |
 | `default-properties-data.ts` | Defaults aligned with the schema                                                      |
+| `output-schema.ts`           | Optional `NodeOutputSchema` for the variable picker; absent in `multi-port`           |
 
 Nodes are registered in `src/app/data/palette.ts` (flat array of `PaletteItem`).
 
 `sharedProperties`, `statusOptions`, `generalInformation`, and `globalControls` come from `@workflowbuilder/sdk`, not a local shared folder.
 
-`action/` is the canonical reference (`src/app/data/nodes/action/`). `delay/` deviates with two extra files (`select-options.ts`, `conditional-validation.ts`) for if-then-else schema validation — only use when the canonical 4-file pattern can't express the case.
+`action/` is the canonical reference (`src/app/data/nodes/action/`). `delay/` deviates with two extra files (`select-options.ts`, `conditional-validation.ts`) for if-then-else schema validation — only use when the canonical pattern can't express the case.
 
 ## Plugin model
 
 Plugins live in `src/app/plugins/<plugin-name>/` and register via SDK decorators inside `<plugin-name>/plugin-exports.ts`:
 
-| Decorator                                | Purpose                                                                                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `registerComponentDecorator(name, opts)` | Inject UI or hooks into a known slot (`OptionalHooks`, `OptionalAppChildren`, `OptionalNodeContent`, `OptionalAppBarTools`, …) |
-| `registerFunctionDecorator(name, opts)`  | Intercept a registered function (e.g. `getPaletteData`, `getTemplates`) before/after                                           |
-| `registerPluginTranslation(resource)`    | Add i18next strings under the `plugins.<name>` namespace                                                                       |
+| Decorator                                | Purpose                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `registerComponentDecorator(name, opts)` | Inject UI or hooks into a known slot (`OptionalHooks`, `OptionalAppChildren`, `OptionalNodeContent`, `OptionalEdgeProperties`, …) |
+| `registerFunctionDecorator(name, opts)`  | Intercept a registered function (e.g. `getPaletteData`, `getTemplates`) before/after                                              |
+| `registerPluginTranslation(resource)`    | Add i18next strings under the `plugins.<name>` namespace                                                                          |
 
 Plugin signature is `() => void` and the function runs once on first mount of `<WorkflowBuilder.Root plugins={[...]} />` (invoked synchronously inside a `useRef`-guarded first-render branch; deduplicated by `name` on strict-mode double-invoke).
+
+To add UI to the editor header, the palette or the properties panel, use the `…Content` / `…MenuItem` components and `builtInControls`, not a decorator - see the SDK's [Built-in interface: hide, move, add](https://www.workflowbuilder.io/docs/guides/build-a-plugin/#built-in-interface-hide-move-add). A decorator on a slot that SDK 4.0 removed logs a warning naming its replacement and renders nothing.
 
 Reference plugins:
 

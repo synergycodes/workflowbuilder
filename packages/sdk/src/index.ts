@@ -17,7 +17,7 @@ import { WorkflowBuilderRoot } from './workflow-builder-root';
 
 /**
  * Workflow Builder compound component. Mount `<WorkflowBuilder.Root>` at the
- * top of the editor subtree; compose with `.TopBar`, `.Palette`, `.Canvas`,
+ * top of the editor subtree; compose with `.EditorHeader`, `.Palette`, `.Canvas`,
  * `.PropertiesPanel`, or `.DefaultLayout` as children (or omit children to
  * get the default floating-overlay layout).
  *
@@ -31,7 +31,7 @@ import { WorkflowBuilderRoot } from './workflow-builder-root';
  */
 export const WorkflowBuilder = Object.freeze({
   Root: WorkflowBuilderRoot,
-  TopBar: AppBarContainer,
+  EditorHeader: AppBarContainer,
   Palette: PaletteContainer,
   Canvas: DiagramContainer,
   PropertiesPanel: PropertiesBarContainer,
@@ -43,7 +43,7 @@ export const WorkflowBuilder = Object.freeze({
 // dedicated JSDoc per symbol on IDE hover use these; both forms resolve
 // to the same component, picked by whichever style the caller prefers.
 export { WorkflowBuilderRoot } from './workflow-builder-root';
-export { AppBarContainer as WorkflowBuilderTopBar } from './features/app-bar/app-bar-container';
+export { AppBarContainer as WorkflowBuilderEditorHeader } from './features/app-bar/app-bar-container';
 export { PaletteContainer as WorkflowBuilderPalette } from './features/palette/palette-container';
 export { DiagramContainer as WorkflowBuilderCanvas } from './features/diagram/diagram';
 export { PropertiesBarContainer as WorkflowBuilderPropertiesPanel } from './features/properties-bar/properties-bar-container';
@@ -55,12 +55,47 @@ export type {
   WorkflowBuilderIntegration,
   WorkflowBuilderJsonFormConfig,
   WorkflowBuilderLogo,
+  WorkflowBuilderVersion,
   WorkflowBuilderNodeTemplates,
   WorkflowBuilderEdgeTemplates,
   WorkflowBuilderIsValidConnection,
   WorkflowBuilderIsValidConnectionParams,
   WorkflowBuilderReactFlowProps,
+  WorkflowBuilderLoadContext,
 } from './workflow-builder-root';
+export type { BuiltInControl, BuiltInControls } from './features/ui-extensions/built-in-controls';
+
+// =============================================================================
+// Built-in interface areas: own content next to the built-in controls
+// =============================================================================
+
+export { EditorHeaderToolsContent } from './features/ui-extensions/components/app-bar-tools-content';
+export { EditorHeaderControlsContent } from './features/ui-extensions/components/app-bar-controls-content';
+export { PaletteHeaderContent } from './features/ui-extensions/components/palette-header-content';
+export { PaletteFooterContent } from './features/ui-extensions/components/palette-footer-content';
+export { PropertiesPanelHeaderContent } from './features/ui-extensions/components/properties-panel-header-content';
+export { PropertiesPanelFooterContent } from './features/ui-extensions/components/properties-panel-footer-content';
+export type { WorkflowBuilderAreaContentProps } from './features/ui-extensions/ui-extension-registry';
+
+// =============================================================================
+// Built-in menus: own items next to the workflow and properties panel menus
+// =============================================================================
+
+export { WorkflowMenuItem } from './features/ui-extensions/components/project-menu-item';
+export { PropertiesPanelMenuItem } from './features/ui-extensions/components/properties-panel-menu-item';
+export type { WorkflowBuilderMenuItemProps } from './features/ui-extensions/ui-extension-registry';
+
+// =============================================================================
+// Editor header: what the host supplies to Clean up, Save as PDF, version and Publish
+// =============================================================================
+
+export { EditorHeaderCleanUp } from './features/ui-extensions/components/editor-header-clean-up';
+export type { WorkflowBuilderCleanUpProps } from './features/ui-extensions/components/editor-header-clean-up';
+export { EditorHeaderSaveAsPdf } from './features/ui-extensions/components/editor-header-save-as-pdf';
+export type { WorkflowBuilderSaveAsPdfProps } from './features/ui-extensions/components/editor-header-save-as-pdf';
+export { EditorHeaderVersion } from './features/ui-extensions/components/editor-header-version';
+export { EditorHeaderPublish } from './features/ui-extensions/components/editor-header-publish';
+export type { WorkflowBuilderPublishProps } from './features/ui-extensions/components/editor-header-publish';
 
 // =============================================================================
 // Plugin API — decorators, function hooks, translations
@@ -70,7 +105,10 @@ export {
   registerComponentDecorator,
   hasRegisteredComponentDecorator,
 } from './features/plugins-core/adapters/adapter-components';
-export type { ComponentDecoratorOptions } from './features/plugins-core/adapters/adapter-components';
+export type {
+  ComponentDecoratorOptions,
+  WorkflowBuilderDecoratorWrapperProps,
+} from './features/plugins-core/adapters/adapter-components';
 
 export { registerFunctionDecorator } from './features/plugins-core/adapters/adapter-functions';
 export type { FunctionDecoratorOptions, CallbackAfter } from './features/plugins-core/adapters/adapter-functions';
@@ -111,7 +149,9 @@ export type {
   DiagramModel,
   IconType,
   LayoutDirection,
+  NodeIconAccent,
   PaletteItem,
+  PaletteGroup,
   PaletteItemOrGroup,
   TemplateModel,
 } from './node/common';
@@ -130,9 +170,12 @@ export { FormControlWithLabel } from './components/form/form-control-with-label/
 // `DiagramContainer` value is only available through `WorkflowBuilder.Canvas`
 // or the `WorkflowBuilderCanvas` named alias above — same component, two
 // public paths. The `Props` type stays exported so decorators can type
-// `registerComponentDecorator<DiagramContainerProps>('DiagramContainer', …)`.
-export type { DiagramContainerProps } from './features/diagram/diagram';
+// `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`.
+export type { WorkflowBuilderCanvasProps } from './features/diagram/diagram';
 export { EnhancedBaseEdge } from './features/diagram/edges/enhanced-base-edge/enhanced-base-edge';
+export { EdgePath } from './features/diagram/edges/edge-path/edge-path';
+export type { EdgePathProps } from './features/diagram/edges/edge-path/edge-path';
+export { OptionalEdgePath } from './features/plugins-core/components/diagram/optional-edge-path';
 export { EdgeLabel } from './features/diagram/edges/edge-label-renderer/edge-label-renderer';
 export { LabelEdge } from './features/diagram/edges/label-edge/label-edge';
 export {
@@ -141,13 +184,16 @@ export {
 } from './features/diagram/edges/self-connecting-edge/self-connecting-edge';
 export { NodeSection } from './features/diagram/nodes/components/node-section/node-section';
 export { OptionalNodeContent } from './features/plugins-core/components/diagram/optional-node-content';
-export { ProjectSelection } from './features/app-bar/components/project-selection/project-selection';
-export type { ProjectSelectionProps } from './features/app-bar/components/project-selection/project-selection';
-export { PropertiesBar } from './features/properties-bar/components/properties-bar/properties-bar';
-export type { PropertiesBarProps } from './features/properties-bar/components/properties-bar/properties-bar.types';
-export { PropertiesPanelFooter } from './features/properties-bar/components/properties-panel-footer/properties-panel-footer';
+export {
+  NodeOverlaySlots,
+  OptionalNodeCorner,
+  OptionalNodeFooter,
+  OptionalNodeHeaderEnd,
+  OptionalNodeOverlay,
+} from './features/plugins-core/components/diagram/optional-node-run-status-slots';
+export type { WorkflowBuilderPropertiesPanelProps } from './features/properties-bar/components/properties-bar/properties-bar.types';
 export { SyntaxHighlighterLazy } from './features/syntax-highlighter/components/syntax-highlighter-lazy';
-export type { WorkflowNodeTemplateProps } from './features/diagram/nodes/workflow-node-template/workflow-node-template';
+export type { WorkflowBuilderNodeTemplateProps } from './features/diagram/nodes/workflow-node-template/workflow-node-template';
 export { defineNodeTemplate } from './utils/define-node-template';
 
 // =============================================================================
@@ -161,6 +207,8 @@ export type { SelectionIds } from './hooks/use-set-selection';
 export { useKeyPress } from './hooks/use-key-press';
 export { useWorkflowBuilderActions } from './hooks/use-workflow-builder-actions';
 export type { LayoutChangeOptions, WorkflowBuilderActions } from './hooks/use-workflow-builder-actions';
+export { useWorkflowBuilderState } from './hooks/use-workflow-builder-state';
+export type { WorkflowBuilderLanguage, WorkflowBuilderState } from './hooks/use-workflow-builder-state';
 export type { Theme } from './hooks/theme';
 export { useLabelEdgeHover } from './features/diagram/edges/label-edge/use-label-edge-hover';
 export { useSingleSelectedElement } from './features/properties-bar/use-single-selected-element';
@@ -208,6 +256,7 @@ export {
 } from './features/diagram/listeners/node-drag-start-listeners';
 
 export { getHandleId } from './features/diagram/handles/get-handle-id';
+export { getNodeAncestors } from './features/variables/utils/diagram/get-node-ancestors';
 
 // =============================================================================
 // JsonForms helpers (plugin schema authoring)
@@ -236,7 +285,6 @@ export {
   EDGE_OFFSET,
   SELF_CONNECTING_EDGE_LABEL_OFFSET,
 } from './features/diagram/edges/edge.consts';
-export { VARIABLE_NODES_KEY } from './features/variables/constants';
 
 // =============================================================================
 // i18n
@@ -248,23 +296,39 @@ export type { TranslationKey } from './features/i18n/i18next';
 // Icons
 // =============================================================================
 
-// Re-exported so consumer code (incl. plugin source distributions) resolves icons
-// entirely through @workflowbuilder/sdk without needing to install
-// @workflow-builder/icons separately. Icons is bundled into dist at build time
-// and inlined into dist/index.d.ts via vite-plugin-dts bundledPackages.
+export { Icon } from './icon/icon';
+export {
+  defineIcons,
+  registerIcons,
+  type IconNamesOf,
+  type IconSet,
+  type PluginIconNames,
+  type Register,
+  type WBIcon,
+} from './icon/icon-registry';
+export type { IconData } from '@workflowbuilder/ui';
 
-/**
- * Renders an icon by name. Names are typed via {@link WBIcon} —
- * autocomplete shows every icon bundled with the SDK.
- *
- * @category Icons
- */
-export { Icon } from '@workflow-builder/icons';
+// =============================================================================
+// Elements
+// =============================================================================
+// Single element types, for consumers assembling a `UISchema` piecemeal.
 
-/**
- * Union of every icon name shipped with the SDK. Use it to constrain
- * props that accept an icon (`icon: WBIcon`).
- *
- * @category Icons
- */
-export type { WBIcon } from '@workflow-builder/icons';
+export type { UISchemaElement } from './types/uischema';
+
+// =============================================================================
+// Variables
+// =============================================================================
+
+// Prefix of a node-output reference (`{{nodes.<nodeId>.<property>}}`).
+export { VARIABLE_NODES_KEY } from './features/variables/constants';
+
+// Documented in the docs guide "Use Variable Picker"; the type's JSDoc carries the API reference.
+export type {
+  VariableType,
+  VariableTypePrimitive,
+  VariableReference,
+} from '@workflow-builder/types/variables/variables';
+export type { NodeOutputSchema, SourceHandleType } from '@workflow-builder/types/variables/node-output-schema';
+export { useNodeVariables } from './features/variables/hooks/use-node-variables';
+// Non-React counterpart of `useNodeVariables`; `undefined` until the node is indexed.
+export { getNodeVariablesSuggestions } from './features/variables/stores/core/get-node-variables-suggestions';

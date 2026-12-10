@@ -36,9 +36,9 @@ Stacks children top-to-bottom. The default container — most uischemas wrap the
 
 Arranges children left-to-right in a CSS grid row.
 
-| Prop            | Type   | Required | Notes                                                                                                                                                                                        |
-| --------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layoutColumns` | string | no       | CSS `grid-auto-columns` value — controls each child's width. Examples: `'1fr 2fr'` (first child half the width of the second), `'100px 1fr'`, `'auto'` (default — children size themselves). |
+| Prop            | Type   | Required | Notes                                                                                                                                                                                            |
+| --------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layoutColumns` | string | no       | CSS `grid-auto-columns` value - controls each child's width. Examples: `'1fr 2fr'` (first child half the width of the second), `'100px 1fr'`. Defaults to `1fr`: children share the row equally. |
 
 ```ts
 {
@@ -53,7 +53,7 @@ Arranges children left-to-right in a CSS grid row.
 
 ## `Group`
 
-Rendered as a labeled section with a header and a border around its children. Use it to visually group related fields.
+Rendered as a labeled section: a header above its children, with no border. Use it to visually group related fields.
 
 | Prop    | Type   | Required | Notes                            |
 | ------- | ------ | -------- | -------------------------------- |
@@ -65,14 +65,14 @@ Rendered as a labeled section with a header and a border around its children. Us
   label: 'Authentication',
   elements: [
     { type: 'Text', scope: '#/properties/username' },
-    { type: 'Text', scope: '#/properties/password', inputType: 'password' },
+    { type: 'Text', scope: '#/properties/tenant' },
   ],
 }
 ```
 
 ## `Accordion`
 
-Collapsible labeled section — header + chevron, body hidden by default. Useful for advanced or rarely-used fields that shouldn't crowd the default property panel view.
+Collapsible labeled section with a header and a chevron. It starts expanded; clicking the header collapses it. Useful for advanced or rarely-used fields that the user can fold away.
 
 | Prop    | Type   | Required | Notes                                         |
 | ------- | ------ | -------- | --------------------------------------------- |
@@ -97,11 +97,11 @@ Text-only elements that don't bind to a property. Use them when the property pan
 
 Plain text label — uses the editor's default body styling.
 
-| Prop       | Type     | Required | Notes                                                                                                  |
-| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `text`     | string   | yes      | The label text.                                                                                        |
-| `required` | boolean  | no       | Append a `*` to indicate the following section contains required fields.                               |
-| `size`     | ItemSize | no       | Visual size — `'small'`, `'medium'` (default), `'large'`. Type re-exported from `@workflowbuilder/ui`. |
+| Prop       | Type                   | Required | Notes                                                                    |
+| ---------- | ---------------------- | -------- | ------------------------------------------------------------------------ |
+| `text`     | string                 | yes      | The label text.                                                          |
+| `required` | boolean                | no       | Append a `*` to indicate the following section contains required fields. |
+| `variant`  | `'default' \| 'title'` | no       | `'title'` renders the label in semibold.                                 |
 
 ```ts
 { type: 'Label', text: 'Connection details' }
@@ -109,20 +109,24 @@ Plain text label — uses the editor's default body styling.
 
 ### `RichText`
 
-Same as `Label`, but renders Markdown — bold, italics, inline links. Useful for short instructional copy that needs formatting.
+A text-only element like `Label` that renders a small subset of HTML for short instructional copy. It takes only `text`.
 
-| Prop       | Type     | Required | Notes                      |
-| ---------- | -------- | -------- | -------------------------- |
-| `text`     | string   | yes      | Markdown source.           |
-| `required` | boolean  | no       | Same semantics as `Label`. |
-| `size`     | ItemSize | no       | Same semantics as `Label`. |
+| Prop   | Type   | Required | Notes        |
+| ------ | ------ | -------- | ------------ |
+| `text` | string | yes      | HTML source. |
 
 ```ts
 {
   type: 'RichText',
-  text: 'See the [authentication guide](https://example.com/auth) for setup steps.',
+  text: 'See the <a href="https://example.com/auth" target="_blank" rel="noopener noreferrer">authentication guide</a> for setup steps.',
 }
 ```
+
+The `text` is sanitized with [DOMPurify](https://github.com/cure53/DOMPurify) before it renders. Only `b`, `strong`, `i`, `em`, `u`, `s`, `code`, `br` and `a` (with `href`, `target`, `rel`) are kept. Every other tag and attribute is removed, including `<script>`, `on*` event handlers and `javascript:` URLs.
+
+:::caution[Node definitions are trusted input]
+The SDK treats a node's `schema` and `uischema` as code written by the app author. `RichText` is the only element that renders HTML, and it is sanitized. Other strings in a definition are not checked for malicious content, so review any node definition from a third party before you register it.
+:::
 
 ## Combining layouts
 

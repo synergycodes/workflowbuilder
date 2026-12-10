@@ -30,11 +30,33 @@ export const pl = {
     folderName: 'Nazwa folderu',
     projectSelection: {
       rename: 'Zmień nazwę',
-      duplicateToDrafts: 'Duplikuj do wersji roboczych',
+      saveAsPdf: 'Zapisz jako PDF',
+    },
+    version: {
+      draft: 'Wersja robocza v{{number}}',
+      published: 'v{{number}}',
+      publish: 'Opublikuj v{{number}}',
+      publishNoVersion: 'Opublikuj',
+    },
+    cleanUp: {
+      horizontal: 'Uporządkuj (poziomo)',
+      vertical: 'Uporządkuj (pionowo)',
+      diagram: 'Uporządkuj diagram',
+      arrangeHorizontally: 'Ułóż poziomo',
+      arrangeVertically: 'Ułóż pionowo',
+      chooseDirection: 'Wybierz kierunek układu',
     },
     controls: {
       saveAsImage: 'Zapisz jako obraz',
       archive: 'Archiwizuj',
+    },
+    mode: {
+      edit: 'Tryb edycji',
+      readOnly: 'Tryb tylko do odczytu',
+    },
+    theme: {
+      light: 'Motyw jasny',
+      dark: 'Motyw ciemny',
     },
   },
   palette: {
@@ -73,6 +95,7 @@ export const pl = {
   },
   propertiesBar: {
     label: 'Właściwości',
+    edge: 'Połączenie',
     deleteNode: 'Usuń węzeł',
     deleteEdge: 'Usuń krawędź',
   },
@@ -102,6 +125,9 @@ export const pl = {
     variableNotFound: 'Nie znaleziono zmiennej.',
     removeVariableWarning: 'Usunięcie tej zmiennej trwale usunie jej konfigurację.',
     removeVariableIsBlocked: 'Ta zmienna jest używana w następujących węzłach i nie może zostać usunięta.',
+    addVariableToContinue: 'Dodaj zmienną aby kontynuować',
+    missingMentionNodePrefix: 'Brak węzła',
+    missingMentionNodeVariablePrefix: 'Brak zmiennej',
   },
   loader: {
     text: 'Ładowanie...',
@@ -145,6 +171,8 @@ export const pl = {
     wrongDiagramFormat: 'Nieprawidłowy format diagramu',
     contentCopied: 'Treść skopiowana do schowka',
     variablesListIsEmpty: 'Lista dostępnych zmiennych jest pusta.',
+    variableNameAlreadyExists: 'Zmienna o tej nazwie już istnieje.',
+    variableWasNotFound: 'Nie znaleziono tej zmiennej.',
     cantEditReadOnlyMode: 'Edycja jest zablokowana w trybie tylko do odczytu.',
   },
   aiTools: {

@@ -1,7 +1,7 @@
 {
   "name": "@workflowbuilder/ui",
   "type": "module",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Workflow Builder's component library: accessible, themeable React UI primitives (button, input, select, modal, menu, date picker, switch, tooltip, and more) built on Base UI, plus diagram building blocks for node/edge UIs.",
   "keywords": [
     "react",
@@ -30,6 +30,7 @@
     "dev": "vite build --watch",
     "prepare": "pnpm build",
     "check:built-css": "tsx ./scripts/check-built-css.ts",
+    "check:consumer-types": "tsx ./scripts/check-consumer-types.ts",
     "publint": "publint",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
@@ -63,14 +64,14 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
-    "@phosphor-icons/react": "catalog:",
     "react-textarea-autosize": "^8.5.6"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
+    "@iconify-icons/ph": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "^19.1.0",
+    "@types/react-dom": "^19.3.0",
     "@workflowbuilder/ui-tokens": "workspace:*",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",

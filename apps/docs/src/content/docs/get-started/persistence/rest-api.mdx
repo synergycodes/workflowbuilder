@@ -37,7 +37,11 @@ The runtime handles two operations:
 | Component mounts | `GET endpoints.load` — loads the initial diagram     |
 | User saves       | `POST endpoints.save` — persists the current diagram |
 
-The initial diagram is fetched from `endpoints.load`. `initialNodes` / `initialEdges` on `<WorkflowBuilder.Root>` are used as the first frame (before the fetch resolves) and as a fallback when the load endpoint fails — non-2xx responses and network errors leave the editor showing whatever you passed in. Pass them if you want a meaningful skeleton instead of an empty canvas during load.
+Automatic saves POST to `endpoints.save` too, but only when the diagram has unsaved changes; see [Automatic saves](/guides/configuring-the-editor/#automatic-saves).
+
+The initial diagram is fetched from `endpoints.load`. When nothing is stored yet, answer with a 2xx status and an empty body or `null`: the editor then starts with an empty diagram (or with `initialNodes` / `initialEdges`, if you pass them) and saves normally. `{}` works too, but the editor then starts empty and ignores initial props such as `initialNodes` and `name`.
+
+A non-2xx response, a network error or a body that is not JSON is a failed load. The editor stays usable and shows `initialNodes` / `initialEdges`, but it refuses to save for the rest of that mount, so it never overwrites the diagram it could not load. `onLoad` receives `loadFailed: true`, so you can tell the user; see [Load behavior](/guides/configuring-the-editor/#load-behavior).
 
 ## Authenticating requests
 
@@ -64,11 +68,12 @@ The built-in `api` strategy issues plain `fetch()` calls with no auth headers. I
 
 ## Data format
 
-Both the GET response body and the POST request body use the same shape:
+Both the GET response body and the POST request body use the same shape, `IntegrationDataFormat`, exported from `@workflowbuilder/sdk`:
 
 ```typescript
 type IntegrationDataFormat = {
   name: string;
+  globalVariables: Record<string, unknown>; // variable definitions keyed by variable ID, {} when there are none
   layoutDirection: 'DOWN' | 'RIGHT';
   nodes: WorkflowBuilderNode[];
   edges: WorkflowBuilderEdge[];
@@ -77,7 +82,7 @@ type IntegrationDataFormat = {
 
 ## Snackbar feedback
 
-Workflow Builder automatically shows a success or error notification after each save attempt based on whether the response was `ok`.
+When the user saves (the Save button or `actions.save()`), Workflow Builder shows a success or error notification based on whether the response was `ok`. Automatic saves show none.
 
 ## When to use this strategy
 

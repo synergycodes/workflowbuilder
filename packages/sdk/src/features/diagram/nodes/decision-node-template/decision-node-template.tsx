@@ -1,16 +1,20 @@
-import { NodeDescription, NodeIcon, NodePanel, Status } from '@workflowbuilder/ui';
+import { NodeDescription, NodeIcon, NodePanel } from '@workflowbuilder/ui';
 import { Handle } from '@xyflow/react';
 import clsx from 'clsx';
 import { memo, useMemo } from 'react';
 
-import { Icon } from '@workflow-builder/icons';
-
 import styles from './decision-node-template.module.css';
 
-import type { IconType } from '../../../../node/common';
+import { Icon } from '../../../../icon/icon';
+import type { IconType, NodeIconAccent } from '../../../../node/common';
 import type { LayoutDirection } from '../../../../node/common';
 import type { DecisionBranch } from '../../../json-form/types/controls';
 import { OptionalNodeContent } from '../../../plugins-core/components/diagram/optional-node-content';
+import {
+  NodeOverlaySlots,
+  OptionalNodeFooter,
+  OptionalNodeHeaderEnd,
+} from '../../../plugins-core/components/diagram/optional-node-run-status-slots';
 import { getHandleId } from '../../handles/get-handle-id';
 import { getHandlePosition } from '../../handles/get-handle-position';
 import { getHandlesAlignment } from '../../handles/get-handles-alignment';
@@ -19,16 +23,17 @@ import { BranchesContainer } from './components/branches-container';
 type Props = {
   id: string;
   icon: IconType;
+  accent?: NodeIconAccent;
   label: string;
   description: string;
   selected?: boolean;
   /** Render the Node Disabled variant (palette entries that cannot be added). */
   disabled?: boolean;
   layoutDirection?: LayoutDirection;
-  isConnecting?: boolean;
   showHandles?: boolean;
   isValid?: boolean;
   decisionBranches?: DecisionBranch[];
+  isAddDisabled?: boolean;
   onAddBranch?: () => void;
 };
 
@@ -36,6 +41,7 @@ export const DecisionNodeTemplate = memo(
   ({
     id,
     icon,
+    accent,
     label,
     description,
     showHandles,
@@ -44,9 +50,10 @@ export const DecisionNodeTemplate = memo(
     isValid,
     decisionBranches,
     layoutDirection = 'RIGHT',
+    isAddDisabled = false,
     onAddBranch,
   }: Props) => {
-    const iconElement = useMemo(() => <Icon name={icon} size="large" />, [icon]);
+    const iconElement = useMemo(() => <Icon name={icon} size="inherit" />, [icon]);
 
     const handleTargetId = getHandleId({ handleType: 'target' });
     const handleTargetPosition = getHandlePosition({ direction: layoutDirection, handleType: 'target' });
@@ -62,20 +69,27 @@ export const DecisionNodeTemplate = memo(
         className={clsx(styles['decision-node'], { [styles['decision-node--down']]: layoutDirection === 'DOWN' })}
       >
         <NodePanel.Header>
-          <NodeIcon icon={iconElement} disabled={disabled} />
+          <NodeIcon icon={iconElement} accent={accent} disabled={disabled} />
           <NodeDescription label={label} description={description} disabled={disabled} />
+          {isCanvasNode && <OptionalNodeHeaderEnd nodeId={id} />}
         </NodePanel.Header>
-        <NodePanel.Content isVisible={isCanvasNode}>
+        <NodePanel.Content visible={isCanvasNode}>
           <OptionalNodeContent nodeId={id}>
-            <Status status={isValid === false ? 'invalid' : undefined} />
             <BranchesContainer
               layoutDirection={layoutDirection}
               decisionBranches={decisionBranches ?? []}
+              isAddDisabled={isAddDisabled}
               onAddBranch={onAddBranch}
             />
           </OptionalNodeContent>
         </NodePanel.Content>
-        <NodePanel.Handles isVisible={isCanvasNode} alignment={handlesAlignment}>
+        <NodePanel.Footer visible={isCanvasNode}>
+          <OptionalNodeFooter nodeId={id} />
+        </NodePanel.Footer>
+        <NodePanel.Overlay visible={isCanvasNode}>
+          <NodeOverlaySlots nodeId={id} isValid={isValid} />
+        </NodePanel.Overlay>
+        <NodePanel.Handles visible={isCanvasNode} alignment={handlesAlignment}>
           <Handle id={handleTargetId} position={handleTargetPosition} type="target" />
         </NodePanel.Handles>
       </NodePanel.Root>

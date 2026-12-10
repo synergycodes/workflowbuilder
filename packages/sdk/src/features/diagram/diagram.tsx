@@ -51,13 +51,13 @@ const SDK_DEFAULT_FLOW_PROPS = {
 } satisfies WorkflowBuilderReactFlowProps;
 
 /**
- * Props accepted by {@link DiagramContainer}. Use this when typing a
- * `registerComponentDecorator<DiagramContainerProps>('DiagramContainer', …)`
+ * Props accepted by `<WorkflowBuilder.Canvas />`. Use this when typing a
+ * `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`
  * call.
  *
  * @category Components
  */
-export type DiagramContainerProps = {
+export type WorkflowBuilderCanvasProps = {
   /**
    * Extra edge types forwarded to ReactFlow alongside the built-in `'labelEdge'`
    * and any Root-level `edgeTemplates`. Merged last, so a key here intentionally
@@ -70,15 +70,15 @@ export type DiagramContainerProps = {
 /**
  * The xyflow canvas — renders nodes, edges, the palette drop target, and
  * wires up selection / drag / connect / delete behaviour against the SDK's
- * store. Re-exported publicly as `DiagramContainer` and as
+ * store. Re-exported publicly as `WorkflowBuilderCanvas` and as
  * `WorkflowBuilder.Canvas`; mount it directly when assembling a custom
- * layout, or decorate via `registerComponentDecorator<DiagramContainerProps>('DiagramContainer', …)`.
+ * layout, or decorate via `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`.
  */
-function DiagramContainerComponent({ edgeTypes = {} }: DiagramContainerProps) {
+function DiagramContainerComponent({ edgeTypes = {} }: WorkflowBuilderCanvasProps) {
   const {
     nodes,
     edges,
-    isReadOnlyMode,
+    isReadOnly,
     onNodesChange,
     onEdgesChange,
     onEdgeMouseEnter,
@@ -156,7 +156,7 @@ function DiagramContainerComponent({ edgeTypes = {} }: DiagramContainerProps) {
 
   const onBeforeDelete: OnBeforeDelete<WorkflowBuilderNode, WorkflowBuilderEdge> = useCallback(
     async ({ nodes, edges }) => {
-      if (isReadOnlyMode) {
+      if (isReadOnly) {
         return false;
       }
 
@@ -176,7 +176,7 @@ function DiagramContainerComponent({ edgeTypes = {} }: DiagramContainerProps) {
         });
       });
     },
-    [isReadOnlyMode, openDeleteConfirmationModal],
+    [isReadOnly, openDeleteConfirmationModal],
   );
 
   return (
@@ -204,22 +204,22 @@ function DiagramContainerComponent({ edgeTypes = {} }: DiagramContainerProps) {
         onDragOver={onDragOver}
         onDrop={onDrop}
         connectionLineComponent={TemporaryEdge}
-        nodesConnectable={!isReadOnlyMode}
-        nodesDraggable={!isReadOnlyMode}
+        nodesConnectable={!isReadOnly}
+        nodesDraggable={!isReadOnly}
         isValidConnection={isValidConnection}
       >
-        <Background color="var(--wb-ds-ui-bg-canvas-dots)" bgColor="var(--wb-public-background-color)" />
+        <Background color="var(--wb-public-canvas-grid-color)" bgColor="var(--wb-public-background-color)" />
       </ReactFlow>
     </div>
   );
 }
 
 /**
- * Public canvas component. Mount directly via `<DiagramContainer />` /
- * `<WorkflowBuilder.Canvas />` when assembling a custom layout, or decorate
+ * Public canvas component. Mount directly via `<WorkflowBuilder.Canvas />` /
+ * `<WorkflowBuilderCanvas />` when assembling a custom layout, or decorate
  * the slot through
- * `registerComponentDecorator<DiagramContainerProps>('DiagramContainer', …)`.
+ * `registerComponentDecorator<WorkflowBuilderCanvasProps>('Canvas', …)`.
  *
  * @category Components
  */
-export const DiagramContainer = withOptionalComponentPlugins(DiagramContainerComponent, 'DiagramContainer');
+export const DiagramContainer = withOptionalComponentPlugins(DiagramContainerComponent, 'Canvas');

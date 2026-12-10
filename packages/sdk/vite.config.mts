@@ -6,11 +6,12 @@ import { type Plugin, defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import svgr from 'vite-plugin-svgr';
 
+import { editorPostcssPlugins } from '../ui/postcss-pipeline.mjs';
 import { copyUiFontAssets } from './font-assets.mjs';
 
 // Packages that must NOT be bundled into the SDK build. Two reasons:
 // 1. Singleton hazards — i18next translation registry, zustand store
-//    identity, immer's `setAutoFreeze` + draft `instanceof`, JsonForms
+//    identity, JsonForms
 //    React contexts, and React itself all break when two copies of the
 //    library exist in the consumer's runtime. Externalizing forces the
 //    build to reference a single installed copy.
@@ -21,16 +22,15 @@ import { copyUiFontAssets } from './font-assets.mjs';
 // This list is INTENTIONALLY broader than `peerDependencies`. Only the
 // libraries a consumer touches directly (react, react-dom, @xyflow/react,
 // zustand) are peers; the rest (the JsonForms packages, immer, the
-// i18next family, @base-ui/react, @phosphor-icons/react) are regular
+// i18next family, @base-ui/react) are regular
 // `dependencies` so consumers don't have to install them by hand. Keeping
 // the latter externalized (not bundled) still lets package managers dedupe
 // them to a single copy via the caret ranges — bundling would instead
 // hard-code a second copy and reintroduce the singleton hazards above. So:
 // externalize all of them, but only declare the consumer-facing ones as
 // peers.
-// @base-ui/react and @phosphor-icons/react are here even though the SDK
-// only imports @phosphor-icons/react directly — @base-ui/react is pulled
-// in transitively through the bundled @workflowbuilder/ui and would
+// @base-ui/react is here even though the SDK does not import it directly:
+// it is pulled in transitively through the bundled @workflowbuilder/ui and would
 // otherwise get inlined a second time alongside the copy @workflowbuilder/ui
 // (or the consumer app) already ships.
 // Anything not on this list (clsx, notistack, remeda, ace-builds,
@@ -48,7 +48,6 @@ const EXTERNAL_PACKAGES = [
   'immer',
   'zustand',
   '@base-ui/react',
-  '@phosphor-icons/react',
 ];
 
 const isExternalPackage = (id: string) =>
@@ -85,7 +84,10 @@ function emitUiFontAssets(): Plugin {
         );
       }
 
-      const fontStyles = fs.readFileSync(fontStylesPath, 'utf8').replace(/^@layer ui\.base, ui\.component;\s*/, '');
+      const layerOrder = fs
+        .readFileSync(path.resolve(import.meta.dirname, '../ui/src/styles/layers.css'), 'utf8')
+        .trim();
+      const fontStyles = fs.readFileSync(fontStylesPath, 'utf8').replace(layerOrder, '').trimStart();
       const stylesheet = fs
         .readFileSync(stylesheetPath, 'utf8')
         .replaceAll(/@font-face\s*{(?=[^{}]*font-family:\s*["']?(?:Poppins|Inter)["']?\s*;)[^{}]*}/g, '');
@@ -110,22 +112,33 @@ export default defineConfig(({ command }) => ({
       rollupTypes: true,
       tsconfigPath: './tsconfig.json',
       include: ['src/**/*'],
-      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx', 'src/__shims__/**/*'],
+      exclude: ['src/**/*.spec.ts', 'src/**/*.spec.tsx'],
       // Inline types from workspace-internal packages so external consumers
       // don't need to install them. Both packages are bundled into the SDK's
       // runtime (not externalized in Vite's build), so their types must be
-      // inlined too - otherwise dist/index.d.ts would reference
-      // @workflowbuilder/ui, which the SDK does not declare as a dependency.
-      bundledPackages: ['@workflow-builder/icons', '@workflowbuilder/ui'],
+      // inlined too - otherwise dist/index.d.ts would reference packages the
+      // SDK does not declare as dependencies.
+      bundledPackages: ['@workflowbuilder/ui', '@workflow-builder/types'],
       // The one type we can't reach from source alone — the ai-tools-control
       // depends on a few @jsonforms types we export for consumer convenience.
       insertTypesEntry: true,
+      // The plugin only logs declaration errors, and a type it cannot emit then ships as an import of a missing file.
+      afterDiagnostic(diagnostics) {
+        if (diagnostics.length > 0) {
+          throw new Error(`Type declarations failed with ${diagnostics.length} error(s); see the log above.`);
+        }
+      },
     }),
   ],
   resolve: {
     alias: {
       '@/assets': path.resolve(import.meta.dirname, 'src/assets'),
       '@': path.resolve(import.meta.dirname, 'src'),
+    },
+  },
+  css: {
+    postcss: {
+      plugins: editorPostcssPlugins('sdk'),
     },
   },
   // Inline `process.env.NODE_ENV` at SDK build time. The SDK bundles deps

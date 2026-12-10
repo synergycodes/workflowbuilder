@@ -1,15 +1,10 @@
-import { useContext, useMemo } from 'react';
+import { useContext } from 'react';
 
-import { openExportModal } from '../features/integration/components/import-export/export-modal/open-export-modal';
-import { openImportModal } from '../features/integration/components/import-export/import-modal/open-import-modal';
 import { IntegrationContext } from '../features/integration/components/integration-variants/context/integration-context-wrapper';
-import { openModalWorkflowSettings } from '../features/variables/modals/modal-settings';
-import type { LayoutDirection } from '../node/common';
-import { getStoreNodes, setStoreNodes } from '../store/slices/diagram-slice/actions';
-import { useStore } from '../store/store';
+import type { DiagramModel, LayoutDirection } from '../node/common';
 import type { DidSaveStatus } from '../types/integration';
-import { type Theme, getTheme, setTheme } from './theme';
-import { useFitView } from './use-fit-view';
+import type { Theme } from './theme';
+import type { WorkflowBuilderLanguage } from './use-workflow-builder-state';
 
 /**
  * Optional side effects for a layout-direction *toggle*.
@@ -32,13 +27,23 @@ export type LayoutChangeOptions = {
 
 /**
  * Imperative action surface for a custom layout that omits
- * `<WorkflowBuilder.TopBar />`. Mirrors every command the built-in app bar
- * exposes (`save`, modal openers, read-only and theme toggles) and adds
- * programmatic layout-direction control, which the bar itself does not offer.
+ * `<WorkflowBuilder.EditorHeader />`. Mirrors every command the built-in editor header
+ * exposes (`save`, modal openers, read-only and theme toggles, Clean up, Save as PDF,
+ * Publish), and also sets the layout direction on its own, which the header does only as
+ * part of Clean up, and loads a workflow of the app's own (`loadWorkflow`).
  *
- * Stable across renders while the active integration and the mounted
- * React Flow instance are stable (layout actions close over the fit-view
- * callback, which is keyed on that instance).
+ * The same object for the whole Root mount: every action reads the current canvas,
+ * integration and read-only mode when it is called, so it is safe to keep, e.g. from
+ * `onLoad`. Once the Root unmounts, every action does nothing and `save()` resolves
+ * `'error'` without sending data.
+ *
+ * Actions that change the persisted diagram (`loadWorkflow`, `setWorkflowName`, `deleteSelection`,
+ * `setLayoutDirection`, `toggleLayoutDirection`, `cleanUp`) or open the template picker or the
+ * import modal (`openTemplates`, `openImport`) do nothing while the editor is in read-only mode.
+ *
+ * `cleanUp`, `saveAsPdf` and `publish` run what the host supplies through
+ * `<EditorHeaderCleanUp>`, `<EditorHeaderSaveAsPdf>` and `<EditorHeaderPublish>`, and do
+ * nothing while it supplies none (`useWorkflowBuilderState().availableActions`).
  *
  * @category Hooks
  */
@@ -51,12 +56,32 @@ export type WorkflowBuilderActions = {
   openImport: () => void;
   /** Open the export-diagram modal. */
   openExport: () => void;
+  /** Open the template picker modal. */
+  openTemplates: () => void;
+  /**
+   * Replace the diagram in the editor with `model`: its nodes, edges, name and layout
+   * direction. The same as picking it in the built-in template selector: nodes snap to the
+   * canvas grid (`reactFlowProps.snapGrid`), the change is recorded for undo, and the view fits the new diagram if the canvas has
+   * mounted; before that, the canvas's own first fit applies (`reactFlowProps.fitView`).
+   * Global variables are kept.
+   */
+  loadWorkflow: (model: DiagramModel) => void;
   /** Flip read-only mode. */
   toggleReadOnly: () => void;
   /** Set read-only mode explicitly. */
   setReadOnly: (value: boolean) => void;
+  /** Flip the palette's open/closed state. */
+  togglePalette: () => void;
+  /** Set the palette's open/closed state explicitly. */
+  setPaletteOpen: (open: boolean) => void;
+  /** Flip the properties panel's open/closed state. */
+  togglePropertiesPanel: () => void;
+  /** Set the properties panel's open/closed state explicitly. */
+  setPropertiesPanelOpen: (open: boolean) => void;
+  /** Filter the palette's node list by a case-insensitive match on each item's translated label. */
+  setPaletteFilter: (query: string) => void;
   /** Flip the editor theme between `'light'` and `'dark'`. */
-  toggleDarkMode: () => void;
+  toggleTheme: () => void;
   /** Set the editor theme explicitly. */
   setTheme: (theme: Theme) => void;
   /**
@@ -71,15 +96,44 @@ export type WorkflowBuilderActions = {
    * afterwards.
    */
   toggleLayoutDirection: (options?: LayoutChangeOptions) => void;
+  /**
+   * Delete every selected node and edge, through the same confirmation and
+   * undo path as pressing the Delete key. No-op when nothing is selected,
+   * and until the canvas (`<WorkflowBuilder.Canvas />`) has mounted.
+   */
+  deleteSelection: () => void;
+  /** Switch the active editor language. */
+  setLanguage: (code: WorkflowBuilderLanguage) => void;
+  /**
+   * Rename the current workflow. An empty name is allowed; a name longer
+   * than 128 characters is ignored (with a console warning) rather than
+   * truncated.
+   */
+  setWorkflowName: (name: string) => void;
+  /**
+   * Run the supplied Clean up. A `direction` different from the current one is set and tracked
+   * for undo first; anything other than `'RIGHT'` or `'DOWN'` (such as a click event) keeps the
+   * current one. Does nothing in read-only mode, on an empty canvas, while a previous clean-up is
+   * pending, or when called from inside the supplied Clean up. The promise settles when the host's
+   * does and never rejects: a host throw or rejection is logged with `console.error` and ends the
+   * busy state, if one started.
+   */
+  cleanUp: (direction?: LayoutDirection) => Promise<void>;
+  /** Run the supplied Save as PDF. */
+  saveAsPdf: () => void;
+  /** Run the supplied Publish. Does nothing unless the supplied version is a draft. */
+  publish: () => void;
 };
 
 /**
- * Returns a stable object of action callbacks: every command the built-in
- * `<WorkflowBuilder.TopBar />` offers, plus programmatic layout-direction
- * control. Use it from a custom header / toolbar when omitting the bar.
+ * Returns the Root's action object, the same one `onLoad` receives: every command the built-in
+ * `<WorkflowBuilder.EditorHeader />` offers, plus setting the layout direction without a
+ * clean-up and loading a workflow of the app's own. Use it from a custom header or toolbar
+ * when omitting the editor header.
  *
- * Must be called from a descendant of `<WorkflowBuilder.Root>`; `save`
- * reads the active integration via React context.
+ * Must be called from a descendant of `<WorkflowBuilder.Root>`: `save` reads the active
+ * integration through React context, so outside Root `save()` logs an error and resolves
+ * to `'error'`.
  *
  * @example
  * ```tsx
@@ -97,42 +151,5 @@ export type WorkflowBuilderActions = {
  * @category Hooks
  */
 export function useWorkflowBuilderActions(): WorkflowBuilderActions {
-  const { onSave } = useContext(IntegrationContext);
-  const setToggleReadOnlyMode = useStore((s) => s.setToggleReadOnlyMode);
-  const setStoreLayoutDirection = useStore((s) => s.setLayoutDirection);
-  const fitView = useFitView();
-
-  return useMemo<WorkflowBuilderActions>(
-    () => ({
-      save: () => onSave({ isAutoSave: false }),
-
-      openSettings: openModalWorkflowSettings,
-      openImport: openImportModal,
-      openExport: openExportModal,
-
-      toggleReadOnly: () => setToggleReadOnlyMode(),
-      setReadOnly: (value) => setToggleReadOnlyMode(value),
-
-      toggleDarkMode: () => setTheme(getTheme() === 'light' ? 'dark' : 'light'),
-      setTheme: (theme) => setTheme(theme),
-
-      setLayoutDirection: (direction) => setStoreLayoutDirection(direction),
-      toggleLayoutDirection: ({ flipPositions, fitView: doFitView } = {}) => {
-        setStoreLayoutDirection(useStore.getState().layoutDirection === 'RIGHT' ? 'DOWN' : 'RIGHT');
-
-        // Naive x/y mirror. Goes through setStoreNodes so the nodes stay on
-        // the same mutation path as the rest of the editor (schema re-validation
-        // included); positions can't change validation, but consistency matters
-        // more than the redundant pass.
-        if (flipPositions) {
-          setStoreNodes(
-            getStoreNodes().map((node) => ({ ...node, position: { x: node.position.y, y: node.position.x } })),
-          );
-        }
-
-        if (doFitView) fitView();
-      },
-    }),
-    [onSave, setToggleReadOnlyMode, setStoreLayoutDirection, fitView],
-  );
+  return useContext(IntegrationContext).actions;
 }

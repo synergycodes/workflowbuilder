@@ -1,6 +1,14 @@
-import { Icon, OptionalNodeContent, defineNodeTemplate, getHandleId } from '@workflowbuilder/sdk';
-import type { NodeDataProperties, WorkflowNodeTemplateProps } from '@workflowbuilder/sdk';
-import { NodeDescription, NodeIcon, NodePanel, Status } from '@workflowbuilder/ui';
+import {
+  Icon,
+  NodeOverlaySlots,
+  OptionalNodeContent,
+  OptionalNodeFooter,
+  OptionalNodeHeaderEnd,
+  defineNodeTemplate,
+  getHandleId,
+} from '@workflowbuilder/sdk';
+import type { NodeDataProperties, WorkflowBuilderNodeTemplateProps } from '@workflowbuilder/sdk';
+import { NodeDescription, NodeIcon, NodePanel } from '@workflowbuilder/ui';
 import { Handle, Position } from '@xyflow/react';
 import clsx from 'clsx';
 import { memo, useMemo } from 'react';
@@ -34,6 +42,7 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
     ({
       id,
       icon,
+      accent,
       label,
       description,
       data,
@@ -42,8 +51,8 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
       layoutDirection = 'RIGHT',
       showHandles = true,
       isValid,
-    }: WorkflowNodeTemplateProps<HumanDecisionProperties>) => {
-      const iconElement = useMemo(() => <Icon name={icon} size="large" />, [icon]);
+    }: WorkflowBuilderNodeTemplateProps<HumanDecisionProperties>) => {
+      const iconElement = useMemo(() => <Icon name={icon} size="inherit" />, [icon]);
       const decisionRequest = data?.properties.decisionRequest;
       const actions = useMemo(() => routedActions(decisionRequest), [decisionRequest]);
 
@@ -53,12 +62,12 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
       return (
         <NodePanel.Root selected={selected} disabled={disabled}>
           <NodePanel.Header>
-            <NodeIcon icon={iconElement} disabled={disabled} />
+            <NodeIcon icon={iconElement} accent={accent} disabled={disabled} />
             <NodeDescription label={label} description={description} disabled={disabled} />
+            {isCanvasNode && <OptionalNodeHeaderEnd nodeId={id} />}
           </NodePanel.Header>
-          <NodePanel.Content isVisible={isCanvasNode}>
+          <NodePanel.Content visible={isCanvasNode}>
             <OptionalNodeContent nodeId={id}>
-              <Status status={isValid === false ? 'invalid' : undefined} />
               {actions.length > 0 && (
                 <div className={clsx(styles['actions'], { [styles['actions--vertical']]: isHorizontal })}>
                   {actions.map(({ label: actionLabel, port }) => (
@@ -70,9 +79,16 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
                 </div>
               )}
             </OptionalNodeContent>
-            <DecisionWaitingFooter nodeId={id} nodeLabel={label} />
           </NodePanel.Content>
-          <NodePanel.Handles isVisible={isCanvasNode} alignment={isHorizontal ? 'header' : 'center'}>
+          <NodePanel.Footer visible={isCanvasNode}>
+            <OptionalNodeFooter nodeId={id}>
+              <DecisionWaitingFooter nodeId={id} nodeLabel={label} />
+            </OptionalNodeFooter>
+          </NodePanel.Footer>
+          <NodePanel.Overlay visible={isCanvasNode}>
+            <NodeOverlaySlots nodeId={id} isValid={isValid} />
+          </NodePanel.Overlay>
+          <NodePanel.Handles visible={isCanvasNode} alignment={isHorizontal ? 'header' : 'center'}>
             <Handle
               id={getHandleId({ handleType: 'target' })}
               type="target"

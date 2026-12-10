@@ -23,10 +23,10 @@ export default {
       project: ['src/**/*.{ts,tsx}', '!src/app/plugins/**/libs/**/*.{ts,tsx}'],
       ignoreDependencies: ['anymatch', 'javascript-obfuscator', 'html-to-image', 'jspdf', 'libavoid-js', 'web-worker'],
     },
-    'apps/icons': {
-      entry: ['index.ts', 'src/generate-icons.ts'],
-      project: '**/*.{ts,tsx}',
-      ignoreDependencies: ['@phosphor-icons/core', '@svgr/core'],
+    'apps/e2e': {
+      // Playwright loads global-setup.ts by the path in its config, so nothing imports it.
+      entry: ['playwright.config.ts', 'src/stack/global-setup.ts', 'tests/**/*.spec.ts'],
+      project: ['src/**/*.ts', 'tests/**/*.ts', 'playwright.config.ts'],
     },
     'apps/tools': {
       entry: ['src/scripts/*.ts'],

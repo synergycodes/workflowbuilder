@@ -35,21 +35,21 @@ export function Item({
     return null;
   }
 
-  const { selectedValue, onSelect, shape, size, navVariant } = context;
+  const { selectedValue, onSelect, shape, variant, size, navShape } = context;
   const isSelected = selectedValue === value;
 
   return (
     <NavButton
       aria-pressed={isSelected}
-      className={clsx(itemShapeStyles['item'], itemShapeStyles[shape], className)}
-      isSelected={isSelected}
+      className={clsx(itemShapeStyles['item'], itemShapeStyles[shape], itemShapeStyles[variant], className)}
+      selected={isSelected}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
-        onSelect(event, value);
+        onSelect(value, event);
         onClick?.(event);
       }}
       prefixIcon={prefixIcon}
+      shape={navShape}
       size={size}
-      variant={navVariant}
       suffixIcon={suffixIcon}
       {...buttonProps}
     >

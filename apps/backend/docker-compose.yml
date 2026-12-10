@@ -20,11 +20,18 @@ services:
       - '127.0.0.1:5433:5432'
     volumes:
       - temporal-db-data:/var/lib/postgresql/data
+    # auto-setup exits instead of retrying when Postgres is still starting up.
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'temporal', '-d', 'temporal']
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   temporal:
     image: temporalio/auto-setup:latest
     depends_on:
-      - temporal-db
+      temporal-db:
+        condition: service_healthy
     environment:
       DB: postgres12
       DB_PORT: 5432

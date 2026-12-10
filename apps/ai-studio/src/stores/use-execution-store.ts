@@ -14,6 +14,8 @@ export type NodeExecutionState = {
   status: NodeExecutionStatus;
   output?: unknown;
   error?: { message: string; code?: string };
+  /** The handle the run left the node through, from `node_completed` / `node_failed`. */
+  nextPort?: string;
 };
 
 export type RunStatus = ExecutionStatus | 'idle' | 'disconnected';
@@ -26,7 +28,8 @@ export type DecisionDraft = {
   values?: Record<string, unknown>;
   /** The fields the form showed, so a field the draft was not taken under starts from the proposal. */
   fields?: string[];
-  reason?: string;
+  /** By the action's name, the reject's included. */
+  reasons?: Record<string, string>;
 };
 
 /** Where the decision sent for a wait stands until the run records it. */
@@ -240,11 +243,13 @@ function applyEventToNodeStates(event: ExecutionEvent, states: Record<string, No
       break;
     }
     case 'node_completed': {
-      states[event.nodeId] = { status: 'completed', output: event.payload.output };
+      const { output, nextPort } = event.payload;
+      states[event.nodeId] = { status: 'completed', output, nextPort };
       break;
     }
     case 'node_failed': {
-      states[event.nodeId] = { status: 'failed', error: event.payload.error };
+      const { error, nextPort } = event.payload;
+      states[event.nodeId] = { status: 'failed', error, nextPort };
       break;
     }
     case 'node_skipped': {

@@ -16,6 +16,7 @@ import {
   type FieldRow,
   fieldModeOf,
   fieldRows,
+  isEveryFieldHidden,
   sourceHintOf,
   withFieldMode,
 } from './decision-fields';
@@ -53,6 +54,7 @@ describe('fieldRows', () => {
       ['replyDraft', 'Reply draft'],
       ['internalReasoning', 'Internal reasoning'],
       ['note', 'note'],
+      ['quantity', 'quantity'],
     ]);
   });
 
@@ -91,16 +93,34 @@ describe('sourceHintOf', () => {
   it('a source that declares only fields the form cannot show', () => {
     const unshowable = {
       type: 'object',
-      properties: { lines: { type: 'array', items: { type: 'string' } }, quantity: { type: 'integer' } },
+      properties: { lines: { type: 'array', items: { type: 'string' } }, quantity: { type: ['integer', 'null'] } },
     };
 
     expect(sourceHintOf('draft-1', 1, fieldRows(unshowable, empty))).toBe('noFields');
   });
 });
 
+describe('isEveryFieldHidden', () => {
+  const stored = { type: 'object', properties: { summary: { type: 'string', title: 'Summary' } } };
+  const readOnlyDate = { type: 'object', properties: { orderDate: { type: 'string', readOnly: true } } };
+  const storedUnshowable = { type: 'object', properties: { meta: { type: 'object' } } };
+
+  it.each([
+    ['no rows', undefined, empty, false],
+    ['a source that declares fields, every one Hidden', outputSchema, empty, true],
+    ['a source that declares fields, one Read-only', outputSchema, readOnlyDate, false],
+    ['only fields the source does not declare', undefined, stored, false],
+    ['declared fields all Hidden, plus a stored field the source does not declare', outputSchema, stored, false],
+    ['declared fields all Hidden, plus a stored field the form cannot show', outputSchema, storedUnshowable, true],
+    ['a source that declares no field the form can show', { type: 'object', properties: {} }, empty, false],
+  ] as const)('%s', (_case, source, schema, expected) => {
+    expect(isEveryFieldHidden(fieldRows(source, schema), schema)).toBe(expected);
+  });
+});
+
 describe('fieldModeOf', () => {
   it('reads every field of the palette preset as Hidden', () => {
-    expect(keysOf(empty).map((key) => fieldModeOf(empty, key))).toEqual(Array.from({ length: 5 }, () => 'hidden'));
+    expect(keysOf(empty).map((key) => fieldModeOf(empty, key))).toEqual(Array.from({ length: 6 }, () => 'hidden'));
   });
 
   it('reads the contract: left out is Hidden, readOnly is Read-only, listed in required is Required', () => {
@@ -118,6 +138,7 @@ describe('fieldModeOf', () => {
       'required',
       'readOnly',
       'editable',
+      'hidden',
       'hidden',
       'hidden',
     ]);
@@ -192,8 +213,11 @@ describe('withFieldMode', () => {
   it('drops a stored field of a type the editor cannot show once another field is picked', () => {
     const stored: JsonSchema = {
       type: 'object',
-      properties: { quantity: { type: 'integer' }, refundAmount: { type: 'number', title: 'Refund amount' } },
-      required: ['quantity'],
+      properties: {
+        lines: { type: 'array', items: { type: 'string' } },
+        refundAmount: { type: 'number', title: 'Refund amount' },
+      },
+      required: ['lines'],
     };
 
     const next = pick(stored, 'refundAmount', 'editable');

@@ -1,5 +1,7 @@
 import { Menu as MenuBase } from '@base-ui/react/menu';
-import { Check } from '@phosphor-icons/react';
+import checkBoldIcon from '@iconify-icons/ph/check-bold';
+import { Icon } from '@ui/components/icon';
+import type { ItemSize } from '@ui/shared/types/item-size';
 import clsx from 'clsx';
 
 import listItemSize from '@ui/shared/styles/list-item-size.module.css';
@@ -10,18 +12,21 @@ import { MenuItemProps } from './types';
 type Props = MenuItemProps & {
   /** Render as a radio item; set by `Menu` when the item list carries a selection. */
   radio?: boolean;
+  /** Set by `Menu` from its own `size`. */
+  size?: ItemSize;
 };
 
-// `selected` is consumed by `Menu` (radio group value); it is destructured here so
-// it never reaches the DOM element.
+// `selected` and `id` are consumed by `Menu` (radio group value, row key); they are
+// destructured here so they never reach the DOM element.
 export function MenuItem({
+  id: _id,
   icon,
   label,
   disabled,
   tone = 'default',
   selected: _selected,
   radio,
-  size = 'medium',
+  size = 'm',
   onClick,
 }: Props) {
   const className = clsx(listItemStyles['list-item'], listItemSize[size], {
@@ -34,7 +39,7 @@ export function MenuItem({
         {icon}
         {label}
         <MenuBase.RadioItemIndicator className={listItemStyles['indicator']}>
-          <Check weight="bold" />
+          <Icon icon={checkBoldIcon} />
         </MenuBase.RadioItemIndicator>
       </MenuBase.RadioItem>
     );

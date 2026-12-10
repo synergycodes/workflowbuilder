@@ -21,22 +21,27 @@ export type PropertiesBarItem = {
 };
 
 /**
- * Props accepted by {@link PropertiesBar}.
+ * Props the built-in properties panel passes to a decorator on the `'PropertiesPanel'` slot.
+ * `<WorkflowBuilder.PropertiesPanel />` itself takes no props.
  *
- * Provide localized labels (`headerLabel`, `deleteNodeLabel`,
+ * They carry localized labels (`headerLabel`, `deleteNodeLabel`,
  * `deleteEdgeLabel`), the active tab + change handler, and an optional
  * `tabs` array for extra tabs alongside the default "Properties" tab.
  * The Delete button shows only with `onDeleteClick`; a decorator on the
- * `'PropertiesBar'` slot that sets it to `undefined` removes the button.
+ * `'PropertiesPanel'` slot that sets it to `undefined` removes the button.
+ * In read-only mode the button is disabled and `onDeleteClick` is not called.
+ *
+ * The header shows the selected node's icon, label and type label, or the
+ * selected edge's icon, label and "Link".
  *
  * @category Components
  */
-export type PropertiesBarProps = PropertiesBarBaseProps & {
+export type WorkflowBuilderPropertiesPanelProps = PropertiesBarBaseProps & {
+  /** Header text while nothing is selected; a selected node or edge shows its own heading instead. */
   headerLabel: string;
   deleteNodeLabel: string;
   deleteEdgeLabel: string;
   tabs?: PropertiesBarTab[];
   onTabChange: (tab: string) => void;
-  onMenuHeaderClick?: () => void;
   onDeleteClick?: () => void;
 };

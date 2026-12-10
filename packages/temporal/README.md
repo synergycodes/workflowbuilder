@@ -8,11 +8,13 @@ Run [Workflow Builder](https://www.workflowbuilder.io) diagrams as durable [Temp
 - **Source:** <https://github.com/synergycodes/workflowbuilder/tree/main/packages/temporal>
 - **Changelog:** <https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/CHANGELOG.md>
 - **Issues:** <https://github.com/synergycodes/workflowbuilder/issues>
-- **Live demo:** <https://app.workflowbuilder.io/>
+- **Guide:** <https://www.workflowbuilder.io/docs/guides/use-with-temporal/>
+- **Sample:** <https://github.com/synergycodes/workflowbuilder/tree/main/examples/workflow-builder-temporal>
+- **Live demo:** <https://aistudio.workflowbuilder.io/>, AI Studio running on this plugin
 - **Requires:** Node.js 20.3 or newer, ESM. Tested on every pull request against the `1.23` line of the Temporal TypeScript SDK, and weekly against its newest release.
 - **Status:** pre-1.0. The API may still move between minor versions, see [Versioning and replay](#versioning-and-replay).
 
-Workflow Builder is a React SDK for a visual, flow-based workflow editor. What people draw on its canvas is a diagram: a JSON graph of typed nodes and edges. This package runs that graph on Temporal. A diagram becomes one Workflow Execution and each node becomes an Activity, so retries, timeouts, cancellation and full Event History come from Temporal. Each node activity carries the node's label as its Summary, so Event History reads like the diagram. It is a Temporal Plugin: it registers the activities that execute a graph and ships the workflow-side runner you re-export from your own workflows module.
+Workflow Builder is an open-source AI workflow orchestration framework. Its editor, `@workflowbuilder/sdk`, is a React package, and what people draw on the editor's canvas is a diagram: a JSON graph of typed nodes and edges. This package runs that graph on Temporal. A diagram becomes one Workflow Execution and each node becomes an Activity, so retries, timeouts, cancellation and full Event History come from Temporal. Each node activity carries the node's label as its Summary, so Event History reads like the diagram. It is a Temporal Plugin: it registers the activities that execute a graph and ships the workflow-side runner you re-export from your own workflows module.
 
 What it owns and what stays yours:
 
@@ -28,7 +30,7 @@ What it owns and what stays yours:
 npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @temporalio/client @temporalio/workflow @temporalio/plugin
 ```
 
-The `@temporalio/*` packages are peer dependencies, as in Temporal's own plugins, and **all of them have to be one version**. Temporal's packages pin each other exactly, and the activity context lives in module scope: a second copy of `@temporalio/activity` next to the worker's own makes `activityInfo()` come back empty at run time instead of failing at install. Listing them explicitly, at the version your worker uses, is what keeps a package manager from resolving a newer one for this package alone.
+The `@temporalio/*` packages are peer dependencies, as in Temporal's own plugins, and **all of them have to be one version**. Temporal's packages pin each other exactly, so a different version of one installs second copies of the others. Listing them explicitly, at the version your worker uses, is what keeps a package manager from resolving a newer one for this package alone.
 
 A backend that only starts and cancels runs uses `@temporalio/client` at run time, but declare the other peers too, at the same version, so the package manager does not pick its own. `@temporalio/worker` is the one it may leave out, and it is an optional peer for exactly that reason. This release is tested against the `1.23` line.
 
@@ -129,7 +131,32 @@ throw new PermanentNodeExecutionError('auth_rejected', 'API key rejected');
 throw new TransientNodeExecutionError('rate_limited', 'Rate limited');
 ```
 
-A permanent failure is not retried at all. A transient one retries up to the profile's `maximumAttempts`, and so does anything thrown unclassified. The error code and the attempt it died on land in the `node_failed` event.
+A permanent failure is not retried at all. A transient one retries up to the profile's `maximumAttempts`, and so does anything thrown unclassified. The error code and the attempt it died on land in the `node_failed` event. `node_completed` and `node_failed` also carry `nextPort`, the edge the run left the node through; how to read it, including runs recorded before it existed, is in the execution-core README under ["Per-node error policy"](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/README.md#per-node-error-policy).
+
+### Resolving `{{…}}` references
+
+A reference has the form `{{namespace.path}}`, for example `{{nodes.writer-1.response}}`. `resolveTemplate` resolves references against the `ExecutionContext` your executor receives, the same way the reference worker does:
+
+```ts
+import { resolveTemplate } from '@workflowbuilder/temporal';
+
+const prompt = resolveTemplate(node.config.systemPrompt, context);
+```
+
+Four namespaces resolve, each from one field of the context: `nodes` reads `nodeOutputs`, `trigger` reads `triggerPayload`, and `variables` and `global` read the fields of the same name. A plain reference that does not resolve throws. Two modifiers opt into a fallback instead: `{{nodes.writer-1.response?}}` yields `''`, and `{{nodes.writer-1.response | default:'n/a'}}` yields `n/a`. A value that is not a string is inserted as JSON.
+
+A reference has no whitespace inside the braces and no empty path segment: `{{ nodes.writer-1.response }}` fails as `template_malformed`. Whitespace is allowed only around the `|` and `:` of the `default` modifier. The variable picker of the Workflow Builder editor writes references in this form. The full grammar is in the execution-core README under ["Template references"](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/README.md#template-references).
+
+Both failures are a `PermanentNodeExecutionError`, so the node is not retried:
+
+- `template_malformed`: the reference does not follow the grammar, for example `{{nodes.writer?x}}`.
+- `template_unresolved`: the path, or the namespace, does not exist in the context.
+
+### Cancellation and Worker crashes
+
+The plugin does not heartbeat node activities. Cancelling a run therefore does not interrupt an executor that is already running: the run closes `cancelled` without waiting for it, while the executor runs to the end. Its side effects still happen, and its result is dropped.
+
+For the same reason, a Worker that crashes in the middle of a node is noticed only when that node's [`startToCloseTimeout`](https://docs.temporal.io/encyclopedia/detecting-activity-failures#start-to-close-timeout) expires. The node then gets its next attempt, if its profile allows one. A shorter `startToCloseTimeout` for that node type makes Temporal notice sooner. It still has to cover how long the node really runs.
 
 ## Client
 
@@ -172,7 +199,7 @@ Three things are deliberately yours, and knowing which they are makes debugging 
 
 `/workflow` is the only entry point that is safe inside Temporal's V8 sandbox. The split also means a backend that only starts runs never pulls in the worker package and its native binary.
 
-Also exported, for the pieces the quick start does not touch: `DEFAULT_NODE_ACTIVITY_PROFILE` and `DEFAULT_DATABASE_ACTIVITY_PROFILE` are what every activity gets unless a profile says otherwise; `assertNodeActivityProfiles` and `resolveNodeActivityOptions` check a profile map in worker setup, before the sandbox would; `PermanentNodeExecutionError` and `TransientNodeExecutionError` (both extending `NodeExecutionError`) let an executor say whether a failure deserves another attempt. The rules behind profiles are in [activity-profiles.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/activity-profiles.md); how node labels reach Event History is in [event-history-labels.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/event-history-labels.md).
+Also exported, for the pieces the quick start does not touch: `DEFAULT_NODE_ACTIVITY_PROFILE` and `DEFAULT_DATABASE_ACTIVITY_PROFILE` are what every activity gets unless a profile says otherwise; `PermanentNodeExecutionError` and `TransientNodeExecutionError` (both extending `NodeExecutionError`) let an executor say whether a failure deserves another attempt. The rules behind profiles are in [activity-profiles.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/activity-profiles.md); how node labels reach Event History is in [event-history-labels.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/event-history-labels.md).
 
 ## Pausing a run for a human
 
@@ -291,7 +318,7 @@ This package carries two contracts, not one. The API is the ordinary semver surf
 | minor   | additions only           | histories still replay; new behaviour sits behind `patched()`       |
 | major   | breaking changes allowed | replay may break, and the release notes say to drain in-flight runs |
 
-Pre-1.0 the API surface may still move between minor versions. It is reviewed deliberately, not incidentally. The replay column has no such exception: a 0.x minor still replays histories recorded by earlier 0.x versions. It holds forward only: a worker rolled back below a version cannot replay the runs that version started, so do not roll back while such runs are open. Each `patched()` id lives in `@workflow-builder/execution-core` as a `PatchId`, with the version it came from; one can go only with a major whose notes ask to drain the runs that predate it.
+Pre-1.0 the API surface may still move between minor versions. It is reviewed deliberately, not incidentally. The replay column has no such exception: a 0.x minor still replays histories recorded by earlier 0.x versions. It holds forward only. A run that already took a branch a version added behind `patched()`, whichever version started it, may no longer replay on a worker rolled back below that version: if the branch issued different commands, the Workflow Task fails with a nondeterminism error and retries until a worker of that version or newer returns. So do not roll back while such runs are open. Each `patched()` id lives in `@workflow-builder/execution-core` as a `PatchId`, with the version it came from; one can go only with a major whose notes ask to drain the runs that predate it.
 
 Two notes on the moving parts underneath: Temporal's plugin API is marked experimental upstream, and this package is deliberately a thin layer over `SimplePlugin` to keep that exposure small. The package ships as ESM only.
 

@@ -1,5 +1,5 @@
 /**
- * The `icon` prop of `Accordion`, `IconSwitch` and `Modal`.
+ * The `icon` prop shared by the components that show an icon.
  *
  * @category Shared
  */

@@ -2,7 +2,7 @@
 
 > **Note:** setup is in [root README "Path C. Run the full stack demo"](../../README.md#path-c-run-the-full-stack-demo). This file documents the worker's internals.
 
-Background process that executes workflow graphs submitted by the backend. Currently backed by Temporal; structured so other engines (in-memory, BullMQ, …) can slot in without touching domain logic.
+Background process that executes workflow graphs submitted by the backend. A Temporal Worker built on `@workflowbuilder/temporal`; the domain logic in `execution-core` has no Temporal dependency.
 
 ## Role
 
@@ -103,9 +103,13 @@ Each judgment is made at the throw site that owns the error. The runner and the 
 | AI Agent: `AI_*` variables missing                             | permanent | `ai_not_configured`                         |
 | AI Agent, Decision: template reference malformed or unresolved | permanent | `template_malformed`, `template_unresolved` |
 | Decision: no branch matched                                    | permanent | `no_branch_matched`                         |
-| Human decision: node carries no decision request               | permanent | `decision_request_missing`                  |
+| Human decision or Review: node carries no decision request     | permanent | `decision_request_missing`                  |
 
 The provider's own error is attached as `cause`, and `node_failed` reports the deepest non-empty cause's text, so the provider's message reaches the UI as it did before classification. A refused connection is the exception: the SDK reports it as `Cannot connect to API:` with nothing after the colon, because the reason sits in an `AggregateError` it wraps — one entry per address tried. Only messages survive the activity boundary, so the classifier attaches the first entry (`connect ECONNREFUSED ::1:11434`) as the cause instead of the SDK error. The classifier's own message, which names the HTTP status, is one level up and visible only in Temporal's failure record. 409 is permanent on purpose, unlike the AI SDK's own retry default: no chat provider is known to answer 409 for a condition a retry would clear. Two kinds of SDK error stay unclassified and keep the profile's uniform retry: a response the SDK could not parse (a 2xx with a non-JSON body, typically a proxy answering with HTML) and errors raised without any provider response (a malformed tool call from the model, no output generated), which describe model behaviour a retry can change. Marking a failure transient does not buy extra attempts — the node profile still caps them.
+
+## Template references
+
+The AI Agent's `systemPrompt` and both sides of a Decision condition (`x`, `y`) pass through `resolveTemplate` from `@workflow-builder/execution-core` before the node runs. A reference is accepted only in the form the variable picker stores it: `{{namespace.path}}` with no whitespace inside the braces and no empty path segment, e.g. `{{nodes.writer-1.response}}`, `{{trigger.email?}}`, `{{variables.tone | default:'neutral'}}`. `{{ nodes.x }}`, `{{nodes.x }}` and `{{nodes.x? }}` fail the node as a permanent `template_malformed`; whitespace is tolerated only around the `|` and `:` of the `default` modifier. A hand-written prompt that padded the braces for readability has to drop the padding. `@workflowbuilder/temporal` exports the same resolver as `resolveTemplate`, so executors outside this repository follow the same grammar, and a change to it ships in a release of that package. The three forms, the strict-by-default reasoning and the full grammar are in the [execution-core README](../../packages/execution-core/README.md#template-references); the user-facing rule is in the [variable picker guide](../docs/src/content/docs/guides/use-variable-picker.mdx).
 
 ## AI Agent structured output
 
@@ -115,12 +119,6 @@ The model is created with `supportsStructuredOutputs: true`. Without that flag t
 
 The worker forwards the schema untouched and does not validate the answer against it: for a plain JSON Schema the SDK only parses the answer as JSON, so an endpoint that ignores the schema hands the node whatever JSON came back. The model still does not see the schema as authored. The backend stores the snapshot as `jsonb`, which does not keep object key order (Postgres puts shorter keys first), and in strict mode OpenAI generates fields in schema order: the Refund Review preset reaches the model as `orderDate`, `replyDraft`, `refundAmount`, `internalReasoning`, so no field can be pinned first. An answer the SDK cannot parse as JSON fails with `NoObjectGeneratedError`, which is not a provider error, so it stays unclassified. An answer that ends on anything but a `stop` finish, whether truncated (`length`), filtered (`content-filter`), or still calling a tool on the loop's last step (`tool-calls`, from an endpoint that ignores `tool_choice: 'none'`), fails the node as a transient `structured_output_incomplete`, whose message names the finish reason the SDK's own `No output generated.` leaves out.
 
-## Adding a new engine
+## Where the engine is wired
 
-1. Create `src/engines/<name>/` with:
-   - a bootstrap (equivalent of `worker.ts`) that wires up `NodeExecutorRegistry` and connects to the queue
-   - an adapter in `apps/backend/src/engine/<name>-engine.ts` implementing `WorkflowEnginePort`
-2. Point `getWorkflowEngine()` in `apps/backend/src/engine/index.ts` at the new adapter (or add config-driven selection).
-3. Reuse `runGraph` from `@workflow-builder/execution-core/workflow` — the graph traversal is engine-agnostic.
-
-The domain layer (`execution-core`) never has to change.
+Temporal is the engine Workflow Builder ships and tests. The seams, should a deployment need a different one: `WorkflowEnginePort`, implemented by `TemporalWorkflowEngine` and constructed in `apps/backend/src/engine/index.ts`, and `runGraph` from `@workflow-builder/execution-core/workflow`, which knows nothing about Temporal.
