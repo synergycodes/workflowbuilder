@@ -65,7 +65,7 @@ Rendered as a labeled section with a header and a border around its children. Us
   label: 'Authentication',
   elements: [
     { type: 'Text', scope: '#/properties/username' },
-    { type: 'Text', scope: '#/properties/password', inputType: 'password' },
+    { type: 'Text', scope: '#/properties/tenant' },
   ],
 }
 ```
@@ -97,11 +97,11 @@ Text-only elements that don't bind to a property. Use them when the property pan
 
 Plain text label — uses the editor's default body styling.
 
-| Prop       | Type     | Required | Notes                                                                                                  |
-| ---------- | -------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `text`     | string   | yes      | The label text.                                                                                        |
-| `required` | boolean  | no       | Append a `*` to indicate the following section contains required fields.                               |
-| `size`     | ItemSize | no       | `'s'`, `'m'` (default), `'l'`. Every size renders Body S. Type re-exported from `@workflowbuilder/ui`. |
+| Prop       | Type                   | Required | Notes                                                                    |
+| ---------- | ---------------------- | -------- | ------------------------------------------------------------------------ |
+| `text`     | string                 | yes      | The label text.                                                          |
+| `required` | boolean                | no       | Append a `*` to indicate the following section contains required fields. |
+| `variant`  | `'default' \| 'title'` | no       | `'title'` renders the label in semibold.                                 |
 
 ```ts
 { type: 'Label', text: 'Connection details' }
@@ -109,13 +109,11 @@ Plain text label — uses the editor's default body styling.
 
 ### `RichText`
 
-Same as `Label`, but renders a small subset of HTML for short instructional copy that needs formatting.
+A text-only element like `Label` that renders a small subset of HTML for short instructional copy. It takes only `text`.
 
-| Prop       | Type     | Required | Notes                      |
-| ---------- | -------- | -------- | -------------------------- |
-| `text`     | string   | yes      | HTML source.               |
-| `required` | boolean  | no       | Same semantics as `Label`. |
-| `size`     | ItemSize | no       | Same semantics as `Label`. |
+| Prop   | Type   | Required | Notes        |
+| ------ | ------ | -------- | ------------ |
+| `text` | string | yes      | HTML source. |
 
 ```ts
 {

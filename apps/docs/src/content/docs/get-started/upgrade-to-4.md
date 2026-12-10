@@ -279,6 +279,18 @@ The `RichText` form element sanitizes its `text` with DOMPurify and keeps only i
 `rel`). Other tags, such as `p`, `ul` or `img`, and every other attribute, such as `class` or
 `style`, are removed. Split block content into several `RichText` or `Label` elements.
 
+### Form options that had no effect
+
+Uischema options that no renderer read are removed from the types: `inputType` on a `Text`
+element, and `required`, `size` and `variant` on a `RichText` element. They never changed the
+form, so delete them from your uischemas.
+
+### Form labels have one size
+
+`size` is removed from the `Label` uischema element and from the `FormControlWithLabel`
+component: a form label has one text size. Delete the option. To emphasise a `Label` element,
+set `variant: 'title'`. Every label is 12px, as `size: 'large'` was in 3.x.
+
 ### Ace worker
 
 The SDK's code editor in the Import and Export windows no longer starts an Ace web worker, which
@@ -584,10 +596,6 @@ This covers `SIZES`, `Size`, `ItemSize`, `SelectorSize`, `EdgeLabelSize`, `EDGE_
 `ItemSize` and `SelectorSize`. Public CSS variables keep their size words, for example
 `--wb-public-checkbox-size-extra-small` styles `size="xs"`.
 
-In the SDK, the `size` of a `Label` or `RichText` uischema element and the `size` prop of the
-`FormControlWithLabel` component take the same codes: replace `'small'`, `'medium'` and `'large'`
-with `'s'`, `'m'` and `'l'`.
-
 ### Tone
 
 `Snackbar` and `Status` take `tone` with the design system's values:
@@ -687,6 +695,10 @@ const items: MenuItemProps[] = [
   { label: 'Reset view', onClick: resetView },
 ];
 ```
+
+### `Accordion` without `icon`
+
+`Accordion` no longer accepts `icon`. The component never rendered it, so remove the prop.
 
 ## Style boundary between the editor and the host page
 

@@ -3,38 +3,36 @@ import { forwardRef, useState } from 'react';
 
 import styles from './accordion.module.css';
 
-import { WithIcon } from '../../shared/types/with-icon';
 import { Collapsible } from '../collapsible/collapsible';
 import { Separator } from '../separator/separator';
 
-export type AccordionProps = React.HTMLAttributes<HTMLDivElement> &
-  WithIcon & {
-    /**
-     * Text displayed in the header
-     */
-    label: string;
+export type AccordionProps = React.HTMLAttributes<HTMLDivElement> & {
+  /**
+   * Text displayed in the header
+   */
+  label: string;
 
-    /**
-     * Contents of the collapsible section
-     */
-    children: React.ReactNode;
+  /**
+   * Contents of the collapsible section
+   */
+  children: React.ReactNode;
 
-    /**
-     * Open state when controlled
-     */
-    open?: boolean;
+  /**
+   * Open state when controlled
+   */
+  open?: boolean;
 
-    /**
-     * Called with the next open state when the header is clicked
-     */
-    onOpenChange?: (open: boolean) => void;
+  /**
+   * Called with the next open state when the header is clicked
+   */
+  onOpenChange?: (open: boolean) => void;
 
-    /**
-     * Initial open state when uncontrolled
-     * @default true
-     */
-    defaultOpen?: boolean;
-  };
+  /**
+   * Initial open state when uncontrolled
+   * @default true
+   */
+  defaultOpen?: boolean;
+};
 
 /**
  * An interactive UI component that lets users toggle the visibility of content.

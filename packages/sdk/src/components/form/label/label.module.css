@@ -6,6 +6,7 @@
 }
 
 .container {
+  composes: wb-text-body-s from global;
   display: flex;
   gap: 0.25rem;
   color: var(--wb-public-form-label-color);
@@ -27,11 +28,6 @@
   }
 }
 
-.l,
-.m,
-.s {
-  composes: wb-text-body-s from global;
-}
 .title {
   font-weight: 600;
 }

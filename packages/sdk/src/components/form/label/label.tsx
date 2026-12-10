@@ -1,5 +1,4 @@
 import asteriskIcon from '@iconify-icons/ph/asterisk';
-import type { ItemSize } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 
 import styles from './label.module.css';
@@ -12,15 +11,14 @@ export type LabelVariant = 'default' | 'title';
 type LabelProps = {
   label: string;
   required?: boolean;
-  size?: ItemSize;
   variant?: LabelVariant;
 };
 
-export function Label({ label, required, size = 'm', variant = 'default' }: LabelProps) {
+export function Label({ label, required, variant = 'default' }: LabelProps) {
   const translateIfPossible = useTranslateIfPossible();
 
   return (
-    <span className={clsx(styles['container'], styles[size])}>
+    <span className={styles['container']}>
       {required && <Icon icon={asteriskIcon} size="inherit" />}
       <span className={clsx(styles['label'], styles[variant])}>{translateIfPossible(label) ?? label}</span>
     </span>

@@ -22,10 +22,9 @@ Type-specific props are listed under each control below.
 
 Single-line text input, bound to a `string` property.
 
-| Prop          | Type   | Required | Notes                                                                          |
-| ------------- | ------ | -------- | ------------------------------------------------------------------------------ |
-| `inputType`   | string | no       | HTML input type (e.g. `'email'`, `'url'`, `'password'`). Defaults to `'text'`. |
-| `placeholder` | string | no       | Empty-state hint.                                                              |
+| Prop          | Type   | Required | Notes             |
+| ------------- | ------ | -------- | ----------------- |
+| `placeholder` | string | no       | Empty-state hint. |
 
 ```ts
 { type: 'Text', scope: '#/properties/label', placeholder: 'Node title' }

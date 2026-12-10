@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 
 import styles from './rich-text-control.module.css';
 
-import type { LabelElement } from '../../../../types/labels';
+import type { RichTextElement } from '../../../../types/labels';
 import { createTester } from '../../utils/rendering';
 
 const SANITIZE_CONFIG = {
@@ -15,7 +15,7 @@ const SANITIZE_CONFIG = {
 };
 
 function RichTextRendererComponent({ uischema }: LabelProps) {
-  const { text } = uischema as LabelElement;
+  const { text } = uischema as RichTextElement;
 
   return (
     <span

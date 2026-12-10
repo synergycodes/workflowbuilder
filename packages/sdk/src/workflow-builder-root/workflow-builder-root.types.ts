@@ -48,11 +48,10 @@ export type WorkflowBuilderEdgeTemplates = Record<string, ComponentType<EdgeProp
  * - `registerComponentDecorator` — inject UI / hooks into a known slot
  * - `registerFunctionDecorator` — intercept a registered function before/after
  * - `registerPluginTranslation` — add i18next strings under `plugins.<name>`
- * - `registerCustomRenderers` / `registerCustomCells` — extend JsonForms
  *
  * Plugins write into module-level registries; they do **not** see the per-Root
  * store. The Root invokes them through a `useRef`-guarded first-render hook,
- * so strict-mode double-render is a no-op and re-renders skip the work.
+ * so re-renders skip the work.
  *
  * @example
  * ```ts

@@ -22,7 +22,6 @@ export type TextControlElement = Override<
   BaseControlElement,
   {
     type: 'Text';
-    inputType?: string;
   } & Pick<InputProps, 'placeholder'>
 >;
 export type TextControlProps = WBControlProps<string, TextControlElement>;
