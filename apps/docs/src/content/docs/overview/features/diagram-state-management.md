@@ -40,7 +40,7 @@ The canvas is an infinite whiteboard built on React Flow:
 The undo/redo history tracks node-related actions. Users can undo and redo using:
 
 - `Ctrl+Z` / `Cmd+Z` - undo
-- `Ctrl+Shift+Z` / `Cmd+Shift+Z` - redo
+- `Ctrl+Y` / `Cmd+Y` - redo
 
 The undo/redo stack is powered by the [Undo/Redo plugin](/plugins/undo-redo/), which lives in the demo app (`apps/demo`), not in the SDK.
 
@@ -54,17 +54,17 @@ Workflow Builder automatically persists workflow changes in the background witho
 
 ## Keyboard shortcuts
 
-| Action      | Windows / Linux | macOS         |
-| ----------- | --------------- | ------------- |
-| Copy        | `Ctrl+C`        | `Cmd+C`       |
-| Paste       | `Ctrl+V`        | `Cmd+V`       |
-| Cut         | `Ctrl+X`        | `Cmd+X`       |
-| Select all  | `Ctrl+A`        | `Cmd+A`       |
-| Zoom in     | `Ctrl++`        | `Cmd++`       |
-| Zoom out    | `Ctrl+-`        | `Cmd+-`       |
-| Zoom to fit | `Shift+1`       | `Shift+1`     |
-| Undo        | `Ctrl+Z`        | `Cmd+Z`       |
-| Redo        | `Ctrl+Shift+Z`  | `Cmd+Shift+Z` |
+| Action      | Windows / Linux | macOS     |
+| ----------- | --------------- | --------- |
+| Copy        | `Ctrl+C`        | `Cmd+C`   |
+| Paste       | `Ctrl+V`        | `Cmd+V`   |
+| Cut         | `Ctrl+X`        | `Cmd+X`   |
+| Select all  | `Ctrl+A`        | `Cmd+A`   |
+| Zoom in     | `Ctrl++`        | `Cmd++`   |
+| Zoom out    | `Ctrl+-`        | `Cmd+-`   |
+| Zoom to fit | `Shift+1`       | `Shift+1` |
+| Undo        | `Ctrl+Z`        | `Cmd+Z`   |
+| Redo        | `Ctrl+Y`        | `Cmd+Y`   |
 
 ## See also
 

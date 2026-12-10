@@ -163,22 +163,21 @@ type PaletteItemOrGroup = PaletteItem | PaletteGroup;
 The SDK ships no default palette — `nodeTypes` must be supplied for the palette to have content. Each `PaletteItem` carries its own `schema` (JSON Schema) and `uischema` (JSONForms UI Schema) — those schemas drive the property panel rendered by JSONForms.
 
 ```tsx
-<WorkflowBuilder.Root
-  nodeTypes={[
-    {
-      type: 'myCustomNode',
-      label: 'My Custom Node',
-      schema: {
-        /* JSON Schema */
-      },
-      uischema: {
-        /* UI Schema */
-      },
-      // … (see PaletteItem type for the full shape)
+const nodeTypes = [
+  {
+    type: 'myCustomNode',
+    label: 'My Custom Node',
+    schema: {
+      /* JSON Schema */
     },
-  ]}
-  integration={{ strategy: 'props', onDataSave }}
-/>
+    uischema: {
+      /* UI Schema */
+    },
+    // … (see PaletteItem type for the full shape)
+  },
+];
+
+<WorkflowBuilder.Root nodeTypes={nodeTypes} integration={{ strategy: 'props', onDataSave }} />;
 ```
 
 ## Icons
@@ -240,11 +239,10 @@ By default every node uses the SDK's built-in renderer (a header with one input 
 - `edgeTemplates` maps an `edge.type` string to a React component receiving ReactFlow's `EdgeProps`. Unlike node templates, edge components need no adapter. They drop straight into ReactFlow's edge-type map.
 
 ```tsx
-<WorkflowBuilder.Root
-  nodeTypes={myNodeTypes}
-  nodeTemplates={{ webhook: WebhookNode }}
-  edgeTemplates={{ conditional: ConditionalEdge }}
-/>
+const nodeTemplates = { webhook: WebhookNode };
+const edgeTemplates = { conditional: ConditionalEdge };
+
+<WorkflowBuilder.Root nodeTypes={myNodeTypes} nodeTemplates={nodeTemplates} edgeTemplates={edgeTemplates} />;
 ```
 
 Declare both maps at module scope. Recreating them on every render busts ReactFlow's memoisation and remounts every node and edge on the canvas. For the full walkthrough (handle IDs, typed `data.properties`, overriding the built-in node categories) see [Add a custom node type](/guides/add-a-custom-node/).

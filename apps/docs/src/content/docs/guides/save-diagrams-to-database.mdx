@@ -22,7 +22,7 @@ let savedDiagram = null;
 
 // Load diagram
 app.get('/api/workflow', (request, response) => {
-  response.json(savedDiagram ?? {});
+  response.json(savedDiagram);
 });
 
 // Save diagram
