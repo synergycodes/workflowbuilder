@@ -1,4 +1,5 @@
-import { X } from '@phosphor-icons/react';
+import xIcon from '@iconify-icons/ph/x';
+import { Icon } from '@ui/components/icon';
 import { Field } from '@ui/shared/components/field/field';
 import type { FieldControlProps, FieldSize } from '@ui/shared/types/field';
 import clsx from 'clsx';
@@ -7,7 +8,6 @@ import TextareaAutosize from 'react-textarea-autosize';
 
 import styles from './text-area.module.css';
 import inputSizeStyles from '@ui/shared/styles/field-control-size.module.css';
-import inputFontStyles from '@ui/shared/styles/input-font-size.module.css';
 
 export type TextAreaProps = {
   maxRows?: number;
@@ -27,7 +27,6 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
     clearLabel = 'Clear text area',
     label,
     helperText,
-    isRequired,
     maxRows,
     minRows,
     disabled,
@@ -43,14 +42,13 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
 ) {
   const isReadOnly = !disabled && (state === 'read-only' || readOnly === true);
   const fieldState = disabled && state === 'read-only' ? 'default' : isReadOnly ? 'read-only' : state;
-  const isNativeRequired = required || isRequired;
 
   return (
     <Field
       id={id}
       label={label}
       helperText={helperText}
-      isRequired={isNativeRequired}
+      required={required}
       state={fieldState}
       disabled={disabled}
       ariaDescribedBy={ariaDescribedBy}
@@ -77,10 +75,10 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             maxRows={maxRows}
             disabled={disabled}
             readOnly={isReadOnly}
-            required={isNativeRequired}
+            required={required}
             aria-describedby={describedBy}
             aria-invalid={fieldState === 'critical' ? true : ariaInvalid}
-            className={clsx(styles['text-area'], inputFontStyles[size])}
+            className={clsx(styles['text-area'], styles[`font-${size}`])}
           />
           {suffixIcon && <span className={styles['icon']}>{suffixIcon}</span>}
           {onClear && (
@@ -92,7 +90,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
               onPointerDown={(event) => event.preventDefault()}
               onClick={onClear}
             >
-              <X />
+              <Icon icon={xIcon} />
             </button>
           )}
         </div>

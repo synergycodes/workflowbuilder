@@ -1,13 +1,24 @@
-:root {
+[data-wb-theme] {
   --wb-sdk-color-violet-400-20: rgba(148, 131, 255, 0.2);
   --wb-sdk-variable-text-mention-bg: var(--wb-sdk-color-violet-400-20);
   --wb-sdk-variable-text-suggestion-bg: var(--wb-ds-ui-bg-base);
   --wb-sdk-variable-text-suggestion-hover: var(--wb-ds-ui-bg-elevated);
-  --wb-sdk-variable-text-suggestion-border: var(--wb-ds-ui-stroke-default);
+  --wb-sdk-variable-text-suggestion-border: var(--wb-public-list-box-border-color);
   --wb-sdk-variable-text-suggestion-bg-error: var(--wb-ds-ui-bg-base);
   --wb-sdk-txt-ghost-primary-default: #6b3bff;
 
   --wb-sdk-variable-backdrop: color-mix(in srgb, var(--wb-public-modal-backdrop-background), transparent 50%);
+}
+
+.container:has(+ :global(.right-adornment)) {
+  .control {
+    padding-right: 2rem;
+
+    > div {
+      /* Div inside with highlighted variables takes full width anyway and this hides it below adornment */
+      mask: linear-gradient(to right, white, white calc(100% - 3rem), transparent calc(100% - 2rem), transparent);
+    }
+  }
 }
 
 .control {
@@ -34,6 +45,7 @@
 }
 
 .input {
+  /* Not yet the Body S and exact height of the UI fields (follow-up: variable-text-body-typography). */
   composes: wb-text-label-m from global;
   position: relative;
   z-index: 1;
@@ -104,10 +116,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--wb-sdk-variable-text-suggestion-border);
-  border-radius: var(--wb-public-input-border-radius-m);
+  border: var(--wb-ds-size-12) solid var(--wb-sdk-variable-text-suggestion-border);
+  border-radius: var(--wb-public-list-box-border-radius);
   background: var(--wb-sdk-variable-text-suggestion-bg);
-  box-shadow: 0 4px 12px var(--wb-ds-shadow-ui-color);
+  box-shadow: var(--wb-public-list-box-box-shadow);
 }
 
 .suggestionsContainer {
@@ -115,22 +127,23 @@
   flex-direction: column;
   overflow: hidden;
   padding: 0.5rem 0 0;
+  font-family: var(--wb-public-font-family, 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
 }
 
-body:has(.suggestionsContainer) {
-  &::before {
-    content: '';
-    position: fixed;
-    width: 100vw;
-    height: 100dvh;
-    background-color: var(--wb-sdk-variable-backdrop);
-    z-index: 200;
-  }
+/* On the shell, which clips it (position: relative; overflow: hidden), so only the editor dims. */
+:global(:is(#\#, .workflow-builder-root).workflow-builder-root-shell)[data-wb-overlay='variable-picker']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--wb-sdk-variable-backdrop);
+  z-index: 200;
+}
 
-  /* Modal already dims the page; don't stack a second backdrop. */
-  &:global(.wb-modal-open)::before {
-    display: none;
-  }
+/* Modal already dims the editor; don't stack a second backdrop. */
+:global(
+    :is(#\#, .workflow-builder-root).workflow-builder-root-shell.wb-modal-open
+  )[data-wb-overlay='variable-picker']::before {
+  display: none;
 }
 
 .suggestionsHeader {
@@ -142,6 +155,7 @@ body:has(.suggestionsContainer) {
 
 .suggestionsTitle {
   composes: wb-text-body-s-emphasized from global;
+
   color: var(--wb-ds-ui-text-default);
 }
 
@@ -169,13 +183,13 @@ body:has(.suggestionsContainer) {
 
 .groupHeader {
   composes: wb-text-body-s-emphasized from global;
-  color: var(--wb-ds-ui-text-default);
   display: flex;
-  color: var(--wb-ds-ui-text-default);
+  display: flex;
   align-items: center;
   gap: var(--wb-ds-space-50);
   flex: 1 0 0;
   padding: 6px;
+  color: var(--wb-ds-ui-text-default);
 }
 
 .iconWrapper {
@@ -186,7 +200,7 @@ body:has(.suggestionsContainer) {
   gap: var(--wb-ds-space-100);
 
   svg {
-    fill: var(--wb-sdk-txt-ghost-primary-default);
+    color: var(--wb-sdk-txt-ghost-primary-default);
   }
 }
 
@@ -238,6 +252,7 @@ body:has(.suggestionsContainer) {
   white-space: pre-wrap;
   word-wrap: break-word;
   resize: vertical;
+  overflow-y: auto;
 }
 
 .multiLine .highlighter {
@@ -248,4 +263,6 @@ body:has(.suggestionsContainer) {
 .multiLine .input,
 .multiLine .highlighter {
   line-height: 170%;
+  /* Same gutter on both layers keeps their widths equal, so the highlights wrap like the text */
+  scrollbar-gutter: stable;
 }

@@ -13,6 +13,7 @@ import type { IntegrationDataFormat } from '../../../types/integration';
 import { getNodeWithErrors, getNodesWithErrors } from '../../../utils/validation/get-node-errors';
 import { useStore } from '../../store';
 import { skipDynamicValuesInEdges, skipDynamicValuesInNodes } from './utils/dynamic-values';
+import { warnIfLegacyDateTimeValues } from './utils/legacy-date-time-values';
 
 /**
  * One-shot read of the current nodes from the store (outside React).
@@ -99,7 +100,7 @@ export function getStoreDataForIntegration(params: GetStoreDataParams = {}): Int
   const state = useStore.getState();
 
   return {
-    name: state.documentName || '',
+    name: state.workflowName || '',
     globalVariables: state.globalVariables || {},
     // It removes selected, dynamic points from avoid nodes etc.
     nodes: shouldSkipDynamicValues ? skipDynamicValuesInNodes(state.nodes) : state.nodes,
@@ -109,8 +110,10 @@ export function getStoreDataForIntegration(params: GetStoreDataParams = {}): Int
 }
 
 export function setStoreDataFromIntegration(loadData: Partial<IntegrationDataFormat>) {
+  warnIfLegacyDateTimeValues(loadData.nodes ?? [], loadData.globalVariables);
+
   useStore.setState((state) => ({
-    documentName: loadData.name ?? state.documentName,
+    workflowName: loadData.name ?? state.workflowName,
     globalVariables: loadData.globalVariables || state.globalVariables,
     nodes: (loadData.nodes ? migrateLegacyHandleIdsOnNodes(loadData.nodes) : state.nodes).map(getNodeWithErrors),
     edges: loadData.edges ? migrateLegacyHandleIdsOnEdges(loadData.edges) : state.edges,
@@ -143,6 +146,10 @@ export function refreshNodesErrorsIfNeeded() {
   useStore.setState({
     nodes: stateNodesWithRefreshedErrors,
   });
+}
+
+export function getStoreVariables() {
+  return useStore.getState().globalVariables;
 }
 
 export function saveVariableDefinition(definition: VariableDefinition) {

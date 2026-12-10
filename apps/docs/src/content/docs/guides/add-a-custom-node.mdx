@@ -18,12 +18,12 @@ Custom nodes let you extend Workflow Builder with node types that match your spe
 
 A node is a [`PaletteItem`](/api/types/paletteitem/) made of four pieces. File organisation is a suggestion — collapse them into one file if you prefer.
 
-| Piece                   | Defined in                   | Purpose                                                               |
-| ----------------------- | ---------------------------- | --------------------------------------------------------------------- |
-| `schema`                | `schema.ts`                  | Shape and validation of the node's properties.                        |
-| `uischema`              | `uischema.ts`                | How those properties render in the property panel.                    |
-| `defaultPropertiesData` | `default-properties-data.ts` | Initial values applied when the node is dropped.                      |
-| Top-level fields        | `<node-name>.ts`             | `type`, `label`, `description`, `icon` — plus optional `isStartNode`. |
+| Piece                   | Defined in                   | Purpose                                                                            |
+| ----------------------- | ---------------------------- | ---------------------------------------------------------------------------------- |
+| `schema`                | `schema.ts`                  | Shape and validation of the node's properties.                                     |
+| `uischema`              | `uischema.ts`                | How those properties render in the property panel.                                 |
+| `defaultPropertiesData` | `default-properties-data.ts` | Initial values applied when the node is dropped.                                   |
+| Top-level fields        | `<node-name>.ts`             | `type`, `label`, `description`, `icon` — plus optional `accent` and `isStartNode`. |
 
 ## 1. JSON Schema — `webhook/schema.ts`
 
@@ -61,23 +61,23 @@ import type { UISchema } from '@workflowbuilder/sdk';
 export const uischema: UISchema = {
   type: 'VerticalLayout',
   elements: [
-    { type: 'Text', scope: '#/properties/label' },
-    { type: 'TextArea', scope: '#/properties/description', minRows: 2 },
-    { type: 'Text', scope: '#/properties/url', placeholder: 'https://...' },
-    { type: 'Select', scope: '#/properties/method' },
+    { type: 'Text', scope: '#/properties/label', label: 'Label' },
+    { type: 'TextArea', scope: '#/properties/description', label: 'Description', minRows: 2 },
+    { type: 'Text', scope: '#/properties/url', label: 'URL', placeholder: 'https://...' },
+    { type: 'Select', scope: '#/properties/method', label: 'Method' },
 
     // Custom control — matches the tester we register below.
     // `UISchema` is a closed union of built-in element types, so custom
     // elements need a cast at declaration. Runtime is fully type-safe — your
     // renderer still receives the exact props you declared.
-    { type: 'ColorPicker', scope: '#/properties/accentColor' } as unknown as UISchema,
+    { type: 'ColorPicker', scope: '#/properties/accentColor', label: 'Accent color' } as unknown as UISchema,
 
-    { type: 'Switch', scope: '#/properties/retryOnFailure' },
+    { type: 'Switch', scope: '#/properties/retryOnFailure', label: 'Retry on failure' },
   ],
 };
 ```
 
-Each element's `type` is one of the SDK's built-in control or layout types. For the full list of types and their props, see [Form controls](/node-schemas/form-controls/) and [Form layouts](/node-schemas/form-layouts/). Custom renderer types like `ColorPicker` you register yourself — see [Custom JsonForms control](/guides/custom-jsonforms-control/).
+Each element's `type` is one of the SDK's built-in control or layout types. A built-in control shows a caption only when its element sets `label`; it does not derive one from the property name. For the full list of types and their props, see [Form controls](/node-schemas/form-controls/) and [Form layouts](/node-schemas/form-layouts/). Custom renderer types like `ColorPicker` you register yourself - see [Custom JsonForms control](/guides/custom-jsonforms-control/).
 
 ## 3. Defaults — `webhook/default-properties-data.ts`
 
@@ -105,12 +105,15 @@ export const webhookNode: PaletteItem<WebhookNodeSchema> = {
   type: 'webhook',
   label: 'Webhook',
   description: 'Send data to an external HTTP endpoint',
-  icon: 'Globe', // see the WBIcon name union for valid icon names
+  icon: 'Globe', // a name registered through <WorkflowBuilder.Root icons>
+  accent: 'blue',
   defaultPropertiesData,
   schema,
   uischema,
 };
 ```
+
+`accent` colors the node's icon: `'blue'`, `'green'`, `'orange'`, `'violet'`, `'gray'`, `'violet-gradient'`, or a name of your own (see [`NodeIcon`](/ui-library/diagram-components/node-icon/#custom-accent)). The editor reads it from the palette item by node type every time it renders, and never saves it into the diagram, so changing it restyles existing diagrams too. Without it the icon keeps the default color, except on the built-in AI Agent template, which defaults to `'violet-gradient'`.
 
 If this node is where a run begins, add `isStartNode: true`. The editor copies the flag onto every node dropped from this palette item, so it travels with the saved diagram as `data.isStartNode` and your execution engine can find the entry point directly:
 
@@ -126,20 +129,26 @@ The flag is independent of how the node looks — any node type can be an entry 
 
 ## 5. Register the node
 
-Pass your node array to the `nodeTypes` prop on `<WorkflowBuilder.Root>`:
+Pass your node array to the `nodeTypes` prop on `<WorkflowBuilder.Root>`, and register the icon it names through the `icons` prop (install `@iconify-icons/ph` for it; see [Icons](/guides/configuring-the-editor/#icons)):
 
 ```tsx
-import { WorkflowBuilder } from '@workflowbuilder/sdk';
+import globeIcon from '@iconify-icons/ph/globe';
+import { WorkflowBuilder, defineIcons } from '@workflowbuilder/sdk';
 
 import '@workflowbuilder/sdk/style.css';
 
 import { webhookNode } from './webhook/webhook';
 
+const appIcons = defineIcons({ Globe: globeIcon });
+// Module level: `nodeTypes` must keep the same reference between renders.
+const nodeTypes = [webhookNode];
+
 export function App() {
   return (
     <WorkflowBuilder.Root
       name="my-flow"
-      nodeTypes={[webhookNode]}
+      icons={appIcons}
+      nodeTypes={nodeTypes}
       initialNodes={[]}
       initialEdges={[]}
       integration={{
@@ -154,7 +163,7 @@ export function App() {
 }
 ```
 
-Inside the monorepo, the demo composes its palette in [`apps/demo/src/app/data/palette.ts`](https://github.com/synergycodes/workflowbuilder/blob/master/apps/demo/src/app/data/palette.ts) and passes the resulting array into `<WorkflowBuilder.Root nodeTypes={...} />` from [`apps/demo/src/app/app.tsx`](https://github.com/synergycodes/workflowbuilder/blob/master/apps/demo/src/app/app.tsx).
+Inside the monorepo, the demo composes its palette in [`apps/demo/src/app/data/palette.ts`](https://github.com/synergycodes/workflowbuilder/blob/main/apps/demo/src/app/data/palette.ts) and passes the resulting array into `<WorkflowBuilder.Root nodeTypes={...} />` from [`apps/demo/src/app/app.tsx`](https://github.com/synergycodes/workflowbuilder/blob/main/apps/demo/src/app/app.tsx).
 
 ## 6. (Optional) Custom renderer
 
@@ -194,7 +203,7 @@ Wire it through the `jsonForm` prop on `<WorkflowBuilder.Root>`:
 
 ```tsx
 <WorkflowBuilder.Root
-  nodeTypes={[webhookNode]}
+  nodeTypes={nodeTypes}
   jsonForm={{ renderers: [colorPickerRenderer] }}
   integration={{ strategy: 'props', onDataSave }}
 />
@@ -204,7 +213,7 @@ The full reference for renderer/cell/translation registration lives at [Custom J
 
 ## 7. (Optional) Custom node template
 
-The built-in renderer gives every node a header and one input + one output handle. When you need a different handle layout or a different shape, register a custom template under [`nodeTemplates`](/api/types/nodetemplatesmap/) keyed by the palette `type` string. No plugin needed.
+The built-in renderer gives every node a header and one input + one output handle. When you need a different handle layout or a different shape, register a custom template under [`nodeTemplates`](/api/components/workflowbuildernodetemplates/) keyed by the palette `type` string. No plugin needed.
 
 The template below uses the SDK's own building blocks (`NodePanel`, `NodeIcon`,
 `NodeDescription`) from the [`@workflowbuilder/ui`](/ui-library/overview/) component
@@ -218,14 +227,22 @@ npm install @workflowbuilder/ui
 
 ```tsx
 import { Icon, getHandleId } from '@workflowbuilder/sdk';
-import type { WorkflowNodeTemplateProps } from '@workflowbuilder/sdk';
+import type { WorkflowBuilderNodeTemplateProps } from '@workflowbuilder/sdk';
 import { NodeDescription, NodeIcon, NodePanel } from '@workflowbuilder/ui';
 import { Handle, Position } from '@xyflow/react';
 import { memo, useMemo } from 'react';
 
 export const MyNodeTemplate = memo(
-  ({ icon, label, description, selected = false, disabled = false, showHandles = true }: WorkflowNodeTemplateProps) => {
-    const iconElement = useMemo(() => <Icon name={icon} size="large" />, [icon]);
+  ({
+    icon,
+    accent,
+    label,
+    description,
+    selected = false,
+    disabled = false,
+    showHandles = true,
+  }: WorkflowBuilderNodeTemplateProps) => {
+    const iconElement = useMemo(() => <Icon name={icon} size="inherit" />, [icon]);
 
     const handleTargetTopId = getHandleId({ handleType: 'target', innerId: 'top' });
     const handleTargetLeftId = getHandleId({ handleType: 'target', innerId: 'left' });
@@ -235,10 +252,10 @@ export const MyNodeTemplate = memo(
     return (
       <NodePanel.Root selected={selected} disabled={disabled}>
         <NodePanel.Header>
-          <NodeIcon icon={iconElement} disabled={disabled} />
+          <NodeIcon icon={iconElement} accent={accent} disabled={disabled} />
           <NodeDescription label={label} description={description} disabled={disabled} />
         </NodePanel.Header>
-        <NodePanel.Handles isVisible={showHandles}>
+        <NodePanel.Handles visible={showHandles}>
           <Handle id={handleTargetTopId} type="target" position={Position.Top} />
           <Handle id={handleTargetLeftId} type="target" position={Position.Left} />
           <Handle id={handleSourceBottomId} type="source" position={Position.Bottom} />
@@ -252,23 +269,63 @@ export const MyNodeTemplate = memo(
 
 The example composes the node from `@workflowbuilder/ui` primitives (`NodePanel.Root`, `NodePanel.Header`, `NodePanel.Handles`) — the same building blocks Workflow Builder uses for its own node renderers, so the result matches the editor's visual language out of the box.
 
-The component receives [`WorkflowNodeTemplateProps`](/api/components/workflownodetemplateprops/). Use [`getHandleId`](/api/utilities/gethandleid/) for handle IDs and pass `innerId` when a node has more than one handle of the same type. If your template needs typed access to `data.properties`, wrap the component in [`defineNodeTemplate`](/api/components/definenodetemplate/) to bind a schema-derived properties type.
+The component receives [`WorkflowBuilderNodeTemplateProps`](/api/components/workflowbuildernodetemplateprops/), including the palette item's `accent`; `NodeIcon` sets the glyph size, so render the icon with `size="inherit"`. Use [`getHandleId`](/api/utilities/gethandleid/) for handle IDs and pass `innerId` when a node has more than one handle of the same type. If your template needs typed access to `data.properties`, wrap the component in [`defineNodeTemplate`](/api/components/definenodetemplate/) to bind a schema-derived properties type.
 
 Wire it through the `nodeTemplates` prop on `<WorkflowBuilder.Root>`:
 
 ```tsx
+const nodeTemplates = { webhook: MyNodeTemplate };
+
 <WorkflowBuilder.Root
-  nodeTypes={[webhookNode]}
-  nodeTemplates={{ webhook: MyNodeTemplate }}
+  nodeTypes={nodeTypes}
+  nodeTemplates={nodeTemplates}
   integration={{ strategy: 'props', onDataSave }}
-/>
+/>;
 ```
 
-The key must match the palette item's `type`. Keys that collide with built-in template names (`'node'`, `'start-node'`, `'ai-node'`, `'decision-node'`) override the built-in renderer for that node category. This affects rendering only — a node is an entry point because of its `isStartNode` flag, never because of the template it draws with. Declare `nodeTemplates` at module level — recreating the map on every render busts ReactFlow's internal memoisation and remounts every node on the canvas.
+The key must match the palette item's `type`. Keys that collide with built-in template names (`'node'`, `'start-node'`, `'ai-node'`, `'decision-node'`) override the built-in renderer for that node category. This affects rendering only - a node is an entry point because of its `isStartNode` flag, never because of the template it draws with. Declare `nodeTemplates` at module level - recreating the map on every render busts ReactFlow's internal memoisation and remounts every node drawn with a custom template.
 
-The same template renders the canvas node, the palette thumbnail and the drag ghost. In the palette `data` and `layoutDirection` are `undefined` — read them with optional chaining and fall back to defaults. The palette passes `selected` for the drag ghost (the Node Active ring) and `disabled` for entries that cannot be added, for example in read-only mode; forward both to `NodePanel.Root`, `NodeIcon` and `NodeDescription`, otherwise your entry looks draggable while the palette is locked.
+The same template renders the canvas node, the palette thumbnail and the drag ghost. In the palette `data` and `layoutDirection` are `undefined` - read them with optional chaining and fall back to defaults. The palette always passes `selected={false}`, the drag ghost included, and passes `disabled` for entries that cannot be added, for example in read-only mode; forward both to `NodePanel.Root`, `NodeIcon` and `NodeDescription`, otherwise your entry looks draggable while the palette is locked.
 
-One thing the custom template path does **not** include: `NodeAsPortWrapper` (drag-to-create connections by dropping onto the node body). If you need that, register a custom node container through a plugin instead — see [Build a plugin](/guides/build-a-plugin/).
+A custom template gets no validation badge and no [run status slots](/guides/build-a-plugin/#available-slots) unless it renders them. The built-in templates do it like this, on canvas nodes only (the palette passes `showHandles={false}`):
+
+```tsx
+import { NodeOverlaySlots, OptionalNodeFooter, OptionalNodeHeaderEnd } from '@workflowbuilder/sdk';
+
+// `id` and `isValid` come from WorkflowBuilderNodeTemplateProps too.
+const isCanvasNode = showHandles;
+
+<NodePanel.Root selected={selected} disabled={disabled}>
+  <NodePanel.Header>
+    {/* NodeIcon, NodeDescription */}
+    {isCanvasNode && <OptionalNodeHeaderEnd nodeId={id} />}
+  </NodePanel.Header>
+  <NodePanel.Footer visible={isCanvasNode}>
+    <OptionalNodeFooter nodeId={id} />
+  </NodePanel.Footer>
+  <NodePanel.Overlay visible={isCanvasNode}>
+    <NodeOverlaySlots nodeId={id} isValid={isValid} />
+  </NodePanel.Overlay>
+  {/* NodePanel.Handles */}
+</NodePanel.Root>;
+```
+
+Keep `OptionalNodeHeaderEnd` the last child of the header. `NodeOverlaySlots` renders `OptionalNodeOverlay` and `OptionalNodeCorner` with the validation `Status`; put it inside `NodePanel.Overlay`, which it does not render itself.
+
+One thing the custom template path does **not** include: [`NodeAsPortWrapper`](/ui-library/diagram-components/node-as-port-wrapper/) (finishing a connection by dropping it anywhere on the node body). The SDK wraps only its built-in templates in it, and there is no API to register a node container. If you need it, wrap the template yourself; `targetPortPosition` is the side of the target handle:
+
+```tsx
+import { useStore } from '@workflowbuilder/sdk';
+import { NodeAsPortWrapper } from '@workflowbuilder/ui';
+
+const connecting = useStore((state) => state.connectionBeingDragged !== null);
+
+<NodeAsPortWrapper connecting={connecting} targetPortPosition={layoutDirection === 'DOWN' ? 'top' : 'left'}>
+  <NodePanel.Root selected={selected} disabled={disabled}>
+    {/* header, handles */}
+  </NodePanel.Root>
+</NodeAsPortWrapper>;
+```
 
 ## Conditional fields
 
@@ -278,6 +335,7 @@ Show or hide fields based on other field values via `rule`:
 {
   type: 'Text',
   scope: '#/properties/url',
+  label: 'URL',
   rule: {
     effect: 'SHOW',
     condition: {
@@ -300,8 +358,8 @@ Pass a mix of items and groups to `nodeTypes`:
 
 ```ts
 nodeTypes: [
-  { group: 'Integrations', items: [webhookNode, emailNode, slackNode] },
-  { group: 'Logic', items: [conditionalNode, delayNode] },
+  { label: 'Integrations', groupItems: [webhookNode, emailNode, slackNode] },
+  { label: 'Logic', groupItems: [conditionalNode, delayNode] },
 ];
 ```
 

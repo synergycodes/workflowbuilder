@@ -9,10 +9,18 @@ import { setCustomNodeTemplates } from '../data/node-templates';
 import { setCustomPaletteNodes } from '../data/palette';
 import { setIsValidConnection, setReactFlowProps } from '../data/react-flow-config';
 import { setCustomTemplates } from '../data/templates';
+import { EdgeEndpointContext } from '../features/diagram/edges/edge-endpoint-context';
 import { RuntimeIntegrationWrapper } from '../features/integration/components/runtime-integration-wrapper';
+import { resetIntegrationStore } from '../features/integration/stores/use-integration-store';
 import { registerCustomCells, registerCustomRenderers } from '../features/json-form/extension-registry';
-import { initTheme } from '../hooks/theme';
+import { resetModalStore } from '../features/modals/stores/use-modal-store';
+import { UiExtensionProvider } from '../features/ui-extensions/ui-extension-context';
+import { useWarnOnce } from '../features/ui-extensions/use-warn-once';
+import { setControlledTheme } from '../hooks/theme';
+import { setRegisteredIcons } from '../icon/icon-registry';
+import { loadNodeDefinitions } from '../store/slices/palette/actions';
 import { resetWorkflowStore } from '../store/store';
+import { defaultOnLoad } from './default-on-load';
 import { resolveIntegration } from './resolve-integration';
 import { RootShell } from './root-shell';
 import type {
@@ -22,9 +30,9 @@ import type {
 } from './workflow-builder-root.types';
 
 /**
- * Top-level component that wires up the Workflow Builder editor. Provides
- * the per-instance store, integration wrapper, ReactFlow context, global
- * overlay (snackbar, loader, plugin hooks), and renders either the
+ * Top-level component that wires up the Workflow Builder editor. Resets the
+ * editor store on mount, provides the integration wrapper, ReactFlow context
+ * and global overlay (snackbar, loader, plugin hooks), and renders either the
  * supplied children or `<DefaultLayout />` as a fallback.
  *
  * @example Hello world
@@ -37,13 +45,30 @@ import type {
  * ```
  *
  * @example Custom layout
+ * The canvas fills the element around it, so the layout has to give that element a height.
  * ```tsx
  * <WorkflowBuilder.Root nodeTypes={myNodeTypes}>
- *   <header><WorkflowBuilder.TopBar /></header>
- *   <aside><WorkflowBuilder.Palette /></aside>
- *   <main><WorkflowBuilder.Canvas /></main>
- *   <aside><WorkflowBuilder.PropertiesPanel /></aside>
+ *   <div className="editor-layout">
+ *     <header><WorkflowBuilder.EditorHeader /></header>
+ *     <aside><WorkflowBuilder.Palette /></aside>
+ *     <main><WorkflowBuilder.Canvas /></main>
+ *     <aside><WorkflowBuilder.PropertiesPanel /></aside>
+ *   </div>
  * </WorkflowBuilder.Root>
+ * ```
+ * ```css
+ * .editor-layout {
+ *   display: grid;
+ *   grid-template:
+ *     'header header header' auto
+ *     'palette canvas properties' minmax(0, 1fr) / auto 1fr auto;
+ *   height: 100%;
+ * }
+ * .editor-layout > * { min-height: 0; }
+ * .editor-layout > header { grid-area: header; }
+ * .editor-layout > aside:first-of-type { grid-area: palette; }
+ * .editor-layout > main { grid-area: canvas; }
+ * .editor-layout > aside:last-of-type { grid-area: properties; }
  * ```
  *
  * @category Core
@@ -56,14 +81,20 @@ export function WorkflowBuilderRoot({
   plugins,
   jsonForm,
   integration,
+  onLoad,
   name,
   logo,
   logoHref,
   layoutDirection,
+  icons,
   initialNodes,
   initialEdges,
   isValidConnection,
   reactFlowProps,
+  theme,
+  onThemeChange,
+  builtInControls,
+  edgeEndpoint = 'none',
   children,
 }: WorkflowBuilderRootProps) {
   // Plugin / JsonForms boot — run once per Root lifetime on the first render
@@ -89,28 +120,39 @@ export function WorkflowBuilderRoot({
   //     which notifies subscribers; doing that during render risks React's
   //     "cannot update a component while rendering a different component" path
   //     for any external `useStore` subscriber (the store is global now).
-  //   - `useEffect` is out: passive effects fire children-first, so the
-  //     descendant `IntegrationWrapper.loadData` (a `useEffect`) would run
-  //     BEFORE a Root-level `useEffect`, and the reset would wipe the diagram
-  //     it just loaded. Layout effects fire before any passive effect, so a
-  //     Root `useLayoutEffect` reset is guaranteed to precede `loadData`.
+  //   - `useEffect` is out: passive effects fire children-first, so a
+  //     descendant's mount `useEffect` would run BEFORE a Root-level
+  //     `useEffect`, and the reset would wipe whatever it wrote to the store.
+  //     Layout effects fire before any passive effect, so a Root
+  //     `useLayoutEffect` reset is guaranteed to precede `loadData`.
   //
   // Empty deps → mount-only: a re-render must NOT reset (that would discard
   // user edits); a true unmount → remount gets a fresh reset, which is exactly
   // the sequential-workflow behavior we want.
   useLayoutEffect(() => {
     resetWorkflowStore();
+    resetIntegrationStore();
+    loadNodeDefinitions();
+    return resetModalStore;
   }, []);
 
-  // Paint the persisted theme on the DOM once, client-side. Lives here (not at
-  // `theme.ts` module level) so a server-side import of the SDK never touches
-  // `document` / `localStorage`. `useLayoutEffect` runs before first paint, so
-  // a saved non-default theme shows without a flash; it never runs on the
-  // server. Idempotent, so a second Root mount (or strict-mode double-invoke)
-  // is a harmless no-op.
+  useWarnOnce(
+    !!theme && !onThemeChange && builtInControls?.themeToggle !== false,
+    '[@workflowbuilder/sdk] `theme` is set without `onThemeChange`, so the theme toggle does nothing. Pass `onThemeChange` to follow it, or hide the toggle with `builtInControls={{ themeToggle: false }}`.',
+  );
+
+  // Latest callback in a ref: hosts often pass an inline function, which must not re-run the effect.
+  const onThemeChangeRef = useRef(onThemeChange);
   useLayoutEffect(() => {
-    initTheme();
-  }, []);
+    onThemeChangeRef.current = onThemeChange;
+  });
+
+  // setControlledTheme notifies subscribers, so it runs in a layout effect, never during render.
+  useLayoutEffect(() => {
+    setControlledTheme(theme ?? null, (nextTheme) => onThemeChangeRef.current?.(nextTheme));
+  }, [theme]);
+
+  useLayoutEffect(() => () => setControlledTheme(null, null), []);
 
   // Runtime config — write the latest prop values into module-level holders
   // synchronously in render, NOT in `useEffect`. Children read the holders
@@ -135,23 +177,32 @@ export function WorkflowBuilderRoot({
   setIsValidConnection(isValidConnection ?? null);
   setReactFlowProps(reactFlowProps ?? null);
   setAppBarBranding({ logo, logoHref });
+  setRegisteredIcons(icons ?? null);
 
-  const { strategy, endpoints, onDataSave } = resolveIntegration(integration);
+  const { strategy, endpoints, onDataSave, autoSave } = resolveIntegration(integration);
 
   return (
-    <RuntimeIntegrationWrapper
-      strategy={strategy}
-      endpoints={endpoints}
-      onDataSave={onDataSave}
-      name={name}
-      layoutDirection={layoutDirection}
-      nodes={initialNodes}
-      edges={initialEdges}
-    >
-      <ReactFlowProvider>
-        <RootShell>{children}</RootShell>
-      </ReactFlowProvider>
-    </RuntimeIntegrationWrapper>
+    <UiExtensionProvider>
+      <RuntimeIntegrationWrapper
+        strategy={strategy}
+        endpoints={endpoints}
+        onDataSave={onDataSave}
+        autoSave={autoSave}
+        onLoad={onLoad ?? defaultOnLoad}
+        name={name}
+        layoutDirection={layoutDirection}
+        nodes={initialNodes}
+        edges={initialEdges}
+      >
+        <ReactFlowProvider>
+          <EdgeEndpointContext.Provider value={edgeEndpoint}>
+            <RootShell theme={theme} builtInControls={builtInControls}>
+              {children}
+            </RootShell>
+          </EdgeEndpointContext.Provider>
+        </ReactFlowProvider>
+      </RuntimeIntegrationWrapper>
+    </UiExtensionProvider>
   );
 }
 

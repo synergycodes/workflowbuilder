@@ -29,7 +29,9 @@ export const AiNodeContainer = memo(({ id, data, selected }: Props) => {
 
   const layoutDirection = useStore((store) => store.layoutDirection);
   const connectionBeingDragged = useStore((store) => store.connectionBeingDragged);
+  const isReadOnly = useStore((store) => store.isReadOnly);
   const nodeDefinition = useStore((store) => store.getNodeDefinition(type));
+  const accent = nodeDefinition?.accent;
 
   const selectedModelOption = useMemo(() => {
     if (!chatModel || !nodeDefinition) {
@@ -47,7 +49,7 @@ export const AiNodeContainer = memo(({ id, data, selected }: Props) => {
 
   return (
     <NodeAsPortWrapper
-      isConnecting={!!connectionBeingDragged}
+      connecting={!!connectionBeingDragged}
       targetPortPosition={Position.Left}
       offset={{ x: 0, y: 145 }}
     >
@@ -57,11 +59,13 @@ export const AiNodeContainer = memo(({ id, data, selected }: Props) => {
         label={label}
         description={description}
         icon={icon}
+        accent={accent}
         chatModel={selectedModelOption}
         memoryModel={selectedMemoryOptions}
         selectedTools={data.properties.tools}
         layoutDirection={layoutDirection}
         isValid={isValid}
+        isAddDisabled={isReadOnly}
         onAddTool={() => openAddToolModalForNode(id)}
       />
     </NodeAsPortWrapper>

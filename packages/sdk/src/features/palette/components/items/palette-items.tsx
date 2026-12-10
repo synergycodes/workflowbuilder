@@ -9,12 +9,20 @@ import { PaletteItem } from './palette-item';
 
 type PaletteItemsProps = {
   onDragStart: (event: DragEvent) => void;
-  onMouseDown: (type: string) => void;
+  onPointerDown: (type: string) => void;
   items: (PaletteItemType | PaletteGroup)[];
   isDisabled?: boolean;
+  /** While `true`, every group renders open regardless of its own `isOpen`. */
+  isFiltering?: boolean;
 };
 
-export function PaletteItems({ items, onDragStart, onMouseDown, isDisabled = false }: PaletteItemsProps) {
+export function PaletteItems({
+  items,
+  onDragStart,
+  onPointerDown,
+  isDisabled = false,
+  isFiltering = false,
+}: PaletteItemsProps) {
   const translateIfPossible = useTranslateIfPossible();
 
   return (
@@ -30,6 +38,7 @@ export function PaletteItems({ items, onDragStart, onMouseDown, isDisabled = fal
               key={group.label}
               className={styles['accordion']}
               label={translateIfPossible(group.label) || group.label}
+              open={isFiltering ? true : undefined}
               defaultOpen={group.isOpen}
             >
               <div className={styles['accordion-content']}>
@@ -38,7 +47,7 @@ export function PaletteItems({ items, onDragStart, onMouseDown, isDisabled = fal
                     key={item.type}
                     item={item}
                     isDisabled={isDisabled}
-                    onMouseDown={onMouseDown}
+                    onPointerDown={onPointerDown}
                     onDragStart={onDragStart}
                   />
                 ))}
@@ -54,7 +63,7 @@ export function PaletteItems({ items, onDragStart, onMouseDown, isDisabled = fal
             key={item.type}
             item={item}
             isDisabled={isDisabled}
-            onMouseDown={onMouseDown}
+            onPointerDown={onPointerDown}
             onDragStart={onDragStart}
           />
         );

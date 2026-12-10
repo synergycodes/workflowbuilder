@@ -1,6 +1,8 @@
 .container {
   position: fixed;
-  top: 94px;
+  top: 0;
+  /* 2px below the panel tops, as in the design prototype. */
+  margin-top: 0.125rem;
   left: 50%;
   opacity: 0;
   transform: translateX(-50%) translateY(-200px);
@@ -21,8 +23,8 @@
   border-radius: var(--wb-sdk-app-bar-border-radius);
   border: 0.0625rem solid var(--wb-sdk-app-bar-border-color);
   display: flex;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
+  gap: var(--wb-ds-space-50);
+  padding: var(--wb-ds-space-75);
   align-items: center;
   justify-content: space-between;
   transition:
@@ -30,7 +32,8 @@
     opacity 0.3s ease-in-out;
 }
 
-/* Run and Stop replace each other, so a shared width keeps the swap from resizing the button. */
-.run-stop-button {
+/* Run and Stop replace each other, so a shared width keeps the swap from resizing the button.
+   The page id outweighs the SDK button's `min-width: auto`; a plain class loses to it in 4.0. */
+:global(#root) .run-stop-button {
   min-width: var(--wb-ds-size-1200);
 }

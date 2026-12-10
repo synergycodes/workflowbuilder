@@ -1,47 +1,52 @@
-import { CaretDown } from '@phosphor-icons/react';
+import caretDownIcon from '@iconify-icons/ph/caret-down';
+import flagBannerIcon from '@iconify-icons/ph/flag-banner';
 import { Menu, type MenuItemProps, NavButton } from '@workflowbuilder/ui';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Icon } from '@workflow-builder/icons';
+import styles from './language-selector.module.css';
 
-type Language = {
-  code: string;
-  label: string;
+import { useWorkflowBuilderActions } from '../../../../hooks/use-workflow-builder-actions';
+import { SUPPORTED_LANGUAGES, type WorkflowBuilderLanguage } from '../../../../hooks/use-workflow-builder-state';
+import { Icon } from '../../../../icon/icon';
+
+const LANGUAGE_LABELS: Record<WorkflowBuilderLanguage, string> = {
+  en: 'English',
+  pl: 'Polski',
 };
-
-const languages: Language[] = [
-  { code: 'en', label: 'English' },
-  { code: 'pl', label: 'Polski' },
-];
 
 export function LanguageSelector() {
   const { t, i18n } = useTranslation();
+  const { setLanguage } = useWorkflowBuilderActions();
 
   const resolvedCode = i18n.resolvedLanguage ?? i18n.language?.split('-')[0];
-  const currentLanguage = languages.find((lang) => lang.code === resolvedCode) || languages[0];
-  const visibleCode = currentLanguage.code.toUpperCase();
+  const currentCode = SUPPORTED_LANGUAGES.find((code) => code === resolvedCode) ?? SUPPORTED_LANGUAGES[0];
+  const visibleCode = currentCode.toUpperCase();
 
   const languageItems: MenuItemProps[] = useMemo(
     () =>
-      languages.map(({ code, label }) => ({
-        label,
-        icon: <Icon name="FlagBanner" />,
-        selected: code === currentLanguage.code,
-        onClick: () => i18n.changeLanguage(code),
+      SUPPORTED_LANGUAGES.map((code) => ({
+        label: LANGUAGE_LABELS[code],
+        icon: <Icon icon={flagBannerIcon} />,
+        selected: code === currentCode,
+        onClick: () => setLanguage(code),
       })),
-    [i18n, currentLanguage.code],
+    [currentCode, setLanguage],
   );
 
   return (
     <>
-      <Menu items={languageItems} size="small">
+      <Menu items={languageItems} size="s">
         <NavButton
+          size="xs"
+          className={styles['language-selector']}
           aria-label={`${visibleCode} - ${t('tooltips.changeLanguage')}`}
-          suffixIcon={<CaretDown />}
           tooltip={t('tooltips.changeLanguage')}
         >
-          {visibleCode}
+          <span className={styles['label']}>
+            {visibleCode}
+            <Icon icon={caretDownIcon} size="inherit" className={styles['caret']} />
+          </span>
         </NavButton>
       </Menu>
     </>

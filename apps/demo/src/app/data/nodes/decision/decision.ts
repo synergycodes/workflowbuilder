@@ -2,6 +2,7 @@ import { NodeType } from '@workflowbuilder/sdk';
 import type { PaletteItem } from '@workflowbuilder/sdk';
 
 import { defaultPropertiesData } from './default-properties-data';
+import { outputSchema } from './output-schema';
 import { type DecisionNodeSchema, schema } from './schema';
 import { uischema } from './uischema';
 
@@ -13,12 +14,6 @@ export const decision: PaletteItem<DecisionNodeSchema> = {
   templateType: NodeType.DecisionNode,
   defaultPropertiesData,
   schema,
+  outputSchema,
   uischema,
-  outputSchema: {
-    type: 'default',
-    properties: {
-      selectedBranch: { type: 'string', label: 'Selected Branch', description: 'Label of the branch that was taken' },
-      branchIndex: { type: 'number', label: 'Branch Index', description: 'Zero-based index of the selected branch' },
-    },
-  },
 };

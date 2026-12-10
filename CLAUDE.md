@@ -22,7 +22,8 @@ Three onboarding paths (A installs from npm; B, C run the repo locally). README 
 | `pnpm build:temporal`                      | -    | Build `@workflowbuilder/temporal` (also built on install via its `prepare`)                              |
 | `pnpm build`                               | -    | Build the demo app                                                                                       |
 | `pnpm test`                                | -    | Run tests in every workspace that defines a `test` script (`pnpm -r test`)                               |
-| `pnpm check`                               | -    | Lint + typecheck + format + knip                                                                         |
+| `pnpm e2e`                                 | -    | AI Studio browser tests on the full stack with a fake LLM. Needs `pnpm e2e:db:up` once (Postgres, 5442)  |
+| `pnpm check`                               | -    | Lint + Stylelint + typecheck + format + deploy Dockerfile air-gap guard                                  |
 | `pnpm release:version <pkg>`               | -    | Maintainer: consume one published package's changesets (computes `changeset version --ignore …`)         |
 | `pnpm release:tag <pkg>`                   | -    | Maintainer: create and push `@workflowbuilder/<pkg>@X.Y.Z` from the tip of `release`. The push publishes |
 
@@ -31,6 +32,8 @@ Path B is UI-only and does not need Docker. Path C requires `pnpm infra:up` befo
 App builds and dev servers consume the prebuilt `packages/ui/dist` (created on install). After editing `packages/ui/src`, run `pnpm build:ui` (or keep `pnpm --filter @workflowbuilder/ui dev` watching) - app commands do not rebuild it.
 
 The same applies to `@workflowbuilder/temporal`: the worker and the backend import its built `dist`, so after editing `packages/temporal/src` run `pnpm build:temporal` (or keep `pnpm --filter @workflowbuilder/temporal dev` watching) before `pnpm dev:worker` picks the change up.
+
+The SDK is the exception: demo and AI Studio alias `@workflowbuilder/sdk` to `packages/sdk/src`, so an SDK edit shows up at once with no build. The price is that nothing checks the shipped CSS until a build runs, so after editing SDK styles run `pnpm build:lib` before pushing - it rebuilds tokens, UI and SDK and runs the built-CSS checker on each. CI runs the same on every PR.
 
 ### Agent signals
 
@@ -60,7 +63,7 @@ apps/
   backend/          - Hono REST + SSE server, Drizzle/Postgres, Temporal client (port 3001)
   execution-worker/ - Temporal worker built on @workflowbuilder/temporal: node executors + DB store (task queue: workflow-execution)
   docs/             - Astro + Starlight documentation site
-  icons/            - Icon generation pipeline
+  e2e/              - Playwright tests for AI Studio on the full stack, with a fake LLM (own ports and database; not in `pnpm test`)
   tools/            - @workflow-builder/tools workspace (decision-log collector, lint-staged config)
 packages/
   ai-config/        - Private, source-only: the AI_API_KEY / AI_BASE_URL / AI_MODEL contract, one copy shared by backend and worker
@@ -94,13 +97,14 @@ Each workspace has its own context. Read the relevant file before extending a wo
 | `apps/ai-studio`               | `apps/ai-studio/README.md`                                                                                              |
 | `apps/backend`                 | `apps/backend/README.md`                                                                                                |
 | `apps/execution-worker`        | `apps/execution-worker/README.md`                                                                                       |
+| `apps/e2e`                     | `apps/e2e/README.md`                                                                                                    |
 
 ## Types & Aliases
 
 Shared types: `packages/types/` (imported as `@workflow-builder/types/*`).
 AI configuration contract: `packages/ai-config/` (imported as `@workflow-builder/ai-config`; `aiConfig()` tells backend and worker whether the LLM is configured and what is missing).
 Temporal connection config: `packages/temporal-connection/` (imported as `@workflow-builder/temporal-connection`; `temporalConfig()` gives backend and worker their connect options and namespace).
-Icons: `apps/icons/` (imported as `@workflow-builder/icons`).
+Icons: the registry and `Icon` live in `packages/sdk/src/icon/` (exported from `@workflowbuilder/sdk`); the renderer for icon data is `Icon` in `packages/ui`. Glyphs come from `@iconify-icons/ph`; apps register the icons their data names through `<WorkflowBuilder.Root icons>`.
 SDK: `packages/sdk/` (imported as `@workflowbuilder/sdk`).
 UI: `packages/ui/` (imported as `@workflowbuilder/ui`; styles via `@workflowbuilder/ui/styles.css`, `/index.css`, `/tokens.css`).
 
@@ -122,8 +126,10 @@ Backend reads `DATABASE_URL` and `TEMPORAL_ADDRESS`; defaults work out of the bo
 | ESLint     | `pnpm lint` / `pnpm lint:fix` | Per-workspace configs                                                                                   |
 | Prettier   | `pnpm format`                 | Sorts imports via `@trivago/prettier-plugin-sort-imports`                                               |
 | TypeScript | `pnpm typecheck`              | Per-workspace `tsconfig.json`                                                                           |
+| Stylelint  | `pnpm lint:styles`            | Workspace CSS: every `var(--name)` must exist, see `packages/tokens/README.md`                          |
 | Knip       | `pnpm knip`                   | Detects unused exports/dependencies. Run by hand: not part of `pnpm check` or CI                        |
 | Vitest     | `pnpm test`                   | Runs in every workspace with a `test` script — recursive, so a new workspace is picked up automatically |
+| Playwright | `pnpm e2e`                    | AI Studio end to end; starts and stops its own stack. Not part of `pnpm test` or `pnpm check`           |
 | Full check | `pnpm check`                  | Run before PR                                                                                           |
 
 ### Code comments
@@ -171,13 +177,11 @@ If you're new to this repo and want to build your own consumer app or POC, follo
 | `/wb.create-template <name>`       | Scaffold a new diagram template — asks for target app (default `demo`)                                                                                                                                              |
 | `/wb.add-execution-handler <type>` | Wire a node type into execution-core + worker registry (global pipeline, no target)                                                                                                                                 |
 | `/wb.run-locally`                  | Bring up the stack — Path B (`pnpm dev:demo`) or Path C (infra + backend + worker + AI Studio frontend)                                                                                                             |
-| `/wb.task`                         | Fetch assigned ClickUp tasks via MCP and recommend one to pick up                                                                                                                                                   |
-| `/wb.task WB-42`                   | Pick up a specific task with an inline plan                                                                                                                                                                         |
 | `/wb.changeset <bump> "<summary>"` | Add a changeset for a published package (`patch` / `minor` / `major`) — required before merging consumer-visible changes to `packages/sdk/**`, `packages/ui/**`, `packages/temporal/**` or `packages/mcp-server/**` |
 
 ### Releasing the `@workflowbuilder/*` packages
 
-Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuilder/ui` (the component library, built on Base UI, on npm), `@workflowbuilder/temporal` (the Temporal Plugin, on npm) and `@workflowbuilder/mcp` (the docs MCP server for AI assistants, in `packages/mcp-server`). `@workflowbuilder/mcp` is publishable but not on npm yet. The first version of a new package is published by hand, because npm cannot register a trusted publisher for a package that does not exist; see [`packages/RELEASE.md`](packages/RELEASE.md) § "First release of a new package". Everything else under `apps/` and `packages/` is `private: true`, and Changesets skips it through `privatePackages` in `.changeset/config.json`. There is no `ignore` list on purpose: Changesets refuses the CLI `--ignore` flag while one exists, and `pnpm release:version` depends on that flag. Each package publishes via its own scoped release tag (`@workflowbuilder/sdk@X.Y.Z`, `@workflowbuilder/ui@X.Y.Z`, `@workflowbuilder/temporal@X.Y.Z`, `@workflowbuilder/mcp@X.Y.Z`) and its own workflow (`release-sdk.yml`, `release-ui.yml`, `release-temporal.yml`, `release-mcp.yml`), and each is released on its own: `pnpm release:version <pkg>` consumes only that package's changesets, `pnpm release:tag <pkg>` pushes only that package's tag. Never run bare `pnpm changeset version` or `pnpm changeset tag`. See `packages/RELEASE.md`.
+Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuilder/ui` (the component library, built on Base UI, on npm), `@workflowbuilder/temporal` (the Temporal Plugin, on npm) and `@workflowbuilder/mcp` (the docs MCP server for AI assistants, in `packages/mcp-server`, on npm). The first version of a new package is published by hand, because npm cannot register a trusted publisher for a package that does not exist; see [`packages/RELEASE.md`](packages/RELEASE.md) § "First release of a new package". Everything else under `apps/` and `packages/` is `private: true`, and Changesets skips it through `privatePackages` in `.changeset/config.json`. There is no `ignore` list on purpose: Changesets refuses the CLI `--ignore` flag while one exists, and `pnpm release:version` depends on that flag. Each package publishes via its own scoped release tag (`@workflowbuilder/sdk@X.Y.Z`, `@workflowbuilder/ui@X.Y.Z`, `@workflowbuilder/temporal@X.Y.Z`, `@workflowbuilder/mcp@X.Y.Z`) and its own workflow (`release-sdk.yml`, `release-ui.yml`, `release-temporal.yml`, `release-mcp.yml`), and each is released on its own: `pnpm release:version <pkg>` consumes only that package's changesets, `pnpm release:tag <pkg>` pushes only that package's tag. Never run bare `pnpm changeset version` or `pnpm changeset tag`. See `packages/RELEASE.md`.
 
 **`@workflowbuilder/mcp` ships a snapshot of the docs and the public API.** Its build copies `apps/docs`, the package READMEs and the TypeDoc output of sdk/ui/temporal into `dist/data`, so release it together with them (`pnpm release:version sdk mcp`, with a patch changeset for `@workflowbuilder/mcp`); `release:version` refuses mcp while any of the three has pending version changes left out of the release. The server must not import the build-time loaders in `src/corpus/load-docs.ts`: their parsers are devDependencies. See `packages/RELEASE.md` and `packages/mcp-server/README.md`.
 
@@ -192,7 +196,7 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
 **Daily change to a published package** (the SDK below; `ui` and `temporal` follow the same steps with their own paths):
 
 1. Edit `packages/sdk/**`, run tests/typecheck locally.
-2. **Add a changeset** with `/wb.changeset <patch|minor|major> "<summary>"`. Required for any consumer-visible change. Skip only for changes that don't ship in `dist/` (e.g. `eslint.config.mjs`, internal tests, source-only comments). Keep it to 1-2 plain sentences: the consumer-visible change plus any migration note - changesets become the public CHANGELOG, so no rationale, investigation history, or noise (that belongs in the commit message and PR).
+2. **Add a changeset** with `/wb.changeset <patch|minor|major> "<summary>"`. Required for any consumer-visible change. Skip only for changes that don't ship in `dist/` (e.g. `eslint.config.mjs`, internal tests, source-only comments). Keep it to 1-2 plain sentences: the consumer-visible change plus any migration note - changesets become the public CHANGELOG, so no rationale, investigation history, or noise (that belongs in the commit message and PR). A breaking change is its own `major` changeset that starts with `**Breaking.**`, with a section in the upgrade guide, and it removes the old API in the same release instead of keeping it next to the new one; see `packages/RELEASE.md`.
 3. Commit code + changeset together with a Conventional Commits message:
    ```
    git add packages/sdk/... .changeset/<slug>.md
@@ -200,15 +204,17 @@ Four workspaces publish to npm: `@workflowbuilder/sdk` (on npm), `@workflowbuild
    ```
 4. Open PR to `main`. The changeset file is part of the PR diff — reviewer sees the declared bump alongside the change.
 
+**Dependabot pull requests** (`.github/dependabot.yml`). Dependabot cannot write a changeset, so the reviewer adds one before merging whenever the update changes what a published package ships. A security update moves only the vulnerable package: when it touches a set the `pnpm-workspace.yaml` catalog comments tie together, move the rest of the set on the same branch. Node is excluded on purpose and moves by hand. See `packages/RELEASE.md` § "Dependabot pull requests".
+
 **`<WorkflowBuilder.Root>` props live on three surfaces.** The type in `packages/sdk/src/workflow-builder-root/workflow-builder-root.types.ts` is the source of truth; the `/api/core/workflowbuilderrootprops/` reference is generated from its JSDoc and never drifts. Two hand-written tables mirror it: `packages/sdk/README.md` (npm landing) and `apps/docs/src/content/docs/guides/configuring-the-editor.md` (docs guide). When you add, rename, or remove a prop, update both tables in the same change. Descriptions may differ per surface (the README leans on gotchas, the guide on how / when); the set of prop names must match.
 
 **Release moment** (maintainer, not Claude):
 
 1. On `main`, `pnpm release:version <pkg> --dry-run` shows the version the pending changesets add up to. Cut `release-<pkg>-X.Y.Z` and run `pnpm release:version <pkg>`. It bumps only `packages/<pkg>/package.json`, regenerates its `CHANGELOG.md` (reformat it into Keep a Changelog style before committing, see [`packages/RELEASE.md`](packages/RELEASE.md) § "Reformat the generated CHANGELOG section"), deletes only the changesets that named `<pkg>`.
-2. Open PR `release-<pkg>-X.Y.Z` → `release`, review the diff, merge.
+2. Open PR `release-<pkg>-X.Y.Z` → `main`, review the diff, merge (squash). Then open PR `main` → `release` and merge it with a merge commit.
 3. On the tip of `release`: `pnpm release:tag <pkg>`. It checks the state, asks, then creates and pushes `@workflowbuilder/<pkg>@X.Y.Z`.
 4. GitHub Action triggered by the tag runs lint + typecheck + test + `pnpm publish --provenance` (authenticated via npm Trusted Publisher / OIDC, no `NPM_TOKEN` stored anywhere) + creates a GitHub Release.
-5. Sync back: `git checkout main && git merge release && git push` so main picks up the bumped version + clean `.changeset/`.
+5. Nothing to sync back: `main` got the bumped version and the clean `.changeset/` in step 2, and its linear history rules out merging `release` into it.
 
 Tags are scoped per package (`@workflowbuilder/sdk@X.Y.Z`, `@workflowbuilder/ui@X.Y.Z`, `@workflowbuilder/temporal@X.Y.Z`, `@workflowbuilder/mcp@X.Y.Z`); each package has its own tag-triggered workflow (`release-sdk.yml`, `release-ui.yml`, `release-temporal.yml`, `release-mcp.yml`). The earlier single-package `v*` scheme was retired when `@workflowbuilder/ui` became publishable. See `packages/RELEASE.md` § "Why these decisions".
 
@@ -227,15 +233,3 @@ The skills under `.claude/commands/wb.*.md` mix three kinds of content:
 When executing a skill, if a snippet contradicts the canonical reference (or the live SDK source), **canonical wins**. Snippets are starting points; live code is truth.
 
 **Self-heal**: if you spot drift while executing a skill, refresh the affected snippet in the skill file as part of your change. Bundle it with the user's task in the same commit (or a follow-up commit titled `docs: refresh /wb.<name> snippet for <change>`). Frequent small refreshes are healthy — stale snippets accumulate friction.
-
-### ClickUp MCP
-
-`.mcp.json` holds only the `wb-docs` docs server. ClickUp MCP is configured in your own Claude Code MCP settings, using the official remote server at `https://mcp.clickup.com/mcp`.
-
-First-time setup in Claude Code:
-
-1. Open a Claude Code session in this repo.
-2. Run `/mcp`.
-3. Authenticate the `clickup` server via the OAuth flow.
-
-The project provides a `/wb.task` wrapper command that uses ClickUp MCP to fetch assigned tasks or a specific task by ticket.

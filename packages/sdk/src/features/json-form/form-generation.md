@@ -50,13 +50,12 @@ To add a new control follow these steps:
 
 ```typescriptreact
 export type TextControlElement = Override<
-  ControlElement,
+  BaseControlElement,
   {
     type: 'Text';
-    inputType?: string;
   } & Pick<InputProps, 'placeholder'>
 >;
-export type TextControlProps = ControlProps<string, TextControlElement>;
+export type TextControlProps = WBControlProps<string, TextControlElement>;
 ```
 
 - In `./controls` create a file with a control component. Use `<ControlWrapper />` to handle shared control logic.

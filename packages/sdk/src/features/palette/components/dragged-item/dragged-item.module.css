@@ -1,5 +1,6 @@
 .container {
-  position: absolute;
+  /* Fixed, not absolute: an absolute box parked below the fold makes the host page scrollable. */
+  position: fixed;
   background-color: transparent;
   transform-origin: top left;
   z-index: 2;

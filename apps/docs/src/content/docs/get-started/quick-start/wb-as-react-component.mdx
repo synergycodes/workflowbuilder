@@ -12,7 +12,8 @@ import StackblitzEmbed from '@/components/stackblitz-embed.astro';
 ## Requirements
 
 - React 18 or 19
-- `@xyflow/react` 12 or higher
+- `@xyflow/react` 12
+- `zustand` 5
 - ESM-compatible bundler (Vite, Webpack 5, Next.js, Parcel)
 
 ## Known limitations
@@ -35,21 +36,21 @@ Install the SDK along with its peer dependencies:
   <TabItem label="npm">
 
 ```bash
-npm install @workflowbuilder/sdk @xyflow/react zustand
+npm install @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
   </TabItem>
   <TabItem label="pnpm">
 
 ```bash
-pnpm add @workflowbuilder/sdk @xyflow/react zustand
+pnpm add @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
   </TabItem>
   <TabItem label="yarn">
 
 ```bash
-yarn add @workflowbuilder/sdk @xyflow/react zustand
+yarn add @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
   </TabItem>
@@ -62,7 +63,7 @@ i18next, immer, …) is a regular dependency and installs automatically.
 
 The SDK exposes a single compound component, `WorkflowBuilder`. Mount
 `<WorkflowBuilder.Root>` at the top of your editor subtree; with no
-children it renders the default layout (top bar, palette, canvas,
+children it renders the default layout (editor header, palette, canvas,
 properties panel).
 
 `<WorkflowBuilder.Root>` takes a small set of optional props. See [Configuring the editor](/guides/configuring-the-editor/) for the full props reference and for composing a custom layout, or the auto-generated [API reference](/api/core/workflowbuilderroot/).
@@ -70,20 +71,19 @@ properties panel).
 ### Hello world
 
 ```tsx
-import { WorkflowBuilder } from '@workflowbuilder/sdk';
+import { type PaletteItemOrGroup, WorkflowBuilder } from '@workflowbuilder/sdk';
 
 import '@workflowbuilder/sdk/style.css';
+
+// Module level: `nodeTypes` must keep the same reference between renders.
+const nodeTypes: PaletteItemOrGroup[] = [];
 
 function App() {
   return (
     <WorkflowBuilder.Root
       name="my-workflow"
       layoutDirection="DOWN"
-      nodeTypes={
-        [
-          /* PaletteItemOrGroup[] */
-        ]
-      }
+      nodeTypes={nodeTypes}
       integration={{
         strategy: 'props',
         onDataSave: async (data) => {
@@ -93,6 +93,21 @@ function App() {
       }}
     />
   );
+}
+```
+
+The editor fills its parent, so the parent needs a height. For a full-window editor, add this to
+your global stylesheet (for an editor inside a panel, give that panel a height instead):
+
+```css
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
 }
 ```
 

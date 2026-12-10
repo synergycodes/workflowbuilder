@@ -11,16 +11,25 @@ The variable picker is a properties-panel control that lets you insert reference
 
 The picker is wired up on these built-in fields:
 
-| Node                         | Field                 | Picker |
-| ---------------------------- | --------------------- | ------ |
-| [AI Agent](/nodes/ai-agent/) | System prompt         | Yes    |
-| [Decision](/nodes/decision/) | Condition `X` and `Y` | Yes    |
+| Node                                 | Field                                            | Control                                                          |
+| ------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------- |
+| [AI Agent](/nodes/ai-agent/)         | System prompt                                    | `VariableTextArea`                                               |
+| [Decision](/nodes/decision/)         | Condition `X` and `Y`                            | inline picker, typed `Y`                                         |
+| [Conditional](/nodes/conditional/)   | Condition `X` and `Y`                            | inline picker, typed `Y`                                         |
+| [Action](/nodes/action/)             | Subject, Email body; Number of retries           | `VariableText`, `VariableTextArea`; `VariableDynamic`            |
+| [Notification](/nodes/notification/) | Subject, Email body; Number of retries           | `VariableText`, `VariableTextArea`; `VariableDynamic` (`number`) |
+| [Delay](/nodes/delay/)               | Wait until (Until Specific Date/Time)            | `VariableDynamic` (`datetime`)                                   |
+| [Trigger](/nodes/trigger/)           | Starts / Ends date and time (Time-based Trigger) | `VariableDynamic` (`date`, `time`)                               |
+
+Global variables (Settings → Global variables) appear in every picker as the first group; see [`global.<id>`](#globalid).
 
 ## Using the picker
 
 1. Focus a supported field in the properties panel.
 2. Type `{{`. A suggestions panel opens, grouped by upstream node, with each property's label and description.
 3. Pick a suggestion. The field shows a chip labeled `{{ <Node Label> · <Property> }}` (for example `{{ Classify · Response }}`). Continue typing around the chip to mix references with literal text. Press `Esc` or click outside to dismiss the panel.
+
+A `VariableDynamic` field does not react to `{{`. When a variable of the field's type is available, the field shows a `{}` button that switches it to a list of those variables; pick one there.
 
 The chip is the editor view; the diagram stores the raw form `{{nodes.<nodeId>.<property>}}`.
 
@@ -49,7 +58,9 @@ Summarize the following request from {{nodes.trigger-1.payload.customer.name}}:
 {{nodes.classify-1.response}}
 ```
 
-The path syntax does not support array indexing, filters, or transforms - only nested key access on objects.
+An array element is reached by its index as a path segment (`{{nodes.x.items.0}}`). The path syntax has no filters or transforms.
+
+The braces hug the reference: `{{ nodes.x }}` is not a reference and fails the run as malformed. Only the `|` and `:` of the `default` modifier (see [Missing values](#missing-values)) may be surrounded by spaces. The chip's `{{ Label · Property }}` label is the editor view only; the stored form has no spaces.
 
 ## Namespaces
 
@@ -59,13 +70,21 @@ The SDK only stores these references as text on the diagram. Actual values are f
 
 Output of an ancestor node, keyed by the node's `id`. **Surfaced in the picker.** The available properties for each ancestor come from that node's `outputSchema`.
 
-For example, an AI Agent node emits `response`, `tokensUsed`, and `model`, so a downstream field can reference any of:
+For example, an AI Agent node emits `response`, so a downstream field can reference it:
 
 ```
 {{nodes.<ai-agent-id>.response}}
-{{nodes.<ai-agent-id>.tokensUsed}}
-{{nodes.<ai-agent-id>.model}}
 ```
+
+### `global.<id>`
+
+A global variable defined in the editor's Settings modal, keyed by the variable's `id` (a UUID the editor assigns; renaming the variable keeps it). **Surfaced in the picker** as the "Global variables" group, filtered by type like node outputs.
+
+```
+{{global.3f2a9c1e-...}}
+```
+
+The editor only stores the reference and the variable's definition (`globalVariables` in the saved diagram). It is your backend's job to hand the values to the run as `global` when it submits it; the reference backend in this repo submits `global: {}` today, so a `global.*` reference fails such a run with `Unresolved template reference`. The variable's `defaultValue` is a hint for that mapping, nothing reads it at run time.
 
 ### `trigger.<path>`
 
@@ -76,7 +95,7 @@ The raw payload that started the current workflow run - exactly as it was receiv
 {{trigger.customer.email}}
 ```
 
-Typing `{{` opens the suggestions panel, which only lists ancestor-node properties - keep typing past it to enter a `trigger.*` reference as plain text.
+Typing `{{` opens the suggestions panel, which lists only global variables and ancestor-node properties - keep typing past it to enter a `trigger.*` reference as plain text.
 
 :::note
 `trigger.<path>` and `nodes.<triggerNodeId>.<path>` are **not** the same thing. `trigger.<path>` is the unprocessed input that started the run; `nodes.<triggerNodeId>.<path>` is whatever the trigger node _emitted_ - which may transform or repackage the original payload.
@@ -110,7 +129,7 @@ Hello, {{trigger.customer.name?}}!
 Status: {{nodes.classify-1.label | default:'unclassified'}}
 ```
 
-A modifier fires **only when the resolved value is strictly `undefined`** - i.e. the namespace, the node, or one of the dot-path segments does not exist on the live execution context. `null`, `''`, and `0` are real values: a node that emits `{ count: 0 }` resolves `{{nodes.x.count?}}` to `'0'`, not to the fallback. Pick the modifier deliberately when the _absence_ of a value is what you want to handle.
+A modifier fires **only when the resolved value is strictly `undefined`** - i.e. the node or one of the dot-path segments does not exist on the live execution context, including a known namespace that carries no data for this run. An unknown namespace (`{{foo.bar?}}`) is not a missing value: it fails the run even with a modifier. `null`, `''`, and `0` are real values: a node that emits `{ count: 0 }` resolves `{{nodes.x.count?}}` to `'0'`, not to the fallback. Pick the modifier deliberately when the _absence_ of a value is what you want to handle.
 
 The `default:'…'` syntax requires single quotes, and the value cannot contain a single quote. Use `?` if you need an empty fallback.
 
@@ -162,23 +181,89 @@ The control behaves like the matching plain control, except `{{` opens the sugge
 
 ### Expose the node's outputs to downstream pickers
 
-Add an `outputSchema` to the node's `PaletteItem`. Each entry describes one output property the node will emit:
+Add an `outputSchema` (type `NodeOutputSchema`) to the node's `PaletteItem`. It describes what the node emits on each of its **source handles** as a JSON Schema, so the picker can offer the right properties depending on which port the downstream node is connected to (an `error` port does not receive the success-branch outputs).
 
 ```typescript
-import type { PaletteItem } from '@workflowbuilder/sdk';
+import type { NodeOutputSchema, PaletteItem } from '@workflowbuilder/sdk';
 
-export const myNode: PaletteItem = {
-  // ...label, type, schema, defaults, uischema
-  outputSchema: {
-    properties: {
-      response: { type: 'string', label: 'Response', description: 'The text returned by the model' },
-      tokensUsed: { type: 'number', label: 'Tokens Used' },
+const outputSchema: NodeOutputSchema = {
+  type: 'default',
+  bySourceHandleType: {
+    success: {
+      type: 'object',
+      properties: {
+        response: { type: 'string', title: 'Response', description: 'The text returned by the model' },
+        tokensUsed: { type: 'number', title: 'Tokens Used' },
+        finishedAt: { type: 'string', format: 'date-time', title: 'Finished At' },
+      },
+    },
+    error: {
+      type: 'object',
+      properties: {
+        errorMessage: { type: 'string', title: 'Error Message' },
+      },
     },
   },
 };
+
+export const myNode: PaletteItem = {
+  // ...label, type, schema, defaults, uischema
+  outputSchema,
+};
 ```
 
+How the schema is read:
+
+- `bySourceHandle` keys a JSON Schema by your node's source handle ids, named however you like. `bySourceHandleType` keys it by handle type instead: `settled` is added to every handle, `error` to handles whose id contains `error` (`onError`, `error-1`), `success` to every other handle. Both keys are optional; a handle receives its own entry plus the matching type buckets.
+- A property may sit in several entries. Duplicates are dropped by id downstream, so keep its type the same in each; the type is not resolved per handle.
+- Each value is a JSON Schema object (`type: 'object'` with `properties`). `title` becomes the suggestion label, `description` its help text.
+- Supported property types: `string`, `number`, `boolean`, `object`, `array`. A `string` with `format: 'date-time'` is surfaced as a date-time variable.
+- Nested `object` properties are flattened to dot paths - `result.status` in the schema becomes `{{nodes.<id>.result.status}}` in the picker.
+- `$ref` is followed when it points inside the same schema (`#/$defs/name`, `#/definitions/name`); `title` and `description` next to the `$ref` override the definition's. A reference to another document (`/schemas/address`, a URL) cannot be resolved, so that property is skipped.
+
 Without an `outputSchema`, the node never appears as a group in any downstream picker.
+
+#### Outputs that depend on configuration
+
+If the node's outputs change with how it is configured (e.g. a Trigger node whose fields differ per trigger type), use the `variant` form. Every variant whose rule matches the node's current `properties` is merged into the suggestions; a variant with `variantRule: undefined` always applies:
+
+```typescript
+const outputSchema: NodeOutputSchema = {
+  type: 'variant',
+  variants: [
+    {
+      variantRule: undefined,
+      bySourceHandleType: {
+        settled: {
+          type: 'object',
+          properties: {
+            eventType: { type: 'string', title: 'Event Type' },
+          },
+        },
+      },
+    },
+    {
+      variantRule: { onlyIfPropertyNameEquals: { path: 'type', value: 'timeBasedTrigger' } },
+      bySourceHandleType: {
+        success: {
+          type: 'object',
+          properties: {
+            startDate: { type: 'string', format: 'date-time', title: 'Start date' },
+          },
+        },
+      },
+    },
+  ],
+};
+```
+
+`onlyIfPropertyNameEquals.path` is a dot path into the node's `properties`; the variant applies when the value at that path strictly equals `value`.
+
+A variant can also take its properties from user-defined variables stored on the node instead of a static schema: `variantRule: { fromValueOfPropertyPath: 'outputs', toSourceHandles: undefined, toSourceHandlesTypes: ['success'] }` reads the variable definitions saved at `properties.outputs` and adds them to every success handle. `toSourceHandles` targets handle ids, `toSourceHandlesTypes` the same type keys as `bySourceHandleType`.
+
+:::note
+SDK 3.0 read `outputSchema` in a flat `{ properties }` shape. 4.0 no longer reads it: see [Node output schema](/get-started/upgrade-to-4/#node-output-schema) in the upgrade guide.
+:::
 
 ## See also
 

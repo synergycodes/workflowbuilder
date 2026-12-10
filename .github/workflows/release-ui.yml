@@ -68,6 +68,16 @@ jobs:
         # built tokens.css) and runs the check:built-css guard afterwards.
         run: pnpm build:ui
 
+      - name: Verify the published types
+        working-directory: packages/ui
+        run: |
+          pnpm check:consumer-types
+          PACK_DIR=$(mktemp -d)
+          npm_config_ignore_scripts=true pnpm pack --pack-destination "$PACK_DIR"
+          pnpm dlx @arethetypeswrong/cli@0.18.5 "$PACK_DIR"/*.tgz --profile esm-only \
+            --exclude-entrypoints ./index.css ./styles.css ./fonts.css ./tokens.css \
+            --include-entrypoints $(ls dist/components | sed 's#^#./#')
+
       - name: Verify version matches tag
         # Tag `@workflowbuilder/ui@X.Y.Z` must match packages/ui/package.json
         # version. ${GITHUB_REF_NAME##*@} strips everything up to the last `@`.

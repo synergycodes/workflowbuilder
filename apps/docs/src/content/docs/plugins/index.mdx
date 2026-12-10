@@ -5,7 +5,7 @@ sidebar:
   order: 0
 ---
 
-Workflow Builder uses a plugin system to keep the core lightweight while offering powerful optional features. Each plugin can be enabled with a single import and removed without breaking anything. Only the plugins you use end up in the bundle.
+Workflow Builder uses a plugin system to keep the core lightweight while offering powerful optional features. The plugins below are not part of the SDK package. Those without the Enterprise badge live in the demo app under `apps/demo/src/app/plugins/`: copy a plugin's folder into your app and pass its `plugin` function in the `plugins` prop of `<WorkflowBuilder.Root>`. The Enterprise plugins are placeholders in the public repository. Only the plugins you use end up in the bundle.
 
 | Plugin                                      | What it does                                                   |
 | ------------------------------------------- | -------------------------------------------------------------- |
@@ -23,11 +23,11 @@ Workflow Builder uses a plugin system to keep the core lightweight while offerin
 
 Plugins can hook into almost every part of the editor without touching core code:
 
-- **Toolbar and app bar** - add buttons, controls, or status indicators
+- **Toolbar and editor header** - add buttons, controls, or status indicators
 - **Diagram canvas** - register custom edge types, inject content inside nodes, wrap the React Flow container
 - **Properties panel** - add tabs, sections, or controls to the node/edge properties sidebar
 - **Node palette and templates** - extend the node library with new node types or pre-built workflow templates
-- **Menu items** - add entries to the three-dot control menu
+- **Menu items** - add entries to the menu next to the workflow name
 - **State tracking** - observe and react to diagram changes (e.g. for undo/redo or analytics)
 - **Translations** - register i18n strings so plugins work in all supported languages
 

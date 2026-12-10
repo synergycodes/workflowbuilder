@@ -43,25 +43,26 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
         },
         {
           type: 'HorizontalLayout',
-          layoutColumns: '1fr 110px 60px',
+          layoutColumns: '1fr 110px 80px',
           elements: [
             {
               type: 'Label',
               text: 'Starts',
             },
             {
-              type: 'DatePicker',
+              type: 'VariableDynamic',
+              variableType: 'date',
               scope: scope('properties.timeSchedule.properties.starts.properties.date'),
             },
             {
-              type: 'Text',
+              type: 'VariableDynamic',
+              variableType: 'time',
               scope: scope('properties.timeSchedule.properties.starts.properties.time'),
-              placeholder: '--:--',
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
             },
@@ -69,27 +70,28 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
         },
         {
           type: 'HorizontalLayout',
-          layoutColumns: '1fr 110px 60px',
+          layoutColumns: '1fr 110px 80px',
           elements: [
             {
               type: 'Label',
               text: 'Ends',
             },
             {
-              type: 'DatePicker',
+              type: 'VariableDynamic',
+              variableType: 'date',
               scope: scope('properties.timeSchedule.properties.ends.properties.date'),
             },
             {
+              type: 'VariableDynamic',
+              variableType: 'time',
+              scope: scope('properties.timeSchedule.properties.ends.properties.time'),
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
-              type: 'Text',
-              scope: scope('properties.timeSchedule.properties.ends.properties.time'),
-              placeholder: '--:--',
             },
           ],
         },
@@ -103,10 +105,10 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
               scope: scope('properties.timeSchedule.properties.frequency'),
               options: frequencyOptions,
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
             },

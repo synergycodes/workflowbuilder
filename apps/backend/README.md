@@ -11,7 +11,7 @@ Backend execution layer for Workflow Builder AI Studio plugin. Runs AI workflows
 
 ## Architecture
 
-Hexagonal — the backend depends on **ports**, not on Temporal. The Temporal-backed adapter is swappable.
+Hexagonal - the backend reaches the engine through **ports**. Temporal, via `TemporalWorkflowEngine`, is the engine shipped and tested.
 
 ```
 Frontend (React)
@@ -24,16 +24,16 @@ Frontend (React)
 ```
 
 - **Backend** (`apps/backend`) — Hono HTTP server, workflow CRUD, SSE streaming via Postgres LISTEN/NOTIFY. Submits executions through `WorkflowEnginePort`.
-- **Engine adapter** (`apps/backend/src/engine/index.ts`) — wires `TemporalWorkflowEngine` from [`@workflowbuilder/temporal/client`](../../packages/temporal/README.md), which implements `WorkflowEnginePort` against Temporal. Swap what this file constructs to switch engines.
+- **Engine adapter** (`apps/backend/src/engine/index.ts`) - wires `TemporalWorkflowEngine` from [`@workflowbuilder/temporal/client`](../../packages/temporal/README.md), which implements `WorkflowEnginePort` against Temporal. This file is the one place that names the engine.
 - **Worker** (`apps/execution-worker`) — Temporal worker. Activities delegate node execution to `execution-core`. See the [worker README](../execution-worker/README.md).
 - **Domain** (`packages/execution-core`) — pure graph runner + ports + node executors. No Temporal, no HTTP. See the [execution-core README](../../packages/execution-core/README.md).
-- **Frontend** (`apps/ai-studio`) — full AI workflow product. Composes `@workflowbuilder/sdk` directly via JSX, with a slim plugin only for per-node execution markers. Owns Play/Stop controls, log panel, node detail, and execution highlighting.
+- **Frontend** (`apps/ai-studio`) — full AI workflow product. Composes `@workflowbuilder/sdk` directly via JSX, with a slim plugin only for per-node run status and edge run states (an `OptionalEdgePath` wrapper). Owns Play/Stop controls, log panel and node detail.
 
 ## Decision request on a node
 
 A node asks a human for a decision by carrying `data.properties.decisionRequest`: the actions offered, the JSON Schema of the form, the node whose output is judged, and an optional deadline. Any node type may carry one: the backend and the decision endpoint find the request by this field, never by `type`. The mapper lifts it to `BaseNode.decisionRequest`, out of `config`.
 
-The runner does not read the field, deliberately: it learns no product's vocabulary, so a run stops where a node's executor returns a waiting result. A request on a node that never parks therefore validates, reaches the worker and asks nobody anything. The node whose executor does nothing but park is `ai-studio/human-decision`: `apps/execution-worker/src/executors/human-decision.ts` returns `{ waiting: true }`, and `apps/ai-studio/src/nodes/human-decision/` renders one output handle per action that carries a port.
+The runner does not read the field, deliberately: it learns no product's vocabulary, so a run stops where a node's executor returns a waiting result. A request on a node that never parks therefore validates, reaches the worker and asks nobody anything. The nodes whose executor does nothing but park are `ai-studio/human-decision` and `ai-studio/review`, which share `apps/execution-worker/src/executors/human-decision.ts` and its `{ waiting: true }`; `apps/ai-studio/src/components/human-decision/node-template/` renders one output handle per action that carries a port.
 
 The request is validated on `POST /:id/publish` and `POST /:id/execute`, never on `PATCH /:id/draft`: a draft is legitimately mid-edit. A broken request answers with the existing `invalid_snapshot` 400, whose `details[].path` points at the node index and field, for example `nodes.1.data.properties.decisionRequest.actions.1.effect`. A `resume` or `reject` action always names its `port`: a port is the id of an output handle on the canvas, and the backend supplies no default for it. A `rerun-source` action takes no port, because it does not route. A request offers one or more `resume` actions, each its own branch, at most one `reject` and at most one `rerun-source`. Every routed action has its own port: a port two actions share is refused as `duplicate_port` on the later one. A node that carries a request may not set `errorPolicy: 'continue'`, since a failure would then light every port at once; `fail` and `errorRoute` are accepted. A `deadline` is part of the request's shape, but publish and execute refuse it with `deadline_not_supported` until a timer enforces it: accepted, it would wait past the deadline without end. Structural issues come first; the graph rules (proposal source, predecessors) run once the structure parses, so a second round of issues can follow a fix. Every domain message the validation can produce is listed in `src/domain/decision/decision-issues.ts`. Each such detail also carries `domainCode`, its key in that dictionary, and `params` with the value the message interpolates, so a client branches and translates on the identifier and never on the wording; `code` stays zod's own.
 
@@ -182,7 +182,7 @@ curl -s localhost:3001/api/executions/$RUN | jq '{status, outcome}'
 # { "status": "completed", "outcome": null }: the run took the incomplete branch and no outcome was declared; repeat until it is
 ```
 
-A second run decided with `"action":"complete"` takes the other branch; one decided with `"action":"reject"` needs a `reason` and ends with `"outcome": "rejected"`. AI Studio opens the workflow at `?workflowId=$WF` and the run at `?executionId=$RUN`: the canvas draws one handle per routed action, while the decision form offers the first `resume` action only, for now.
+A second run decided with `"action":"complete"` takes the other branch; one decided with `"action":"reject"` needs a `reason` and ends with `"outcome": "rejected"`. AI Studio opens the workflow at `?workflowId=$WF` and the run at `?executionId=$RUN`: the canvas draws one handle per routed action, and the decision form offers every `resume` action, the first as its primary button, and each action that sets `reasonRequired` through a dialog that asks for a reason.
 
 ## Starting a run: `POST /api/workflows/:id/execute`
 
@@ -247,6 +247,8 @@ returns 501, and the worker runs everything except AI Agent nodes. See
 
 When `server.ts` runs the `AllowAllAuthPort`, the two collection routes, `GET /api/workflows` and `GET /api/executions`, answer `403 listing_disabled` unless `ENABLE_WB_LISTING=true`: a workflow or a run is then private only while its random id stays unlisted, so a forgotten variable must not list every id. With any other `AuthPort` the variable is not read, and the port authorizes `workflows:list` and `executions:list` itself. The local `.env.example` sets it; the deploy leaves it unset. A new collection route goes into `LISTING_PATHS` in `src/middleware/listing-guard.ts`.
 
+`ALLOWED_ORIGINS` lists the browser origins the API answers cross-origin calls from, comma-separated (`http://127.0.0.1:4201,http://localhost:4201`; each entry is reduced to its origin, and one that is not a URL stops the boot). Unset admits every origin, which suits local development with the frontend on another port, and logs a warning at boot; an empty value admits none, which is what the reference deployment sets because nginx serves the SPA and `/api` on one origin. The responses also carry the headers a scanner grades on (`src/middleware/security-headers.ts`): a Content Security Policy that lets nothing load or frame the API, `nosniff`, `X-Frame-Options: DENY` and HSTS, the last on the assumption that TLS terminates in front of the backend. The SPA's own policy is documented in [`deploy/ai-studio/README.md`](../../deploy/ai-studio/README.md), "Security headers".
+
 ### Connecting to a secured Temporal cluster
 
 The defaults above open a plaintext connection to the bundled dev cluster. Everything about the
@@ -272,6 +274,15 @@ opened on the first run, so booting does not require Temporal to be reachable.
 For Temporal Cloud, set `TEMPORAL_ADDRESS` to `<namespace>.<accountId>.tmprl.cloud:7233`,
 `TEMPORAL_NAMESPACE` to `<namespace>.<accountId>`, and `TEMPORAL_API_KEY` to your key.
 
+The namespace must already exist on the cluster; a missing one stops the worker at boot with
+`Namespace <name> is not found`. The bundled dev cluster registers only `default`, so to try
+another namespace locally, create it first:
+
+```bash
+docker compose -f apps/backend/docker-compose.yml exec temporal \
+  temporal operator namespace create --address temporal:7233 --namespace <name>
+```
+
 ## Scripts
 
 All scripts run from the monorepo root. Grouped by purpose:
@@ -296,11 +307,11 @@ All scripts run from the monorepo root. Grouped by purpose:
 
 ### Infra (Docker lifecycle)
 
-| Script       | What it does                                                             |
-| ------------ | ------------------------------------------------------------------------ |
-| `infra:up`   | Starts Postgres + Temporal + Temporal UI via docker compose              |
-| `infra:down` | Stops and removes the containers                                         |
-| `infra:wait` | Polls Temporal UI until it responds (used internally by `dev:ai-studio`) |
+| Script       | What it does                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| `infra:up`   | Starts Postgres + Temporal + Temporal UI via docker compose                                    |
+| `infra:down` | Stops and removes the containers                                                               |
+| `infra:wait` | Polls the Temporal server through the UI until it answers (used internally by `dev:ai-studio`) |
 
 ### Database (Drizzle)
 
