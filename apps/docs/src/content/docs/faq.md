@@ -33,9 +33,9 @@ description: Frequently asked questions about Workflow Builder for developers.
    The editor also works alone: it saves each workflow as JSON that your own execution layer can consume.
 
 6. **How does Workflow Builder relate to React Flow?**
-   Workflow Builder is built on top of [React Flow](https://reactflow.dev/) (@xyflow/react). It extends React Flow with a production-ready workflow editor layer: a node library, schema-driven properties panel, design system, serialization, and plugin architecture.
+   The Workflow Builder editor is built on top of [React Flow](https://reactflow.dev/) (@xyflow/react). It extends React Flow with a production-ready workflow editor layer: a node library, schema-driven properties panel, design system, serialization, and plugin architecture.
 
-   If you've evaluated React Flow directly, Workflow Builder is the answer to "what would it take to turn React Flow into a shippable workflow editor." React Flow stays available underneath: pass its props through `reactFlowProps`, except the few the editor sets itself (such as `nodes` and `edges`), and call its hooks, such as `useReactFlow()`, inside `WorkflowBuilder.Root`. You start from a complete editor rather than a blank canvas.
+   If you've evaluated React Flow directly, the editor is the answer to "what would it take to turn React Flow into a shippable workflow editor." React Flow stays available underneath: pass its props through `reactFlowProps`, except the few the editor sets itself (such as `nodes` and `edges`), and call its hooks, such as `useReactFlow()`, inside `WorkflowBuilder.Root`. You start from a complete editor rather than a blank canvas.
 
 7. **What does the workflow JSON output look like?**
    Workflows serialize to a flat JSON structure:
@@ -120,7 +120,7 @@ description: Frequently asked questions about Workflow Builder for developers.
     The editor alone, or a fully self-hosted setup, is suitable for environments with strict data residency requirements - healthcare, finance, government.
 
 16. **Can the canvas, nodes, and panels be used independently?**
-    Yes. Workflow Builder is built as a set of composable React components, not a monolithic application. You can use the canvas with your own sidebar, replace the properties panel with a custom implementation, or embed only specific components into an existing layout.
+    Yes. The editor is built as a set of composable React components, not a monolithic application. You can use the canvas with your own sidebar, replace the properties panel with a custom implementation, or embed only specific components into an existing layout.
 
     Since you have the source code, you control which parts to use and which to replace. The plugin architecture provides defined extension points without requiring you to modify core components.
 
