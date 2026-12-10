@@ -55,6 +55,19 @@ export type ModalProps = React.DetailedHTMLProps<React.HTMLAttributes<HTMLDivEle
      * @default 'Close'
      */
     closeLabel?: string;
+    // Restated so the Props table shows the union, not an indexed type; the spec pins them equal.
+    /**
+     * Element focused when the modal opens. `true` focuses the first tabbable element,
+     * or the dialog itself when it has none. `false` leaves focus where it is, outside
+     * the modal, so Tab is not trapped. Passed to Base UI's `Dialog.Popup`.
+     * A function always receives `''`: Modal opens through `open`, not a Base UI trigger.
+     * Returning `undefined` from it leaves focus where it is, like `false`.
+     * @default true
+     */
+    initialFocus?:
+      | boolean
+      | React.RefObject<HTMLElement | null>
+      | ((openType: 'mouse' | 'touch' | 'pen' | 'keyboard' | '') => boolean | HTMLElement | null | void);
   };
 
 /**
