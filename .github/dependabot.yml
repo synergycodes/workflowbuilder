@@ -92,12 +92,20 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    # Dependabot treats a dependency that is also in the root pnpm catalog as pnpm and leaves
+    # package-lock.json stale (dependabot/dependabot-core#16712). These follow the catalog by hand,
+    # see packages/RELEASE.md § "Dependabot pull requests".
+    ignore:
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: '@types/react*'
+      - dependency-name: '@xyflow/react'
+      - dependency-name: '@phosphor-icons/react'
+      - dependency-name: '@temporalio/*'
     groups:
-      react:
-        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
-      # One version for every @temporalio/* package, inside the peer range of @workflowbuilder/temporal.
-      temporal:
-        patterns: ['@temporalio/*']
+      # @vitejs/plugin-react pins a vite peer range, so a separate bump of either fails npm ci.
+      vite:
+        patterns: ['vite', '@vitejs/*']
       minor-and-patch:
         update-types: ['minor', 'patch']
         patterns: ['*']
