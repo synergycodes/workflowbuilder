@@ -45,8 +45,8 @@ package also exports the `EdgeState`, `EdgeRunState`, `EdgeRunTone`,
 `arrow` that shows the flow direction, or a `circle` for a neutral attachment
 point. It is an SVG `<marker>` that you render next to the path, one per edge,
 with the same `style` as the path. It then has the colour of the line in every
-state, turns with the end of the path and is never dashed, so on a dashed line
-it can sit up to 5 px from the last dash. The SDK's `EdgePath`
+state, turns with the end of the path and is never dashed, so it can sit up to
+one gap from the last dash: 4 px on a dashed line, 5 px on a running one. The SDK's `EdgePath`
 and `EnhancedBaseEdge` render it for you through their `endpoint` prop.
 
 ## Usage
@@ -57,8 +57,10 @@ SDK's default labeled edge.
 
 ```tsx
 import { EdgeLabel, type EdgeState, useEdgeStyle } from '@workflowbuilder/ui';
-import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath } from '@xyflow/react';
+import { BaseEdge, type Edge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath } from '@xyflow/react';
 import { useState } from 'react';
+
+type LabeledEdgeType = Edge<{ label?: string }>;
 
 function LabeledEdge({
   id,
@@ -70,7 +72,7 @@ function LabeledEdge({
   targetPosition,
   data,
   selected,
-}: EdgeProps) {
+}: EdgeProps<LabeledEdgeType>) {
   const [hovered, setHovered] = useState(false);
   const state: EdgeState = selected ? 'selected' : 'default';
 

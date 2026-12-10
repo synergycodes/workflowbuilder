@@ -36,9 +36,9 @@ Stacks children top-to-bottom. The default container — most uischemas wrap the
 
 Arranges children left-to-right in a CSS grid row.
 
-| Prop            | Type   | Required | Notes                                                                                                                                                                                        |
-| --------------- | ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layoutColumns` | string | no       | CSS `grid-auto-columns` value — controls each child's width. Examples: `'1fr 2fr'` (first child half the width of the second), `'100px 1fr'`, `'auto'` (default — children size themselves). |
+| Prop            | Type   | Required | Notes                                                                                                                                                                                            |
+| --------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layoutColumns` | string | no       | CSS `grid-auto-columns` value - controls each child's width. Examples: `'1fr 2fr'` (first child half the width of the second), `'100px 1fr'`. Defaults to `1fr`: children share the row equally. |
 
 ```ts
 {
@@ -53,7 +53,7 @@ Arranges children left-to-right in a CSS grid row.
 
 ## `Group`
 
-Rendered as a labeled section with a header and a border around its children. Use it to visually group related fields.
+Rendered as a labeled section: a header above its children, with no border. Use it to visually group related fields.
 
 | Prop    | Type   | Required | Notes                            |
 | ------- | ------ | -------- | -------------------------------- |
@@ -72,7 +72,7 @@ Rendered as a labeled section with a header and a border around its children. Us
 
 ## `Accordion`
 
-Collapsible labeled section — header + chevron, body hidden by default. Useful for advanced or rarely-used fields that shouldn't crowd the default property panel view.
+Collapsible labeled section with a header and a chevron. It starts expanded; clicking the header collapses it. Useful for advanced or rarely-used fields that the user can fold away.
 
 | Prop    | Type   | Required | Notes                                         |
 | ------- | ------ | -------- | --------------------------------------------- |

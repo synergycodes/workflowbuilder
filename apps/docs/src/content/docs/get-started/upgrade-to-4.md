@@ -53,8 +53,9 @@ The 3.x way of extending the editor header, the palette and the properties panel
 `builtInControls`, the `…Content` and `…MenuItem` components, `useWorkflowBuilderState()` and
 `useWorkflowBuilderActions()` replace it; see
 [Configuring the editor](/guides/configuring-the-editor/) and
-[Build a plugin](/guides/build-a-plugin/). Using a removed element logs a `console.warn` naming
-its replacement, in production too.
+[Build a plugin](/guides/build-a-plugin/). A removed slot or function decorator, or a removed
+prop passed through a decorator, logs a `console.warn` naming its replacement, in production too.
+A removed component is no longer exported, so importing it fails the type check and the build.
 
 | Removed                                                                | Replacement                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -339,10 +340,11 @@ Values picked in 3.0.0 sit in two places of a saved workflow:
   `DecisionBranches` control, for example `decisionBranches[0].conditions[1].y`;
 - the `defaultValue` of a global variable of type `date` or `datetime`.
 
-  4.0 does not convert them: it cannot know the zone they were picked in. It reads the clock
-  written in the string and drops the offset, so each value shows off by its author's UTC
-  offset at the time. A date picked as 15 January 2024 in Warsaw was stored as
-  `2024-01-14T23:00:00.000Z` and now reads as 14 January, 23:00.
+Version 4.0 does not convert them: it cannot know the zone they were picked in. It reads the
+clock written in the string and drops the offset, so each value shows off by its author's UTC
+offset at the time. A date picked as 15 January 2024 in Warsaw was stored as
+`2024-01-14T23:00:00.000Z`, so a `date` now reads as 14 January and a `datetime` as
+14 January, 23:00.
 
 When a workflow with such values loads, the editor logs one warning naming the count, up to
 three locations and the marker of this section:

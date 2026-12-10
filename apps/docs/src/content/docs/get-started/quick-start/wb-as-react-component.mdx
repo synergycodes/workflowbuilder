@@ -71,20 +71,19 @@ properties panel).
 ### Hello world
 
 ```tsx
-import { WorkflowBuilder } from '@workflowbuilder/sdk';
+import { type PaletteItemOrGroup, WorkflowBuilder } from '@workflowbuilder/sdk';
 
 import '@workflowbuilder/sdk/style.css';
+
+// Module level: `nodeTypes` must keep the same reference between renders.
+const nodeTypes: PaletteItemOrGroup[] = [];
 
 function App() {
   return (
     <WorkflowBuilder.Root
       name="my-workflow"
       layoutDirection="DOWN"
-      nodeTypes={
-        [
-          /* PaletteItemOrGroup[] */
-        ]
-      }
+      nodeTypes={nodeTypes}
       integration={{
         strategy: 'props',
         onDataSave: async (data) => {

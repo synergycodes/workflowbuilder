@@ -25,7 +25,7 @@ Common examples:
 
 ## Delay types
 
-Select the delay type from the **Delay Type** dropdown. Each type reveals different configuration fields.
+Select the delay type from the **Delay Type** dropdown. Each type except Conditional Delay reveals its own configuration fields.
 
 ### Fixed Delay
 
@@ -40,26 +40,22 @@ Pauses for a specific amount of time.
 
 Computes the delay duration from an expression at runtime.
 
-| Property      | Type     | Description                                                                 |
-| ------------- | -------- | --------------------------------------------------------------------------- |
-| Expression    | Text     | Expression that evaluates to a duration (e.g., `order.processing_time * 2`) |
-| Max Wait Time | Dropdown | 2 hours / 4 hours / 8 hours / 12 hours / 24 hours                           |
+| Property            | Type     | Description                                                                 |
+| ------------------- | -------- | --------------------------------------------------------------------------- |
+| Duration Expression | Text     | Expression that evaluates to a duration (e.g., `order.processing_time * 2`) |
+| Max Wait Time       | Dropdown | 2 hours / 4 hours / 8 hours / 12 hours / 24 hours                           |
 
 ### Conditional Delay
 
-Waits until a condition is met or a maximum wait time is reached.
-
-| Property      | Type     | Description                                       |
-| ------------- | -------- | ------------------------------------------------- |
-| Max Wait Time | Dropdown | 2 hours / 4 hours / 8 hours / 12 hours / 24 hours |
+Waits until a condition is met. The demo's UI Schema shows no configuration fields for this type; add UI Schema elements for the condition your product needs.
 
 ### Until Specific Date/Time
 
 Pauses until a specific date and time.
 
-| Property      | Type     | Description                                       |
-| ------------- | -------- | ------------------------------------------------- |
-| Max Wait Time | Dropdown | 2 hours / 4 hours / 8 hours / 12 hours / 24 hours |
+| Property   | Type        | Description                                                                                |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------ |
+| Wait until | Date + Time | The moment to resume, typed in or picked from an earlier node's `date` / `datetime` output |
 
 ## Properties
 
@@ -67,7 +63,7 @@ All delay types share the following fields:
 
 | Property    | Type     | Description                             |
 | ----------- | -------- | --------------------------------------- |
-| Label       | Text     | Display name shown on the node card     |
+| Title       | Text     | Display name shown on the node card     |
 | Description | Text     | Short description of the node's purpose |
 | Status      | Dropdown | Active / Draft / Disabled               |
 

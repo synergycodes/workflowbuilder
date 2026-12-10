@@ -11,15 +11,15 @@ The variable picker is a properties-panel control that lets you insert reference
 
 The picker is wired up on these built-in fields:
 
-| Node                                 | Field                                            | Control                            |
-| ------------------------------------ | ------------------------------------------------ | ---------------------------------- |
-| [AI Agent](/nodes/ai-agent/)         | System prompt                                    | `VariableTextArea`                 |
-| [Decision](/nodes/decision/)         | Condition `X` and `Y`                            | inline picker, typed `Y`           |
-| [Conditional](/nodes/conditional/)   | Condition `X` and `Y`                            | inline picker, typed `Y`           |
-| [Action](/nodes/action/)             | Subject, Email body; Number of retries           | `VariableText`; `VariableDynamic`  |
-| [Notification](/nodes/notification/) | Number of retries                                | `VariableDynamic` (`number`)       |
-| [Delay](/nodes/delay/)               | Wait until (Until Specific Date/Time)            | `VariableDynamic` (`datetime`)     |
-| [Trigger](/nodes/trigger/)           | Starts / Ends date and time (Time-based Trigger) | `VariableDynamic` (`date`, `time`) |
+| Node                                 | Field                                            | Control                                                          |
+| ------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------- |
+| [AI Agent](/nodes/ai-agent/)         | System prompt                                    | `VariableTextArea`                                               |
+| [Decision](/nodes/decision/)         | Condition `X` and `Y`                            | inline picker, typed `Y`                                         |
+| [Conditional](/nodes/conditional/)   | Condition `X` and `Y`                            | inline picker, typed `Y`                                         |
+| [Action](/nodes/action/)             | Subject, Email body; Number of retries           | `VariableText`, `VariableTextArea`; `VariableDynamic`            |
+| [Notification](/nodes/notification/) | Subject, Email body; Number of retries           | `VariableText`, `VariableTextArea`; `VariableDynamic` (`number`) |
+| [Delay](/nodes/delay/)               | Wait until (Until Specific Date/Time)            | `VariableDynamic` (`datetime`)                                   |
+| [Trigger](/nodes/trigger/)           | Starts / Ends date and time (Time-based Trigger) | `VariableDynamic` (`date`, `time`)                               |
 
 Global variables (Settings → Global variables) appear in every picker as the first group; see [`global.<id>`](#globalid).
 
@@ -28,6 +28,8 @@ Global variables (Settings → Global variables) appear in every picker as the f
 1. Focus a supported field in the properties panel.
 2. Type `{{`. A suggestions panel opens, grouped by upstream node, with each property's label and description.
 3. Pick a suggestion. The field shows a chip labeled `{{ <Node Label> · <Property> }}` (for example `{{ Classify · Response }}`). Continue typing around the chip to mix references with literal text. Press `Esc` or click outside to dismiss the panel.
+
+A `VariableDynamic` field does not react to `{{`. When a variable of the field's type is available, the field shows a `{}` button that switches it to a list of those variables; pick one there.
 
 The chip is the editor view; the diagram stores the raw form `{{nodes.<nodeId>.<property>}}`.
 
@@ -56,7 +58,7 @@ Summarize the following request from {{nodes.trigger-1.payload.customer.name}}:
 {{nodes.classify-1.response}}
 ```
 
-The path syntax does not support array indexing, filters, or transforms - only nested key access on objects.
+An array element is reached by its index as a path segment (`{{nodes.x.items.0}}`). The path syntax has no filters or transforms.
 
 The braces hug the reference: `{{ nodes.x }}` is not a reference and fails the run as malformed. Only the `|` and `:` of the `default` modifier (see [Missing values](#missing-values)) may be surrounded by spaces. The chip's `{{ Label · Property }}` label is the editor view only; the stored form has no spaces.
 
@@ -68,12 +70,10 @@ The SDK only stores these references as text on the diagram. Actual values are f
 
 Output of an ancestor node, keyed by the node's `id`. **Surfaced in the picker.** The available properties for each ancestor come from that node's `outputSchema`.
 
-For example, an AI Agent node emits `response`, `tokensUsed`, and `model`, so a downstream field can reference any of:
+For example, an AI Agent node emits `response`, so a downstream field can reference it:
 
 ```
 {{nodes.<ai-agent-id>.response}}
-{{nodes.<ai-agent-id>.tokensUsed}}
-{{nodes.<ai-agent-id>.model}}
 ```
 
 ### `global.<id>`
@@ -95,7 +95,7 @@ The raw payload that started the current workflow run - exactly as it was receiv
 {{trigger.customer.email}}
 ```
 
-Typing `{{` opens the suggestions panel, which only lists ancestor-node properties - keep typing past it to enter a `trigger.*` reference as plain text.
+Typing `{{` opens the suggestions panel, which lists only global variables and ancestor-node properties - keep typing past it to enter a `trigger.*` reference as plain text.
 
 :::note
 `trigger.<path>` and `nodes.<triggerNodeId>.<path>` are **not** the same thing. `trigger.<path>` is the unprocessed input that started the run; `nodes.<triggerNodeId>.<path>` is whatever the trigger node _emitted_ - which may transform or repackage the original payload.
@@ -129,7 +129,7 @@ Hello, {{trigger.customer.name?}}!
 Status: {{nodes.classify-1.label | default:'unclassified'}}
 ```
 
-A modifier fires **only when the resolved value is strictly `undefined`** - i.e. the namespace, the node, or one of the dot-path segments does not exist on the live execution context. `null`, `''`, and `0` are real values: a node that emits `{ count: 0 }` resolves `{{nodes.x.count?}}` to `'0'`, not to the fallback. Pick the modifier deliberately when the _absence_ of a value is what you want to handle.
+A modifier fires **only when the resolved value is strictly `undefined`** - i.e. the node or one of the dot-path segments does not exist on the live execution context, including a known namespace that carries no data for this run. An unknown namespace (`{{foo.bar?}}`) is not a missing value: it fails the run even with a modifier. `null`, `''`, and `0` are real values: a node that emits `{ count: 0 }` resolves `{{nodes.x.count?}}` to `'0'`, not to the fallback. Pick the modifier deliberately when the _absence_ of a value is what you want to handle.
 
 The `default:'…'` syntax requires single quotes, and the value cannot contain a single quote. Use `?` if you need an empty fallback.
 

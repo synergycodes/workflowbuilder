@@ -24,7 +24,7 @@ npm install @workflowbuilder/ui
 
 `react` (18 or 19) and `react-dom` are the only peer dependencies - provide
 your own. Everything else the components need, including `@base-ui/react`
-(`^1.7.0`), is a regular dependency and installs automatically.
+(pinned to an exact version), is a regular dependency and installs automatically.
 
 ## Styles
 
@@ -123,16 +123,16 @@ While it is `null` the popups wait for it instead of using `<body>`:
 
 ```tsx
 import { PortalContainerProvider } from '@workflowbuilder/ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
-export function Panel() {
+export function Panel({ children }: { children: ReactNode }) {
   const [popups, setPopups] = useState<HTMLDivElement | null>(null);
 
   return (
     <>
       <div ref={setPopups} className="workflow-builder-root" data-wb-theme="light" />
       <div className="workflow-builder-root" data-wb-theme="light">
-        <PortalContainerProvider container={popups}>{/* components */}</PortalContainerProvider>
+        <PortalContainerProvider container={popups}>{children}</PortalContainerProvider>
       </div>
     </>
   );
@@ -141,6 +141,8 @@ export function Panel() {
 
 Your own `createPortal` calls inside the provider can read the same element with `usePortalContainer()`.
 
-Write overrides on `.workflow-builder-root`.
+Write overrides on `.workflow-builder-root`. The space, size and radius primitives
+(`--wb-ds-space-*`, `--wb-ds-size-*`, `--wb-ds-radius-*`) are the exception: the canvas
+tokens read them on `:root`, so override them there.
 
 Override a generated `--wb-ds-*` design token to retune colors, spacing, or radii across the UI. For a single component, use a `--wb-public-*` override; component pages include generated tables for component-local variables.

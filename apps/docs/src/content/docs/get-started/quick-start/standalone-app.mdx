@@ -49,7 +49,7 @@ Expected output:
 Workflow Builder preflight
 
 ✅ node                        22.12.0
-✅ pnpm                        10.9.0
+✅ pnpm                        10.17.0
 ✅ docker                      running
 ✅ port_3001                   free (backend)
 ✅ port_4200                   free (demo)
@@ -85,7 +85,7 @@ Expected output:
 [0] Found 0 errors. Watching for file changes.
 ```
 
-Open [http://localhost:4200](http://localhost:4200). The editor loads with the default plugin set and a starter template.
+Open [http://localhost:4200](http://localhost:4200). The editor loads with the default plugin set and a template picker.
 
 <Image src={wbOverviewImg} alt="Workflow Builder canvas, node palette, and properties panel" />
 
@@ -121,40 +121,17 @@ Expected output (first run):
 
 Verify: open [http://localhost:8233](http://localhost:8233) (Temporal UI). The `default` namespace appears.
 
-### 3. Run migrations
+### 3. Start the stack
 
-First time, or after pulling schema changes.
-
-```bash
-pnpm -F backend db:migrate
-```
-
-Expected output:
-
-```
-> drizzle-kit migrate
-
-Using 'postgres' driver for database querying
-[✓] migrations applied successfully!
-```
-
-### 4. Start the stack
+The backend applies database migrations when it boots.
 
 ```bash
 pnpm dev:ai-studio
 ```
 
-Expected output (three interleaved streams):
+After the preflight table and the Docker lines, wait for `Temporal ready`, then `backend listening` from `[backend]`, `execution worker started` from `[worker]` and, from `[ai-studio]`, Vite's `Local:   http://127.0.0.1:4201/`. The backend and the worker log through a structured logger, so their fields follow the message as JSON.
 
-```
-Temporal ready
-[backend]    Backend running on http://127.0.0.1:3001
-[worker]     Execution worker started on task queue: workflow-execution
-[ai-studio]    VITE vX.Y.Z  ready in NNN ms
-[ai-studio]    ➜  Local:   http://127.0.0.1:4201/
-```
-
-Open [http://localhost:4201](http://localhost:4201). Every bundled template contains AI Agent nodes, so either connect an LLM first (next section) or expect the run to stop at its first AI Agent node with `ai_not_configured` while the Trigger, Decision and Visualize nodes before it run. Pick a template, click Play. The Temporal UI at [http://localhost:8233](http://localhost:8233) shows the running execution.
+Open [http://localhost:4201](http://localhost:4201). Every bundled template contains AI Agent nodes, so either connect an LLM first (next section) or expect the run to stop at its first AI Agent node with `ai_not_configured` while the Trigger, Decision and Visualize nodes before it run. Pick a template, press Run. The Temporal UI at [http://localhost:8233](http://localhost:8233) shows the running execution.
 
 To stop: `Ctrl+C`, then `pnpm infra:down`.
 
@@ -215,15 +192,15 @@ The Docker Compose deployment under `deploy/ai-studio/` reads the same variables
 
 ## Troubleshooting
 
-| Symptom                                                                              | Cause                                                                                                                | Fix                                                                                 |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `EADDRINUSE` on 3001, 4200, 4201, 5432, 5433, 7233, or 8233                          | Another process holds the port                                                                                       | `pnpm preflight` shows the conflict. Stop the other process or change the port.     |
-| Temporal UI loads but the `default` namespace is missing                             | Migrations not run                                                                                                   | `pnpm -F backend db:migrate`                                                        |
-| AI Agent node fails with `ai_not_configured`                                         | LLM not configured — the worker starts anyway, only AI nodes are unavailable                                         | Set `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in `apps/execution-worker/.env`.     |
-| Backend or worker exits at boot with a `TEMPORAL_TLS` or `TEMPORAL_TLS_*_PATH` error | Contradictory Temporal settings (half an mTLS pair, API key plus client cert, credentials with `TEMPORAL_TLS=false`) | Remove one side, as the message says. Both `.env` files must carry the same values. |
-| Worker exits at boot with `Namespace <name> is not found`                            | `TEMPORAL_NAMESPACE` names a namespace the cluster has not registered; the dev cluster has only `default`            | Create the namespace (see above) or fix `TEMPORAL_NAMESPACE` in both `.env` files.  |
-| `pnpm dev:demo` shows TypeScript errors but the dev server still starts              | `concurrently` runs typecheck alongside Vite. TS errors are non-fatal                                                | Fix the errors or ignore them temporarily.                                          |
-| Vite acts up after a dependency change                                               | Stale `node_modules/.vite`                                                                                           | `rm -rf node_modules/.vite` and rerun.                                              |
+| Symptom                                                                              | Cause                                                                                                                | Fix                                                                                                             |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `EADDRINUSE` on 3001, 4200, 4201, 5432, 5433, 7233, or 8233                          | Another process holds the port                                                                                       | `pnpm preflight` shows the conflict. Stop the other process or change the port.                                 |
+| Temporal UI loads but the `default` namespace is missing                             | Temporal is still finishing its first start                                                                          | Wait a few seconds and reload. `docker compose -f apps/backend/docker-compose.yml logs temporal` shows progress |
+| AI Agent node fails with `ai_not_configured`                                         | LLM not configured - the worker starts anyway, only AI nodes are unavailable                                         | Set `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in `apps/execution-worker/.env`.                                 |
+| Backend or worker exits at boot with a `TEMPORAL_TLS` or `TEMPORAL_TLS_*_PATH` error | Contradictory Temporal settings (half an mTLS pair, API key plus client cert, credentials with `TEMPORAL_TLS=false`) | Remove one side, as the message says. Both `.env` files must carry the same values.                             |
+| Worker exits at boot with `Namespace <name> is not found`                            | `TEMPORAL_NAMESPACE` names a namespace the cluster has not registered; the dev cluster has only `default`            | Create the namespace (see above) or fix `TEMPORAL_NAMESPACE` in both `.env` files.                              |
+| `pnpm dev:demo` shows TypeScript errors but the dev server still starts              | `concurrently` runs typecheck alongside Vite. TS errors are non-fatal                                                | Fix the errors or ignore them temporarily.                                                                      |
+| Vite acts up after a dependency change                                               | Stale Vite cache                                                                                                     | Delete `apps/demo/node_modules/.vite` (or the `apps/ai-studio` one) and rerun.                                  |
 
 ## See also
 
