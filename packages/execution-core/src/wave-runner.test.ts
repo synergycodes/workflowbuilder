@@ -9,13 +9,13 @@ import type {
 } from '@workflow-builder/types/workflow-execution/execution-model';
 
 import { NodeExecutionError, PermanentNodeExecutionError } from './errors';
-import { runGraph } from './graph-runner';
 import type { ActivityRunnerPort, CompletedNodeExecution } from './ports/activity-runner.port';
 import type { EventEmitterPort } from './ports/event-emitter.port';
 import type { PatchId, VersioningPort } from './ports/versioning.port';
 import type { WorkflowExecutionInput } from './ports/workflow-engine.port';
 import { reconstructNodeInputs } from './reconstruct-node-inputs';
 import { REDACTED } from './redact';
+import { runGraphInWaves } from './wave-runner';
 
 // Generic test node — graph-runner is product-agnostic, so the test stays
 // agnostic too. `type` and `config` are carried through but never read.
@@ -191,7 +191,7 @@ function makeInput(nodes: TestNode[], edges: WorkflowEdgeDefinition[]): Workflow
 
 // ---- tests ------------------------------------------------------------------
 
-describe('runGraph — topological scheduling', () => {
+describe('runGraphInWaves — topological scheduling', () => {
   it('linear A→B→C runs in order, propagates outputs', async () => {
     const runner = makeRunner({
       A: { output: 'a-result' },
@@ -199,7 +199,7 @@ describe('runGraph — topological scheduling', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -216,7 +216,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
       runner.port,
       events.port,
@@ -234,7 +234,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C'), trigger('D')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'D')],
@@ -261,7 +261,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('S'), trigger('A'), trigger('Aprime'), trigger('B'), trigger('C')],
         [
@@ -294,7 +294,7 @@ describe('runGraph — topological scheduling', () => {
     });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('D'), trigger('B'), trigger('C')], [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y')]),
       runner.port,
       events.port,
@@ -315,7 +315,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('D'), trigger('B'), trigger('C')], [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y')]),
       runner.port,
       events.port,
@@ -339,7 +339,7 @@ describe('runGraph — topological scheduling', () => {
     });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('C'), trigger('E')],
         [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y'), edge('e3', 'B', 'E'), edge('e4', 'C', 'E')],
@@ -356,7 +356,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, F: { throws: 'boom' }, C: { throws: 'soft' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('F', 'errorRoute'), trigger('R'), trigger('C', 'continue'), trigger('E')],
         [
@@ -389,7 +389,7 @@ describe('runGraph — topological scheduling', () => {
     });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('C'), trigger('Cprime'), trigger('E')],
         [
@@ -423,7 +423,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, B: { output: 'b', nextPort: 'P' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('C'), trigger('J'), trigger('K')],
         [
@@ -451,7 +451,7 @@ describe('runGraph — topological scheduling', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -475,7 +475,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('T'), trigger('A'), trigger('Orphan')], [edge('e1', 'T', 'A')]),
       runner.port,
       events.port,
@@ -498,7 +498,7 @@ describe('runGraph — topological scheduling', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C')],
         [edge('e1', 'A', 'B'), edge('e2', 'B', 'C'), edge('e3', 'C', 'B')],
@@ -532,7 +532,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('D')], [edge('e1', 'A', 'D')]), runner, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('D')], [edge('e1', 'A', 'D')]), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed' && event.nodeId === 'D');
     expect(nodeFailed?.payload).toEqual({
@@ -558,7 +558,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed' && event.nodeId === 'B');
     expect(nodeFailed?.payload).toEqual({ error: { message: 'boom' } });
@@ -579,7 +579,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed' && event.nodeId === 'B');
     expect(nodeFailed?.payload).toEqual({
@@ -605,7 +605,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed' && event.nodeId === 'B');
     expect(nodeFailed?.payload).toEqual({
@@ -628,7 +628,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A')], []), runner, events.port);
+    await runGraphInWaves(makeInput([start('A')], []), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed');
     expect(nodeFailed?.payload).toEqual({ error: { message: 'rate limit exceeded' } });
@@ -654,7 +654,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A')], []), runner, events.port);
+    await runGraphInWaves(makeInput([start('A')], []), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed');
     expect(nodeFailed).toBeDefined();
@@ -679,7 +679,7 @@ describe('runGraph — topological scheduling', () => {
     };
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A')], []), runner, events.port);
+    await runGraphInWaves(makeInput([start('A')], []), runner, events.port);
 
     const nodeFailed = events.events.find((event) => event.type === 'node_failed');
     expect(nodeFailed?.payload).toEqual({
@@ -693,7 +693,7 @@ describe('runGraph — topological scheduling', () => {
 // runner — `new Date()`, `Math.random()`, console writes routed through
 // `createConsoleLogger` — poisons history replay. These pins guard the
 // decision to keep the runner observability-free except for `EventEmitterPort`.
-describe('runGraph — replay safety (sandbox-safe)', () => {
+describe('runGraphInWaves — replay safety (sandbox-safe)', () => {
   let consoleSpies: Record<'debug' | 'info' | 'warn' | 'error', ReturnType<typeof vi.spyOn>>;
 
   beforeEach(() => {
@@ -719,8 +719,8 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
   it('takes four ports and no logger — adding `logger?` would silently break replay', () => {
     // Type-level pin: optionals don't bump `Function.prototype.length`, so only the tuple
     // shape catches a logger slipped in as a 5th param or in place of the versioning port.
-    expectTypeOf<Parameters<typeof runGraph>['length']>().toEqualTypeOf<3 | 4>();
-    expectTypeOf<Parameters<typeof runGraph>[3]>().toEqualTypeOf<VersioningPort | undefined>();
+    expectTypeOf<Parameters<typeof runGraphInWaves>['length']>().toEqualTypeOf<3 | 4>();
+    expectTypeOf<Parameters<typeof runGraphInWaves>[3]>().toEqualTypeOf<VersioningPort | undefined>();
     expectTypeOf<keyof VersioningPort>().toEqualTypeOf<'isPatched'>();
   });
 
@@ -728,7 +728,7 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
       runner.port,
       events.port,
@@ -742,7 +742,7 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
 
     expect(events.statuses.at(-1)?.status).toBe('failed');
     expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'B')).toBe(true);
@@ -755,7 +755,7 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'C', message: 'events table unreachable' });
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('D'), trigger('B'), trigger('C')], [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y')]),
       runner.port,
       events.port,
@@ -771,7 +771,7 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C')],
         [edge('e1', 'A', 'B'), edge('e2', 'B', 'C'), edge('e3', 'C', 'B')],
@@ -791,7 +791,7 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([trigger('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -806,12 +806,12 @@ describe('runGraph — replay safety (sandbox-safe)', () => {
   });
 });
 
-describe('runGraph — errorPolicy', () => {
+describe('runGraphInWaves — errorPolicy', () => {
   it('a failing node_started is a step failure — node_failed is emitted and the node never runs', async () => {
     const runner = makeRunner();
     const events = makeEvents({ type: 'node_started', nodeId: 'B', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -828,7 +828,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner();
     const events = makeEvents({ type: 'node_started', nodeId: 'B', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B', 'continue'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -843,7 +843,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner();
     const events = makeEvents({ type: 'node_started', nodeId: 'B', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B', 'errorRoute'), trigger('Recover'), trigger('Success')],
         [edge('e1', 'A', 'B'), edge('e2', 'B', 'Recover', 'errorRoute'), edge('e3', 'B', 'Success')],
@@ -861,7 +861,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('A'), trigger('B', 'fail'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -875,7 +875,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B', 'continue'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner.port,
       events.port,
@@ -900,7 +900,7 @@ describe('runGraph — errorPolicy', () => {
     };
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('A'), trigger('B', 'continue'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner,
       events.port,
@@ -917,7 +917,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B', 'errorRoute'), trigger('Success'), trigger('Recovery')],
         [edge('e1', 'A', 'B'), edge('e2', 'B', 'Success', 'success'), edge('e3', 'B', 'Recovery', 'errorRoute')],
@@ -942,7 +942,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [
           start('A'),
@@ -976,7 +976,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B', 'continue'), trigger('C'), trigger('D')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'D')],
@@ -1004,7 +1004,7 @@ describe('runGraph — errorPolicy', () => {
     });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B', 'continue'), trigger('C', 'fail'), trigger('S')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'S')],
@@ -1026,7 +1026,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('D'), trigger('C', 'fail'), trigger('L'), trigger('M')],
         [edge('e1', 'A', 'D'), edge('e2', 'A', 'C'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
@@ -1050,7 +1050,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('D'), trigger('C', 'fail'), trigger('L'), trigger('M'), trigger('N')],
         [
@@ -1073,7 +1073,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ C1: { throws: 'first' }, C2: { throws: 'second' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('C1', 'fail'), trigger('C2', 'fail'), trigger('X1'), trigger('X2')],
         [edge('e1', 'A', 'C1'), edge('e2', 'A', 'C2'), edge('e3', 'C1', 'X1'), edge('e4', 'C2', 'X2')],
@@ -1094,7 +1094,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ R: { throws: 'soft' }, C: { throws: 'hard' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('R', 'errorRoute'), trigger('C', 'fail'), trigger('Recover'), trigger('S')],
         [edge('e1', 'A', 'R'), edge('e2', 'A', 'C'), edge('e3', 'R', 'Recover', 'errorRoute'), edge('e4', 'R', 'S')],
@@ -1117,7 +1117,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ A: { throws: 'boom' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('A', 'errorRoute')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('A', 'errorRoute')], []), runner.port, events.port);
 
     expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'A')).toBe(true);
     expect(outcome).toEqual({ status: 'incomplete', deadEnds: [{ nodeId: 'A', port: 'errorRoute' }] });
@@ -1131,7 +1131,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ B: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B', 'continue'), trigger('Success'), trigger('ErrorBranch')],
         [edge('e1', 'A', 'B'), edge('e2', 'B', 'Success'), edge('e3', 'B', 'ErrorBranch', 'errorRoute')],
@@ -1154,7 +1154,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({});
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('Success'), trigger('ErrorBranch')],
         [edge('e1', 'A', 'Success'), edge('e2', 'A', 'ErrorBranch', 'errorRoute')],
@@ -1177,7 +1177,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({});
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('Success'), trigger('ErrorBranch'), trigger('Cleanup')],
         [
@@ -1203,7 +1203,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ S2: { output: 's2', nextPort: 'P' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('S1'), trigger('S2'), trigger('J'), trigger('K')],
         [
@@ -1228,7 +1228,7 @@ describe('runGraph — errorPolicy', () => {
     const runner = makeRunner({ S2: { output: 's2', nextPort: 'P' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('S2'), trigger('S1'), trigger('J'), trigger('K')],
         [
@@ -1247,7 +1247,7 @@ describe('runGraph — errorPolicy', () => {
   });
 });
 
-describe('runGraph — node_skipped emit failures', () => {
+describe('runGraphInWaves — node_skipped emit failures', () => {
   // node_skipped is advisory: it reports a node that was never going to execute.
   // An exhausted emit must therefore not take down a run that is otherwise healthy —
   // unlike node_started/node_completed, which describe real work and route through
@@ -1256,7 +1256,7 @@ describe('runGraph — node_skipped emit failures', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'C', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('D'), trigger('B'), trigger('C')], [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y')]),
       runner.port,
       events.port,
@@ -1274,7 +1274,7 @@ describe('runGraph — node_skipped emit failures', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'C1', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('C1'), trigger('C2')],
         [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C1', 'Y'), edge('e3', 'D', 'C2', 'Z')],
@@ -1295,7 +1295,7 @@ describe('runGraph — node_skipped emit failures', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'M', message: 'events table unreachable' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('A'), trigger('D'), trigger('C', 'fail'), trigger('L'), trigger('M')],
         [edge('e1', 'A', 'D'), edge('e2', 'A', 'C'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
@@ -1310,7 +1310,7 @@ describe('runGraph — node_skipped emit failures', () => {
   });
 });
 
-describe('runGraph — incomplete runs (dead ends)', () => {
+describe('runGraphInWaves — incomplete runs (dead ends)', () => {
   it('decision routes to an unwired handle — run ends incomplete and names the node and port', async () => {
     // The motivating case: the decision picks 'Y' but no edge carries that handle — the
     // branch was renamed in config while the edge kept the old name, or was never wired.
@@ -1321,7 +1321,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: { matchedBranch: 'Y' }, nextPort: 'Y' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('D'), trigger('B')], [edge('e1', 'D', 'B', 'X')]),
       runner.port,
       events.port,
@@ -1342,7 +1342,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('D')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('D')], []), runner.port, events.port);
 
     expect(outcome).toEqual({ status: 'incomplete', deadEnds: [{ nodeId: 'D', port: 'X' }] });
   });
@@ -1355,7 +1355,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'Y' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('S'), trigger('D'), trigger('J')],
         [edge('e1', 'S', 'D'), edge('e2', 'S', 'J'), edge('e3', 'D', 'J', 'X')],
@@ -1374,7 +1374,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1391,7 +1391,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('Recovery')], [edge('e1', 'A', 'Recovery', 'errorRoute')]),
       runner.port,
       events.port,
@@ -1407,7 +1407,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: '' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('D')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('D')], []), runner.port, events.port);
 
     expect(outcome).toEqual({ status: 'completed' });
     expect(events.events.some((event) => event.type === 'execution_incomplete')).toBe(false);
@@ -1419,7 +1419,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: '' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('D'), trigger('B')], [edge('e1', 'D', 'B')]),
       runner.port,
       events.port,
@@ -1436,7 +1436,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: null as unknown as string } });
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('D')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('D')], []), runner.port, events.port);
 
     expect(outcome).toEqual({ status: 'completed' });
     expect(events.events.some((event) => event.type === 'execution_incomplete')).toBe(false);
@@ -1448,7 +1448,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'gone' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('S'), trigger('D'), trigger('Leg2'), trigger('Leg2Prime')],
         [edge('e1', 'S', 'D'), edge('e2', 'S', 'Leg2'), edge('e3', 'Leg2', 'Leg2Prime')],
@@ -1470,7 +1470,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('S'), trigger('D1'), trigger('D2'), trigger('X')],
         [edge('e1', 'S', 'D1'), edge('e2', 'S', 'D2'), edge('e3', 'D1', 'X', 'other'), edge('e4', 'D2', 'X', 'other')],
@@ -1497,7 +1497,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('S'), trigger('D'), trigger('Boom')], [edge('e1', 'S', 'D'), edge('e2', 'S', 'Boom')]),
       runner.port,
       events.port,
@@ -1514,7 +1514,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
     const runner = makeRunner({ D: { output: 'd', nextPort: 'gone' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('S'), trigger('D'), trigger('B'), trigger('C')],
         [edge('e1', 'S', 'D'), edge('e2', 'S', 'B'), edge('e3', 'B', 'C'), edge('e4', 'C', 'B')],
@@ -1528,14 +1528,14 @@ describe('runGraph — incomplete runs (dead ends)', () => {
   });
 });
 
-describe('runGraph: outcomes', () => {
+describe('runGraphInWaves: outcomes', () => {
   const rejected = { value: 'rejected', resolvedBy: 'human' };
 
   it('a completion with an outcome may leave its port unrouted: the run completes and records it', async () => {
     const runner = makeRunner({ D: { output: 'no', nextPort: 'rejected', outcome: rejected } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('D'), trigger('B')], [edge('e1', 'D', 'B', 'approved')]),
       runner.port,
       events.port,
@@ -1557,7 +1557,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeRunner({ D: { output: 'no', nextPort: 'rejected' } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('D'), trigger('B')], [edge('e1', 'D', 'B', 'approved')]),
       runner.port,
       events.port,
@@ -1571,7 +1571,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents();
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B', 'approved')]),
       runner.port,
       events.port,
@@ -1599,7 +1599,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeRunner({ D: { output: 'no', nextPort: 'rejected', outcome: rejected } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput(
         [start('D'), trigger('B'), trigger('C')],
         [edge('e1', 'D', 'B', 'approved'), edge('e2', 'D', 'C', 'rejected')],
@@ -1617,7 +1617,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('A')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('A')], []), runner.port, events.port);
 
     expect(outcome).toEqual({ status: 'completed' });
     expect(events.events.at(-1)).toEqual({ type: 'execution_completed', nodeId: undefined, payload: undefined });
@@ -1634,7 +1634,7 @@ describe('runGraph: outcomes', () => {
     const events = makeEvents();
 
     // Edges listed in the opposite order to the nodes, so the two orders give different answers.
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('S'), trigger('D1'), trigger('D2')], [edge('e1', 'S', 'D2'), edge('e2', 'S', 'D1')]),
       runner.port,
       events.port,
@@ -1656,7 +1656,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeRunner({ A: { output: 'done', outcome: rejected } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1673,7 +1673,7 @@ describe('runGraph: outcomes', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('S'), trigger('D'), trigger('X')], [edge('e1', 'S', 'D'), edge('e2', 'S', 'X')]),
       runner.port,
       events.port,
@@ -1692,7 +1692,7 @@ describe('runGraph: outcomes', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('F')], [edge('e1', 'A', 'F', 'rejected')]),
       runner.port,
       events.port,
@@ -1715,7 +1715,7 @@ describe('runGraph: outcomes', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(makeInput([start('D')], []), runner.port, events.port);
+    const outcome = await runGraphInWaves(makeInput([start('D')], []), runner.port, events.port);
 
     expect(outcome).toEqual({ status: 'incomplete', deadEnds: [{ nodeId: 'D', port: 'rejected' }] });
     expect(events.statuses.at(-1)?.outcome).toBeUndefined();
@@ -1728,7 +1728,7 @@ describe('runGraph: outcomes', () => {
     });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1743,7 +1743,7 @@ describe('runGraph: outcomes', () => {
     const runner = makeGatedRunner({ B: { waits: true }, C: { waits: true } });
     const events = makeEvents();
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput([start('S'), trigger('B'), trigger('C')], [edge('e1', 'S', 'B'), edge('e2', 'S', 'C')]),
       runner.port,
       events.port,
@@ -1757,7 +1757,7 @@ describe('runGraph: outcomes', () => {
   });
 });
 
-describe('runGraph — run status', () => {
+describe('runGraphInWaves — run status', () => {
   it('writes running right after execution_started, before the first node runs', async () => {
     const runner = makeRunner();
     const trail: string[] = [];
@@ -1770,7 +1770,7 @@ describe('runGraph — run status', () => {
       },
     };
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, recording);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, recording);
 
     expect(trail.slice(0, 3)).toEqual(['execution_started', 'status:running', 'node_started']);
     expect(trail.at(-1)).toBe('status:completed');
@@ -1780,7 +1780,7 @@ describe('runGraph — run status', () => {
     const runner = makeRunner();
     const events = makeEvents(undefined, { status: 'running', message: 'db down' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1803,7 +1803,7 @@ describe('runGraph — run status', () => {
       },
     };
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1819,12 +1819,12 @@ describe('runGraph — run status', () => {
   });
 });
 
-describe('runGraph — node_started payload', () => {
+describe('runGraphInWaves — node_started payload', () => {
   it('records the node config and the ids of the outputs visible at start', async () => {
     const runner = makeRunner({ A: { output: 'a-result' } });
     const events = makeEvents();
 
-    await runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
+    await runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
 
     expect(startedPayload(events.events, 'A')).toEqual({ config: {}, visibleNodeIds: [] });
     expect(startedPayload(events.events, 'B')).toEqual({ config: {}, visibleNodeIds: ['A'] });
@@ -1835,7 +1835,7 @@ describe('runGraph — node_started payload', () => {
     const runner = makeRunner();
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C'), trigger('D')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'D')],
@@ -1857,7 +1857,7 @@ describe('runGraph — node_started payload', () => {
     const runner = makeRunner({ Boom: { throws: 'boom' } });
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput(
         [start('S'), trigger('Boom', 'continue'), trigger('D')],
         [edge('e1', 'S', 'Boom'), edge('e2', 'Boom', 'D')],
@@ -1886,7 +1886,7 @@ describe('runGraph — node_started payload', () => {
     };
     const events = makeEvents();
 
-    await runGraph(
+    await runGraphInWaves(
       makeInput([start('A'), nodeB, trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       runner,
       events.port,
@@ -1914,7 +1914,7 @@ describe('runGraph — node_started payload', () => {
   });
 });
 
-describe('runGraph — waiting results', () => {
+describe('runGraphInWaves — waiting results', () => {
   // The runner reads no `decisionRequest`, deliberately: it learns no product's vocabulary.
   // The field's public JSDoc and the backend README say so; this holds them to it.
   it('runs a node carrying a decisionRequest like any other: only a waiting result parks', async () => {
@@ -1931,7 +1931,7 @@ describe('runGraph — waiting results', () => {
     const { port, callOrder } = makeRunner();
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A'), deciding, trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
       port,
       events.port,
@@ -1947,7 +1947,7 @@ describe('runGraph — waiting results', () => {
     const runner = makeRunner({ A: { waits: true } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A', 'continue'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
@@ -1965,7 +1965,11 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents();
 
-    const run = runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
+    const run = runGraphInWaves(
+      makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
+      runner.port,
+      events.port,
+    );
     await runner.whenParked(1);
 
     expect(runner.parkedIds()).toEqual(['A']);
@@ -2000,7 +2004,7 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents();
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C')],
         [edge('e1', 'A', 'B', 'approved'), edge('e2', 'A', 'C', 'rejected')],
@@ -2021,7 +2025,7 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ B: { waits: true }, C: { waits: true } });
     const events = makeEvents();
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C'), trigger('D')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'D')],
@@ -2059,7 +2063,11 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents(undefined, { status: 'waiting', message: 'db down' });
 
-    const run = runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
+    const run = runGraphInWaves(
+      makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
+      runner.port,
+      events.port,
+    );
     await runner.whenParked(1);
     runner.resolveGate('A', { output: 'approved' });
     const outcome = await run;
@@ -2074,7 +2082,11 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents(undefined, { status: 'running', message: 'db down' });
 
-    const run = runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, events.port);
+    const run = runGraphInWaves(
+      makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
+      runner.port,
+      events.port,
+    );
     await runner.whenParked(1);
     runner.resolveGate('A', { output: 'approved' });
     const outcome = await run;
@@ -2092,7 +2104,7 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ B: { waits: true }, C: { throws: 'boom' } });
     const events = makeEvents();
 
-    const run = runGraph(
+    const run = runGraphInWaves(
       makeInput(
         [start('A'), trigger('B'), trigger('C'), trigger('D')],
         [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D')],
@@ -2137,7 +2149,7 @@ describe('runGraph — waiting results', () => {
       },
     };
 
-    const run = runGraph(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, observing);
+    const run = runGraphInWaves(makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]), runner.port, observing);
     await runner.whenParked(1);
     runner.resolveGate('A', { output: 'approved' });
     await run;
@@ -2153,7 +2165,7 @@ describe('runGraph — waiting results', () => {
     process.on('unhandledRejection', unhandled);
 
     try {
-      const outcome = await runGraph(
+      const outcome = await runGraphInWaves(
         makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
         runner.port,
         events.port,
@@ -2175,7 +2187,7 @@ describe('runGraph — waiting results', () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents({ type: 'node_waiting', nodeId: 'A', message: 'db down' });
 
-    const outcome = await runGraph(
+    const outcome = await runGraphInWaves(
       makeInput([start('A', 'continue'), trigger('B')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
