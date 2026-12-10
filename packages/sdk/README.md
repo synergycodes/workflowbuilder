@@ -27,7 +27,7 @@ Battle-tested in production by teams shipping AI workflow products.
 ## Install
 
 ```bash
-npm install @workflowbuilder/sdk @xyflow/react zustand
+npm install @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
 Requires React 18 or 19. Everything else the SDK needs (JsonForms, i18next, immer, …) is a regular dependency and installs automatically. See [Peer dependencies](#peer-dependencies) below.
@@ -66,7 +66,7 @@ body {
 
 The editor renders with the default layout (editor header, palette, canvas, properties panel) and persists state to `localStorage` automatically (the default `integration` strategy). The palette is empty until you pass `nodeTypes` — see [`<Root>` props](#workflowbuilderroot-props), the [Add a custom node type guide](https://www.workflowbuilder.io/docs/guides/add-a-custom-node/), and the [node schemas reference](https://www.workflowbuilder.io/docs/node-schemas/) for how to design the data and UI schemas.
 
-Copy-paste-ready node implementations live in the source repo at [`apps/demo/src/app/data/nodes/`](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes). Each folder is a self-contained node type with 4 files (`<name>.ts`, `default-properties-data.ts`, `schema.ts`, `uischema.ts`) plus an optional `output-schema.ts` that declares what downstream nodes can reference. Available examples: `trigger`, `action`, `decision`, `conditional`, `delay`, `notification`, `multi-port`, `ai-agent` — each documented on the [built-in nodes reference](https://www.workflowbuilder.io/docs/nodes/). Drop the folder into your app, import the node definition, pass it to `nodeTypes`, and register the icons it names (see [Icons](#icons)).
+Copy-paste-ready node implementations live in the source repo at [`apps/demo/src/app/data/nodes/`](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes). Each folder is a self-contained node type with 4 files (`<name>.ts`, `default-properties-data.ts`, `schema.ts`, `uischema.ts`) plus an optional `output-schema.ts` that declares what downstream nodes can reference. Available examples: `trigger`, `action`, `decision`, `conditional`, `delay`, `notification` and `ai-agent`, each documented on the [built-in nodes reference](https://www.workflowbuilder.io/docs/nodes/), and `multi-port`, which also needs the [node template](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/components/multi-port-node) the demo registers through `nodeTemplates`. Drop the folder into your app, import the node definition, pass it to `nodeTypes`, and register the icons it names (see [Icons](#icons)).
 
 ## Compose a custom layout
 
@@ -162,7 +162,7 @@ If you omit `<WorkflowBuilder.EditorHeader />`, read state with [`useWorkflowBui
 | `theme`             | `'light' \| 'dark'`                | Controlled theme: the editor shows this value and never saves its own. Without `onThemeChange` the theme is pinned.                                                                                                                                                                                                                                                                                 |
 | `onThemeChange`     | `(theme: Theme) => void`           | Called with the requested theme when the user toggles it while `theme` is controlled.                                                                                                                                                                                                                                                                                                               |
 | `builtInControls`   | `BuiltInControls`                  | Hides built-in controls by key (`logo`, `folderName`, `workflowName`, `version`, `save`, `cleanUp`, `saveAsPdf`, `publish`, `readOnlyToggle`, `themeToggle`, `languageSelector`, `settings`, `workflowRename`, `export`, `import`, `templates`, `paletteToggle`, `delete`, `propertiesPanelToggle`); every key defaults to `true`. Hiding a control does not block its action or keyboard shortcut. |
-| `edgeEndpoint`      | `EdgeEndpoint`                     | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
+| `edgeEndpoint`      | `'arrow' \| 'circle' \| 'none'`    | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
 | `children`          | `ReactNode`                        | Custom layout. Omit for the default floating-overlay layout (editor header, palette, canvas, properties panel). See [Compose a custom layout](#compose-a-custom-layout).                                                                                                                                                                                                                            |
 
 Exact prop types come from the auto-generated [`WorkflowBuilderRootProps`](https://www.workflowbuilder.io/docs/api/core/workflowbuilderrootprops/) reference. For how and when to reach for each prop, see [Configuring the editor](https://www.workflowbuilder.io/docs/guides/configuring-the-editor/).
@@ -439,7 +439,7 @@ Mount one `<WorkflowBuilder.Root>` per page. Plugin / JsonForms / i18n registrie
 
 ## TypeScript
 
-`dist/index.d.ts` ships with all required types inlined: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed.
+`dist/index.d.ts` ships the SDK's types: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed. The file has two imports that do not resolve from the package; TypeScript reports them only with `skipLibCheck: false`, so keep `skipLibCheck: true`.
 
 Full API reference: <https://www.workflowbuilder.io/docs/api/core/workflowbuilder/>.
 
