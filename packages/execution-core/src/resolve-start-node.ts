@@ -10,7 +10,7 @@ type StartNodeResolution<TNode extends BaseNode> = { startNode: TNode } | { erro
 // Every runnable workflow has exactly one start node, declared by the author rather
 // than inferred from the graph. Inferring roots from in-degree cannot tell an
 // intentional trigger from a node whose only incoming edge was deleted: the orphan
-// runs in the first wave with no upstream output, and that output still flows
+// runs at the start with no upstream output, and that output still flows
 // downstream. Requiring the declaration turns each of those shapes into a named error
 // before any node runs.
 export function resolveStartNode<TNode extends BaseNode>(
@@ -31,7 +31,7 @@ export function resolveStartNode<TNode extends BaseNode>(
 
   // An edge back into the start node would leave it waiting on a predecessor it is
   // supposed to precede. Caught here rather than left to the stall check, which would
-  // report it as a cycle several waves later.
+  // report it as a cycle only once the rest of the run has ended.
   if ((inDegree.get(startNode.id) ?? 0) > 0) {
     return { error: `Start node "${startNode.id}" has incoming edges: the start node must have none` };
   }
