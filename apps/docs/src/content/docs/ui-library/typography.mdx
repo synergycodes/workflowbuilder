@@ -14,7 +14,7 @@ size, weight, and line-height — so text never hard-codes font values.
 <span class="wb-text-label-l-emphasized">Connection: active</span>
 ```
 
-Two typefaces ship with `@workflowbuilder/ui` itself (via the root import; subpath-only consumers load them independently): **Poppins** for the display, headline, title, body, label, and node roles, and **Inter** for `wb-text-code`. The `wb-text-code-mono` role uses a fixed-width system stack. Emphasized maps to SemiBold (600), Regular to 400.
+Two typefaces ship with `@workflowbuilder/ui` itself (via the root import, or via `styles.css` alongside per-component subpaths): **Poppins** for the display, headline, title, body, label, and node roles, and **Inter** for `wb-text-code`. The `wb-text-code-mono` role uses a fixed-width system stack. Emphasized maps to SemiBold (600), Regular to 400.
 
 ## The scale
 
@@ -55,6 +55,5 @@ Which role to reach for:
 
 Class font sizes reference the `--wb-ds-font-size-*` primitives
 (`wb/font-size/NNN` in Figma, where `NNN` ≈ px × 12.5, truncated; the CSS values are
-rem). Until the token export ships them through
-`@workflowbuilder/ui/tokens.css`, the classes define these primitives
-themselves — the migration swaps the source without touching consumers.
+rem). Only `@workflowbuilder/ui/tokens.css` declares them, so load it alongside the
+classes.
