@@ -10,7 +10,7 @@ import {
 } from '@workflow-builder/execution-core';
 
 import type { AiAgentNode } from '../domain/ai-studio-nodes';
-import { createWebSearchTool } from '../tools/web-search';
+import { createWebSearchTool, resolveWebSearchConfig } from '../tools/web-search';
 import { classifyProviderError } from './provider-error';
 
 // The whole loop runs in one Activity, so a retry repeats every step: ./ai-agent-tool-loop-activity.decision-log.md
@@ -19,6 +19,7 @@ const MAX_TOOL_STEPS = 4;
 type AiAgentDeps = {
   model: Parameters<typeof generateText>[0]['model'];
   logger?: LoggerPort;
+  keenableApiKey?: string;
   tavilyApiKey?: string;
 };
 
@@ -64,8 +65,8 @@ export async function executeAiAgent(node: AiAgentNode, context: ExecutionContex
     userPrompt = `Here is the context from previous steps:\n\n${parts.join('\n\n')}`;
   }
 
-  const webSearchEnabled = node.config.webSearch === true && Boolean(deps.tavilyApiKey);
-  const tools = webSearchEnabled ? { webSearch: createWebSearchTool(deps.tavilyApiKey!) } : undefined;
+  const webSearch = node.config.webSearch === true ? resolveWebSearchConfig(deps) : undefined;
+  const tools = webSearch ? { webSearch: createWebSearchTool(webSearch) } : undefined;
 
   const call = {
     model: deps.model,
