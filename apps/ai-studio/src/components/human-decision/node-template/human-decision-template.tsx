@@ -21,10 +21,10 @@ import { DecisionWaitingFooter } from './decision-waiting-footer';
 
 type HumanDecisionProperties = NodeDataProperties<HumanDecisionSchema>;
 
-type RoutedAction = { label: string; port: string };
+type RoutedOutput = { label: string; port: string };
 
 // One handle per action with a port, so the port a decision routes on is written once, in the request.
-function routedActions(decisionRequest: unknown): RoutedAction[] {
+function routedActions(decisionRequest: unknown): RoutedOutput[] {
   const actions = (decisionRequest as { actions?: unknown } | undefined)?.actions;
   if (!Array.isArray(actions)) {
     return [];
@@ -38,10 +38,12 @@ function routedActions(decisionRequest: unknown): RoutedAction[] {
   });
 }
 
-function routedOutputs(decisionRequest: unknown): RoutedAction[] {
+// A deadline on an action's port draws no second handle: publish refuses it, and the ids must stay unique.
+function routedOutputs(decisionRequest: unknown): RoutedOutput[] {
   const actions = routedActions(decisionRequest);
   const expiredPort = deadlinePortOf(decisionRequest);
-  return expiredPort === undefined ? actions : [...actions, { label: 'Expired', port: expiredPort }];
+  if (expiredPort === undefined || actions.some(({ port }) => port === expiredPort)) return actions;
+  return [...actions, { label: 'Expired', port: expiredPort }];
 }
 
 export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionProperties>(
@@ -61,7 +63,7 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
     }: WorkflowBuilderNodeTemplateProps<HumanDecisionProperties>) => {
       const iconElement = useMemo(() => <Icon name={icon} size="inherit" />, [icon]);
       const decisionRequest = data?.properties.decisionRequest;
-      const actions = useMemo(() => routedOutputs(decisionRequest), [decisionRequest]);
+      const outputs = useMemo(() => routedOutputs(decisionRequest), [decisionRequest]);
 
       const isHorizontal = layoutDirection === 'RIGHT';
       const isCanvasNode = showHandles;
@@ -75,11 +77,11 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
           </NodePanel.Header>
           <NodePanel.Content visible={isCanvasNode}>
             <OptionalNodeContent nodeId={id}>
-              {actions.length > 0 && (
+              {outputs.length > 0 && (
                 <div className={clsx(styles['actions'], { [styles['actions--vertical']]: isHorizontal })}>
-                  {actions.map(({ label: actionLabel, port }) => (
+                  {outputs.map(({ label: outputLabel, port }) => (
                     <div key={port} className={styles['action']}>
-                      <span className={styles['action-label']}>{actionLabel}</span>
+                      <span className={styles['action-label']}>{outputLabel}</span>
                       <Handle id={port} type="source" position={isHorizontal ? Position.Right : Position.Bottom} />
                     </div>
                   ))}

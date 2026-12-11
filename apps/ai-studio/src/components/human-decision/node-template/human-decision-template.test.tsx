@@ -150,6 +150,32 @@ describe('HumanDecisionNodeTemplate', () => {
     expect(container.textContent).not.toContain('Expired');
   });
 
+  it('draws no second handle for a deadline that routes on an action port, which publish refuses', () => {
+    render(
+      <HumanDecisionNodeTemplate
+        id="human-1"
+        icon="UserCheck"
+        label="Human decision"
+        description=""
+        data={{
+          ...data,
+          properties: {
+            ...data.properties,
+            decisionRequest: {
+              ...defaultDecisionRequest,
+              deadline: { after: '3d', policy: 'route', port: 'source:inner:approved' },
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(handles(container, 'source').map((handle) => handle.dataset['handleid'])).toEqual([
+      'source:inner:approved',
+      'source:inner:rejected',
+    ]);
+  });
+
   it('draws no Expired handle for a deadline that rejects instead of routing', () => {
     render(
       <HumanDecisionNodeTemplate
