@@ -1,13 +1,13 @@
 import type { EventEmitterPort } from './ports/event-emitter.port';
 
 // Write-time redaction for execution event payloads. Ships into Temporal's V8
-// workflow sandbox (imported by graph-runner), so it must stay deterministic:
+// workflow sandbox (imported by wave-runner), so it must stay deterministic:
 // no I/O, no clock, no random, no imports beyond types.
 //
 // Copy-on-write is load-bearing, not hygiene: the runner emits before handing
-// the SAME config/context objects to the real executor, and the wave context is
-// shared across sibling nodes — mutating here would feed '[REDACTED]' into
-// execution itself.
+// the SAME config/context objects to the real executor, and every output in a
+// context is the same object other steps receive — mutating here would feed
+// '[REDACTED]' into execution itself.
 //
 // Matching is key-based only. A secret arriving as a VALUE rather than under a
 // matched key is not caught (follow-up: value-based-redaction). Encrypting Temporal's

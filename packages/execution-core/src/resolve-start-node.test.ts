@@ -18,7 +18,7 @@ function edge(id: string, source: string, target: string): WorkflowEdgeDefinitio
   return { id, sourceNodeId: source, targetNodeId: target };
 }
 
-// Mirrors `computeInDegrees` in graph-runner.ts. Kept local rather than imported so
+// Mirrors `computeInDegrees` in wave-runner.ts. Kept local rather than imported so
 // these tests exercise `resolveStartNode` against a plain map, independent of how the
 // runner happens to build one.
 function inDegreeOf(nodes: TestNode[], edges: WorkflowEdgeDefinition[]): Map<string, number> {

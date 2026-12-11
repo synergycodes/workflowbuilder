@@ -16,12 +16,18 @@ import type {
 
 import { extractDeepestError } from './errors';
 import type { ExecutionContext } from './execution-context';
-import type { ActivityRunnerPort, CompletedNodeExecution } from './ports/activity-runner.port';
+import type {
+  ActivityRunnerPort,
+  CompletedNodeExecution,
+  ParkedNode,
+  WaitingNodeExecution,
+} from './ports/activity-runner.port';
 import type { EventEmitterPort } from './ports/event-emitter.port';
 import type { VersioningPort } from './ports/versioning.port';
 import type { WorkflowExecutionInput } from './ports/workflow-engine.port';
 import { withRedactedPayloads } from './redact';
 import { resolveStartNode } from './resolve-start-node';
+import { runGraphInWaves } from './wave-runner';
 
 // How the run ended. Returned rather than thrown so `runGraph` stays engine-agnostic:
 // each engine adapter decides how an outcome maps onto its own vocabulary (the
@@ -31,8 +37,8 @@ import { resolveStartNode } from './resolve-start-node';
 // and still yields `{ status: 'completed' }` — only an unhandled node failure, a stall,
 // or a malformed start (missing, duplicated, or with orphaned nodes alongside it) fails
 // the run. 'incomplete' means every route the graph took was followed to its end, but at
-// least one of them led nowhere — see `deadEnds`. 'completed' may carry the first outcome a
-// completion declared (README, "Outcomes").
+// least one of them led nowhere — see `deadEnds`. 'completed' may carry a declared outcome
+// (README, "Outcomes").
 export type RunGraphOutcome =
   | { status: 'completed'; outcome?: ExecutionOutcomeRecord }
   | { status: 'incomplete'; deadEnds: DeadEnd[] }
@@ -42,8 +48,7 @@ const LATEST_CODE: VersioningPort = { isPatched: () => true };
 
 // Topological scheduler. A node becomes ready only when ALL of its incoming
 // edges are resolved (predecessor either completed via a live route, or was
-// pruned by a decision node's nextPort). Ready nodes within the same wave
-// run concurrently via Promise.all. Failure in any wave aborts the graph.
+// pruned by a decision node's nextPort), and starts at once (event-scheduling.decision-log.md).
 //
 // The runner intentionally takes no logger. It is re-exported from the
 // sandbox-safe entry (`./workflow`) and therefore runs inside Temporal's
@@ -59,6 +64,11 @@ export async function runGraph<TNode extends BaseNode>(
   rawEvents: EventEmitterPort,
   versioning: VersioningPort = LATEST_CODE,
 ): Promise<RunGraphOutcome> {
+  // Asked once, before the first command: a run recorded without the event scheduler finishes on the runner it began on.
+  if (!versioning.isPatched('wb-event-scheduler')) {
+    return await runGraphInWaves(input, runner, rawEvents, versioning);
+  }
+
   // Every emitted payload is redacted before it crosses the emit boundary — event
   // history (DB, SSE, Temporal's record of the emitEvent args) is immutable, so
   // secrets must never reach it in the first place.
@@ -90,74 +100,100 @@ export async function runGraph<TNode extends BaseNode>(
     livePruneKind: new Map(),
   };
 
-  let ready: TNode[] = [startNode];
-  const nodeOutputs: Record<string, unknown> = {};
-  const deadEnds: DeadEnd[] = [];
-  let outcome: ExecutionOutcomeRecord | undefined;
-  const parked = { count: 0 };
+  const ancestors = computeAncestors(input.definition.nodes, input.definition.edges);
+  const outputs = new Map<string, unknown>();
+  const deadEndOf = new Map<string, DeadEnd>();
+  const outcomeOf = new Map<string, ExecutionOutcomeRecord>();
+  let fatal: { message: string; code?: string } | undefined;
+  const shared: StepShared = { parked: { count: 0 }, yielding: [], failing: () => fatal !== undefined };
 
-  while (ready.length > 0) {
-    const context: ExecutionContext = {
+  const contextFor = (node: TNode): ExecutionContext => {
+    const nodeOutputs: Record<string, unknown> = {};
+    for (const id of ancestors.get(node.id) ?? []) {
+      if (outputs.has(id)) nodeOutputs[id] = outputs.get(id);
+    }
+    return {
       workflowId: input.workflowId,
       executionId: input.executionId,
       triggerPayload: input.triggerPayload,
-      nodeOutputs: { ...nodeOutputs },
+      nodeOutputs,
       variables: input.variables,
       global: input.global,
     };
+  };
 
-    const results = await Promise.all(
-      ready.map((node) => runNode(node, context, runner, events, input.executionId, parked)),
+  const settled: Settled<TNode>[] = []; // completions in the order they arrived
+  let wake: (() => void) | undefined;
+  let inFlight = 0;
+
+  const startStep = (node: TNode): void => {
+    inFlight += 1;
+    const done = (entry: Settled<TNode>): void => {
+      settled.push(entry);
+      wake?.();
+    };
+    runNode(node, contextFor(node), runner, events, input.executionId, shared).then(
+      (result) => done({ kind: 'result', result }),
+      (error: unknown) => done({ kind: 'crashed', error }),
     );
+  };
 
-    // Fatal failures (policy 'fail') abort the whole execution — pick the first
-    // one in deterministic node order, just like the previous behavior. The abort
-    // itself waits until the wave has propagated and emitted its skips: siblings
-    // that resolved in this same wave still owe their `node_skipped` events, and
-    // `execution_failed` has to stay the last event of the run.
-    const fatal = results.find((r) => r.failed && (r.abort === true || resolveErrorPolicy(r.node) === 'fail'));
+  startStep(startNode);
+  while (inFlight > 0) {
+    if (settled.length === 0) {
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    }
+    const entry = settled.shift()!;
+    inFlight -= 1;
+    if (entry.kind === 'crashed') throw entry.error;
+    const { result } = entry;
+    // After the first fatal failure, running and waiting steps finish and are logged, but nothing propagates.
+    if (fatal || 'stopped' in result) continue;
 
     const newlyReady: TNode[] = [];
     const skipped: SkippedNode[] = [];
-    for (const result of results) {
-      if (result.failed) {
-        const policy = resolveErrorPolicy(result.node);
-        // A fatal node resolves nothing — no output, no propagation — so its
-        // successors keep their pending predecessor count and emit no event.
-        // Never reached is a different state from deliberately skipped.
-        if (result.abort === true || policy === 'fail') continue;
-        // 'continue' and 'errorRoute' absorb the error into nodeOutputs so downstream
-        // nodes can inspect it via the standard `{{nodes.<id>.output}}` path.
-        const errorOutput =
-          result.code === undefined
-            ? { error: { message: result.message } }
-            : { error: { message: result.message, code: result.code } };
-        nodeOutputs[result.node.id] = errorOutput;
-        state.status.set(result.node.id, 'completed');
-        const nextPort = policy === 'errorRoute' ? RESERVED_ERROR_HANDLE : undefined;
-        const deadEnd = propagate(result.node.id, nextPort, true, state, newlyReady, skipped);
-        if (deadEnd) deadEnds.push(deadEnd);
+    if (result.failed) {
+      const policy = resolveErrorPolicy(result.node);
+      // A fatal node resolves nothing — no output, no propagation — so its
+      // successors keep their pending predecessor count and emit no event.
+      // Never reached is a different state from deliberately skipped.
+      if (result.abort === true || policy === 'fail') {
+        fatal = { message: result.message, code: result.code };
+        // A wait whose adapter answers false already took its resolution: it finishes like a running step.
+        for (const wait of shared.yielding.splice(0)) {
+          if (wait.entry.abandon?.() !== false) wait.stop();
+        }
         continue;
       }
-      nodeOutputs[result.node.id] = result.output;
+      // 'continue' and 'errorRoute' absorb the error into nodeOutputs so downstream
+      // nodes can inspect it via the standard `{{ nodes.<id>.output }}` path.
+      const errorOutput =
+        result.code === undefined
+          ? { error: { message: result.message } }
+          : { error: { message: result.message, code: result.code } };
+      outputs.set(result.node.id, errorOutput);
+      state.status.set(result.node.id, 'completed');
+      const nextPort = policy === 'errorRoute' ? RESERVED_ERROR_HANDLE : undefined;
+      const deadEnd = propagate(result.node.id, nextPort, true, state, newlyReady, skipped);
+      if (deadEnd) deadEndOf.set(result.node.id, deadEnd);
+    } else {
+      outputs.set(result.node.id, result.output);
       state.status.set(result.node.id, 'completed');
       const deadEnd = propagate(result.node.id, result.nextPort, true, state, newlyReady, skipped);
       const declared = declaredOutcome(result.outcome);
       // A declared result makes an unrouted port a deliberate end, so no dead end is recorded.
       if (declared) {
-        outcome ??= { ...declared, nodeId: result.node.id };
+        outcomeOf.set(result.node.id, { ...declared, nodeId: result.node.id });
       } else if (deadEnd) {
-        deadEnds.push(deadEnd);
+        deadEndOf.set(result.node.id, deadEnd);
       }
     }
 
-    // Emitted once the whole wave has propagated, so a skip reads as a consequence of
-    // the wave that pruned it rather than arriving mid-wave. Order is a pure function of
-    // the definition: `results` follows `ready`, which follows the predecessors' edge order, and
-    // `propagate` walks the dead subtree breadth-first from there — nothing wall-clock or
-    // completion-order dependent, so a replay reproduces it. An exhausted `emitEvent` is
-    // swallowed rather than failing the run: the event is advisory, so a node that was
-    // never going to execute must not be able to abort a run that is otherwise healthy.
+    // Emitted before anything this completion made ready starts, in `propagate`'s order. A failed
+    // emit is swallowed: the event is advisory, so a node that was never going to execute must not
+    // be able to abort a run that is otherwise healthy.
     for (const node of skipped) {
       try {
         await events.emitEvent(input.executionId, 'node_skipped', { reason: node.reason }, node.id);
@@ -167,11 +203,14 @@ export async function runGraph<TNode extends BaseNode>(
       }
     }
 
-    if (fatal && fatal.failed) {
-      return await failExecution(input.executionId, events, { message: fatal.message, code: fatal.code });
-    }
+    // A crash already queued (a cancel, a failed event write) rejects the run before anything new starts.
+    const crash = settled.find((pending) => pending.kind === 'crashed');
+    if (crash) throw crash.error;
+    for (const node of newlyReady) startStep(node);
+  }
 
-    ready = newlyReady;
+  if (fatal) {
+    return await failExecution(input.executionId, events, fatal);
   }
 
   // Sanity check: any node still 'pending' with unresolved predecessors never became reachable.
@@ -187,12 +226,19 @@ export async function runGraph<TNode extends BaseNode>(
     return await failExecution(input.executionId, events, { message });
   }
 
+  const deadEnds = input.definition.nodes.flatMap((node) => deadEndOf.get(node.id) ?? []);
   if (deadEnds.length > 0) {
     await events.emitEvent(input.executionId, 'execution_incomplete', { deadEnds });
     await events.updateStatus(input.executionId, 'incomplete');
     return { status: 'incomplete', deadEnds };
   }
 
+  // On one path the earlier step declares first; definition order settles only steps with no path between them.
+  const outcomeNode = input.definition.nodes.find(
+    (node) =>
+      outcomeOf.has(node.id) && !(ancestors.get(node.id) ?? []).some((id) => id !== node.id && outcomeOf.has(id)),
+  );
+  const outcome = outcomeNode && outcomeOf.get(outcomeNode.id);
   if (outcome === undefined) {
     await events.emitEvent(input.executionId, 'execution_completed');
     await events.updateStatus(input.executionId, 'completed');
@@ -321,7 +367,19 @@ function skipReason(kind: LivePruneKind | undefined): NodeSkipReason {
 type NodeRunResult<TNode extends BaseNode> =
   | { node: TNode; output: unknown; nextPort?: string; outcome?: ExecutionOutcome; failed: false }
   // `abort` marks a runner-level abort that outranks the node's own errorPolicy.
-  | { node: TNode; message: string; code?: string; failed: true; abort?: true };
+  | { node: TNode; message: string; code?: string; failed: true; abort?: true }
+  // Returned waiting in a run already failing, or a wait that yields dropped by the failure: no closing event,
+  // so no error policy either.
+  | { node: TNode; stopped: true };
+
+type Settled<TNode extends BaseNode> =
+  | { kind: 'result'; result: NodeRunResult<TNode> }
+  | { kind: 'crashed'; error: unknown };
+
+type Wait = { entry: ParkedNode; stop: () => void };
+
+// What a running step shares with the loop. `yielding` keeps the order the waits registered in.
+type StepShared = { parked: { count: number }; yielding: Wait[]; failing: () => boolean };
 
 async function runNode<TNode extends BaseNode>(
   node: TNode,
@@ -329,7 +387,7 @@ async function runNode<TNode extends BaseNode>(
   runner: ActivityRunnerPort<TNode>,
   events: EventEmitterPort,
   executionId: string,
-  parked: { count: number },
+  shared: StepShared,
 ): Promise<NodeRunResult<TNode>> {
   try {
     const visibleNodeIds = Object.keys(context.nodeOutputs);
@@ -348,7 +406,17 @@ async function runNode<TNode extends BaseNode>(
           abort: true,
         };
       }
-      result = await parkUntilResolved(runner.awaitResolution.bind(runner), node.id, events, executionId, parked);
+      if (shared.failing()) return { node, stopped: true };
+      const resolved = await parkUntilResolved(
+        runner.awaitResolution.bind(runner),
+        node.id,
+        executed,
+        events,
+        executionId,
+        shared,
+      );
+      if (resolved === 'stopped') return { node, stopped: true };
+      result = resolved;
     } else {
       result = executed;
     }
@@ -375,25 +443,39 @@ async function runNode<TNode extends BaseNode>(
 // `parked` is a counter, not a flag: with two nodes parked, the first verdict
 // must not flip the run back to 'running'.
 async function parkUntilResolved(
-  awaitResolution: (nodeId: string) => Promise<CompletedNodeExecution>,
+  awaitResolution: (nodeId: string) => ParkedNode,
   nodeId: string,
+  { yieldsToFailure }: WaitingNodeExecution,
   events: EventEmitterPort,
   executionId: string,
-  parked: { count: number },
-): Promise<CompletedNodeExecution> {
+  { parked, yielding, failing }: StepShared,
+): Promise<CompletedNodeExecution | 'stopped'> {
   // Registered before it is announced, so a verdict sent on seeing node_waiting is never early.
-  const resolution = awaitResolution(nodeId);
-  // Abandoned if the announcement throws; an unhandled rejection would fail the workflow task.
-  resolution.catch(() => {});
-  await events.emitEvent(executionId, 'node_waiting', undefined, nodeId);
+  const entry = awaitResolution(nodeId);
+  const yields = yieldsToFailure === true;
+  // Only a wait that yields is wrapped: the wrapper settles a tick later, which would reorder any other wait.
+  const stoppable = yields ? stoppableWait(entry, yielding) : undefined;
+  const outcome: Promise<CompletedNodeExecution | 'stopped'> = stoppable?.outcome ?? entry.resolution;
+  // Not awaited when the announcement fails; an unhandled rejection would fail the workflow task.
+  outcome.catch(() => {});
+  // A failure that landed meanwhile stopped the wait, unless its resolution came first: it settles either way.
+  const yielded = (): boolean => yields && failing();
+  try {
+    await events.emitEvent(executionId, 'node_waiting', undefined, nodeId);
+  } catch (error) {
+    stoppable?.leave();
+    // A wait whose adapter answers false already took its verdict: the step completes with it.
+    if (yielded() || entry.abandon?.() === false) return await outcome;
+    throw error;
+  }
+  if (yielded()) return await outcome;
   parked.count += 1;
   try {
     if (parked.count === 1) {
       await setAdvisoryStatus(events, executionId, 'waiting');
     }
-    // Awaited here, so the caller's wave slot stays pending and the barrier holds
-    // itself: the wave completes only once every parked node has resolved.
-    return await resolution;
+    // Awaited here, so the step stays in flight until its verdict or, if it yields, a fatal failure.
+    return await outcome;
   } finally {
     // On rejection too: a failure absorbed by 'continue' must not strand the run in 'waiting'.
     parked.count -= 1;
@@ -401,6 +483,33 @@ async function parkUntilResolved(
       await setAdvisoryStatus(events, executionId, 'running');
     }
   }
+}
+
+// Joins `yielding`, which the run's first fatal failure stops; it leaves once its resolution settles.
+function stoppableWait(
+  entry: ParkedNode,
+  yielding: Wait[],
+): { outcome: Promise<CompletedNodeExecution | 'stopped'>; leave: () => void } {
+  const wait: Wait = { entry, stop: () => {} };
+  const leave = (): void => {
+    const index = yielding.indexOf(wait);
+    if (index !== -1) yielding.splice(index, 1);
+  };
+  const outcome = new Promise<CompletedNodeExecution | 'stopped'>((resolve, reject) => {
+    wait.stop = () => resolve('stopped');
+    entry.resolution.then(
+      (completion) => {
+        leave();
+        resolve(completion);
+      },
+      (error: unknown) => {
+        leave();
+        reject(error);
+      },
+    );
+  });
+  yielding.push(wait);
+  return { outcome, leave };
 }
 
 // waiting/running are derived, advisory state: a failed write must not cost a run, a park
@@ -473,4 +582,30 @@ function computeInDegrees<TNode extends BaseNode>(
     }
   }
   return inDegree;
+}
+
+// Per node: every node with a path of edges to it, of any kind, in `nodes` order.
+function computeAncestors<TNode extends BaseNode>(
+  nodes: TNode[],
+  edges: WorkflowEdgeDefinition[],
+): Map<string, string[]> {
+  const predecessors = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
+  for (const edge of edges) predecessors.get(edge.targetNodeId)?.push(edge.sourceNodeId);
+
+  const ancestors = new Map<string, string[]>();
+  for (const node of nodes) {
+    const reached = new Map<string, true>();
+    const queue = [...(predecessors.get(node.id) ?? [])];
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      if (reached.has(id)) continue;
+      reached.set(id, true);
+      queue.push(...(predecessors.get(id) ?? []));
+    }
+    ancestors.set(
+      node.id,
+      nodes.filter((candidate) => reached.has(candidate.id)).map((candidate) => candidate.id),
+    );
+  }
+  return ancestors;
 }

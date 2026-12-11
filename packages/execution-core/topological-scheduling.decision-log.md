@@ -4,6 +4,8 @@
 
 ### Date: 28.04.2026
 
+> Superseded for new runs by [event-scheduling.decision-log.md](./event-scheduling.decision-log.md). The wave loop below now finishes only the runs recorded before `@workflowbuilder/temporal` 0.5.0.
+
 ## Context
 
 The previous graph runner in `packages/execution-core/src/graph-runner.ts` ran a BFS-style wave loop where a node was scheduled in the next wave the moment **any** of its predecessors completed. The follow-up dedup (`!nextNodes.some(...)`) prevented double-scheduling within a single wave but did **not** verify that all of a node's predecessors had finished.
@@ -63,4 +65,4 @@ Vitest infra introduced in `packages/execution-core/`: `vitest.config.mts` with 
 
 ## Status
 
-Accepted
+Superseded for new runs by [event-scheduling.decision-log.md](./event-scheduling.decision-log.md) (10.12.2026); see the note at the top.

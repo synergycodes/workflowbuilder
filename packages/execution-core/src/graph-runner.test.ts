@@ -29,15 +29,19 @@ type NodeBehavior = {
   outcome?: ExecutionOutcome;
   throws?: string;
   waits?: true;
+  yields?: true;
+  holds?: true;
 };
 
 function makeRunner(behaviors: Record<string, NodeBehavior> = {}): {
   port: ActivityRunnerPort<TestNode>;
   callOrder: string[];
   contexts: Record<string, Record<string, unknown>>;
+  release: (nodeId: string) => void;
 } {
   const callOrder: string[] = [];
   const contexts: Record<string, Record<string, unknown>> = {};
+  const held = new Map<string, () => void>();
   return {
     callOrder,
     contexts,
@@ -46,10 +50,21 @@ function makeRunner(behaviors: Record<string, NodeBehavior> = {}): {
         callOrder.push(node.id);
         contexts[node.id] = { ...context.nodeOutputs };
         const b = behaviors[node.id];
+        if (b?.holds) {
+          await new Promise<void>((resolve) => {
+            held.set(node.id, resolve);
+          });
+        }
         if (b?.throws) throw new Error(b.throws);
-        if (b?.waits) return { waiting: true };
+        if (b?.waits) return { waiting: true, ...(b.yields && { yieldsToFailure: true }) };
         return { output: b?.output ?? `out-${node.id}`, nextPort: b?.nextPort, outcome: b?.outcome };
       },
+    },
+    release(nodeId) {
+      const resume = held.get(nodeId);
+      if (!resume) throw new Error(`no held step ${nodeId}`);
+      held.delete(nodeId);
+      resume();
     },
   };
 }
@@ -58,25 +73,40 @@ type PendingWait = { resolve: (completion: CompletedNodeExecution) => void; reje
 
 // makeRunner plus an `awaitResolution` port: observe parks via `whenParked`,
 // deliver verdicts via `resolveGate`. Registers synchronously, as the port requires.
-function makeGatedRunner(behaviors: Record<string, NodeBehavior> = {}): {
+function makeGatedRunner(
+  behaviors: Record<string, NodeBehavior> = {},
+  { keepsResolved = [], withoutAbandon }: { keepsResolved?: string[]; withoutAbandon?: true } = {},
+): {
   port: ActivityRunnerPort<TestNode>;
+  awaitCalls: unknown[][];
+  abandonCalls: string[];
+  abandoned: string[];
   callOrder: string[];
   contexts: Record<string, Record<string, unknown>>;
   parkedIds: () => string[];
   whenParked: (count: number) => Promise<void>;
   resolveGate: (nodeId: string, completion: CompletedNodeExecution) => void;
   rejectWait: (nodeId: string, error: unknown) => void;
+  release: (nodeId: string) => void;
 } {
   const base = makeRunner(behaviors);
+  const awaitCalls: unknown[][] = [];
+  const abandonCalls: string[] = [];
+  const abandoned: string[] = [];
   const pending = new Map<string, PendingWait>();
   const watchers = new Set<{ count: number; notify: () => void }>();
   return {
     callOrder: base.callOrder,
     contexts: base.contexts,
+    release: base.release,
+    awaitCalls,
+    abandonCalls,
+    abandoned,
     port: {
       executeNode: base.port.executeNode,
       awaitResolution(nodeId) {
-        return new Promise((resolve, reject) => {
+        awaitCalls.push([nodeId]);
+        const resolution = new Promise<CompletedNodeExecution>((resolve, reject) => {
           pending.set(nodeId, { resolve, reject });
           for (const watcher of watchers) {
             if (pending.size >= watcher.count) {
@@ -85,6 +115,14 @@ function makeGatedRunner(behaviors: Record<string, NodeBehavior> = {}): {
             }
           }
         });
+        if (withoutAbandon) return { resolution };
+        const abandon = (): boolean => {
+          abandonCalls.push(nodeId);
+          if (keepsResolved.includes(nodeId) || !pending.delete(nodeId)) return false;
+          abandoned.push(nodeId);
+          return true;
+        };
+        return { resolution, abandon };
       },
     },
     parkedIds: () => [...pending.keys()],
@@ -114,6 +152,16 @@ function makeGatedRunner(behaviors: Record<string, NodeBehavior> = {}): {
 // Lets everything already unblocked (verdict continuations, absorbed failures) settle.
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+// The run's outcome once everything already unblocked has settled, or 'open' while it still runs.
+async function outcomeAfterFlush<T>(run: Promise<T>): Promise<T | 'open'> {
+  let outcome: T | 'open' = 'open';
+  void run.then((value) => {
+    outcome = value;
+  });
+  await flush();
+  return outcome;
 }
 
 type EventCall = { type: string; nodeId?: string; payload?: unknown };
@@ -212,7 +260,7 @@ describe('runGraph — topological scheduling', () => {
     expect(outcome).toEqual({ status: 'completed' });
   });
 
-  it('fan-out A→{B,C} runs B and C in same wave', async () => {
+  it('fan-out A→{B,C} runs B and C side by side', async () => {
     const runner = makeRunner();
     const events = makeEvents();
 
@@ -309,7 +357,7 @@ describe('runGraph — topological scheduling', () => {
     expect(events.statuses.at(-1)?.status).toBe('completed');
   });
 
-  it('node_skipped lands after the wave that pruned it and before the next wave starts', async () => {
+  it('node_skipped follows the completion that pruned it, before anything that completion made ready starts', async () => {
     // Ordering is the contract a log panel renders against: the skip must read as a
     // consequence of D's completion, not arrive interleaved with B's execution.
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
@@ -994,10 +1042,8 @@ describe('runGraph — errorPolicy', () => {
     expect(events.statuses.at(-1)?.status).toBe('completed');
   });
 
-  it('mixed policies in one wave — a fatal failure still aborts even alongside continue', async () => {
-    // A fans out to B (continue, fails) and C (fail, fails). The fatal failure wins.
-    // B still propagates — its absorbed error reaches S — but S became ready in the
-    // aborted wave, so it never runs and emits nothing.
+  it('mixed policies — a step the absorbed failure made ready runs to its end, and the fatal failure still fails the run', async () => {
+    // B settles before C because it started first, so S starts before C's failure is processed.
     const runner = makeRunner({
       B: { throws: 'soft' },
       C: { throws: 'hard' },
@@ -1014,19 +1060,20 @@ describe('runGraph — errorPolicy', () => {
     );
 
     expect(events.statuses.at(-1)).toEqual({ status: 'failed', errorMessage: 'hard' });
-    expect(runner.callOrder).not.toContain('S');
-    expect(events.events.some((event) => event.nodeId === 'S')).toBe(false);
+    expect(runner.callOrder).toContain('S');
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'S')).toBe(true);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
   });
 
-  it("fatal wave — a surviving sibling's dead branch is skipped before execution_failed", async () => {
+  it('fatal failure — a sibling that completed before it: its dead branch is skipped and the step it made ready runs to its end', async () => {
     // A fans out to D (routes to X) and C (fatal). D's pruned Y branch still owes a
     // node_skipped: a failed run is exactly where a post-mortem needs to tell "never
     // taken" from "never reached". execution_failed stays last so the SSE drain, which
     // closes on the terminal event, never truncates the skips.
-    const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard' } });
+    const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard', holds: true } });
     const events = makeEvents();
 
-    const outcome = await runGraph(
+    const run = runGraph(
       makeInput(
         [start('A'), trigger('D'), trigger('C', 'fail'), trigger('L'), trigger('M')],
         [edge('e1', 'A', 'D'), edge('e2', 'A', 'C'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
@@ -1034,16 +1081,40 @@ describe('runGraph — errorPolicy', () => {
       runner.port,
       events.port,
     );
+    await flush();
+    runner.release('C');
+    const outcome = await run;
 
     expect(skipsFrom(events.events)).toEqual([{ nodeId: 'M', reason: 'branch_not_taken' }]);
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'L')).toBe(true);
     expect(events.events.at(-1)?.type).toBe('execution_failed');
-    expect(events.events.at(-2)).toMatchObject({ type: 'node_skipped', nodeId: 'M' });
     expect(outcome).toEqual({ status: 'failed', error: { message: 'hard' } });
-    // L became ready in the aborted wave — never reached, so no event of its own.
-    expect(events.events.some((event) => event.nodeId === 'L')).toBe(false);
   });
 
-  it('fatal wave — nodes downstream of the fatal node get no event at all', async () => {
+  it('fatal failure — a sibling that completes after it propagates nothing: no skip, and its successor never starts', async () => {
+    const runner = makeRunner({ D: { output: 'd', nextPort: 'X', holds: true }, C: { throws: 'hard' } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('D'), trigger('C', 'fail'), trigger('L'), trigger('M')],
+        [edge('e1', 'A', 'D'), edge('e2', 'A', 'C'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await flush();
+    runner.release('D');
+    const outcome = await run;
+
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'D')).toBe(true);
+    expect(skipsFrom(events.events)).toEqual([]);
+    expect(events.events.some((event) => event.nodeId === 'L')).toBe(false);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+    expect(outcome).toEqual({ status: 'failed', error: { message: 'hard' } });
+  });
+
+  it('fatal failure — nodes downstream of the fatal node get no event at all', async () => {
     // N sits behind the fatal C. It is not skipped (nothing routed away from it),
     // it is simply never resolved — the distinction the sibling execution_incomplete
     // work owns. Emitting node_skipped here would claim a decision that never happened.
@@ -1069,7 +1140,7 @@ describe('runGraph — errorPolicy', () => {
     expect(skipsFrom(events.events)).toEqual([{ nodeId: 'M', reason: 'branch_not_taken' }]);
   });
 
-  it('two fatal failures in one wave — the first in node order names the failure, neither propagates', async () => {
+  it("two fatal failures — the first processed names the run's error, neither propagates", async () => {
     const runner = makeRunner({ C1: { throws: 'first' }, C2: { throws: 'second' } });
     const events = makeEvents();
 
@@ -1087,14 +1158,11 @@ describe('runGraph — errorPolicy', () => {
     expect(events.events.at(-1)?.type).toBe('execution_failed');
   });
 
-  it("fatal wave — an 'errorRoute' sibling still routes, and its pruned branch is skipped", async () => {
-    // R fails with errorRoute in the same wave as the fatal C. R's error routing still
-    // happens (S is pruned and reported), but Recover became ready in the aborted wave,
-    // so it never runs.
-    const runner = makeRunner({ R: { throws: 'soft' }, C: { throws: 'hard' } });
+  it("fatal failure — an 'errorRoute' sibling settled before it still routes: its pruned branch is skipped and Recover runs to its end", async () => {
+    const runner = makeRunner({ R: { throws: 'soft' }, C: { throws: 'hard', holds: true } });
     const events = makeEvents();
 
-    await runGraph(
+    const run = runGraph(
       makeInput(
         [start('A'), trigger('R', 'errorRoute'), trigger('C', 'fail'), trigger('Recover'), trigger('S')],
         [edge('e1', 'A', 'R'), edge('e2', 'A', 'C'), edge('e3', 'R', 'Recover', 'errorRoute'), edge('e4', 'R', 'S')],
@@ -1102,8 +1170,34 @@ describe('runGraph — errorPolicy', () => {
       runner.port,
       events.port,
     );
+    await flush();
+    runner.release('C');
+    await run;
 
     expect(skipsFrom(events.events)).toEqual([{ nodeId: 'S', reason: 'branch_not_taken' }]);
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'Recover')).toBe(true);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+    expect(events.statuses.at(-1)).toEqual({ status: 'failed', errorMessage: 'hard' });
+  });
+
+  it("fatal failure — an 'errorRoute' sibling settled after it routes nothing", async () => {
+    const runner = makeRunner({ R: { throws: 'soft', holds: true }, C: { throws: 'hard' } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('R', 'errorRoute'), trigger('C', 'fail'), trigger('Recover'), trigger('S')],
+        [edge('e1', 'A', 'R'), edge('e2', 'A', 'C'), edge('e3', 'R', 'Recover', 'errorRoute'), edge('e4', 'R', 'S')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await flush();
+    runner.release('R');
+    await run;
+
+    expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'R')).toBe(true);
+    expect(skipsFrom(events.events)).toEqual([]);
     expect(events.events.some((event) => event.nodeId === 'Recover')).toBe(false);
     expect(events.events.at(-1)?.type).toBe('execution_failed');
     expect(events.statuses.at(-1)).toEqual({ status: 'failed', errorMessage: 'hard' });
@@ -1269,7 +1363,7 @@ describe('runGraph — node_skipped emit failures', () => {
     expect(runner.callOrder).toEqual(['D', 'B']);
   });
 
-  it('a failing skip emit does not suppress the remaining skips of the wave', async () => {
+  it('a failing skip emit does not suppress the remaining skips of the completion', async () => {
     // Per-emit try/catch, not one wrapping the loop: C2 is still reported after C1 fails.
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'C1', message: 'events table unreachable' });
@@ -1290,7 +1384,7 @@ describe('runGraph — node_skipped emit failures', () => {
     expect(outcome).toEqual({ status: 'completed' });
   });
 
-  it('a failing skip emit in a fatal wave still ends with execution_failed last', async () => {
+  it('a failing skip emit in a failing run still ends with execution_failed last', async () => {
     // The swallowed emit must not disturb the terminal-event contract.
     const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, C: { throws: 'hard' } });
     const events = makeEvents({ type: 'node_skipped', nodeId: 'M', message: 'events table unreachable' });
@@ -1489,7 +1583,7 @@ describe('runGraph — incomplete runs (dead ends)', () => {
   });
 
   it('a fatal node failure takes precedence over a dead end', async () => {
-    // Both happen in the same wave. Failure returns early, so the run never reaches the
+    // Both happen in one run. Failure returns early, so the run never reaches the
     // terminal incomplete check and no execution_incomplete is emitted.
     const runner = makeRunner({
       D: { output: 'd', nextPort: 'gone' },
@@ -1625,7 +1719,7 @@ describe('runGraph: outcomes', () => {
     expect(events.statuses.at(-1)?.outcome).toBeUndefined();
   });
 
-  it("two outcomes in one wave: the first in the predecessor's edge order is the run's, not the first node", async () => {
+  it("two outcomes from parallel steps: the step earliest in definition.nodes names the run's, not the first to complete", async () => {
     const escalated = { value: 'escalated', resolvedBy: 'policy' };
     const runner = makeRunner({
       D1: { output: 'first', nextPort: 'gone-1', outcome: rejected },
@@ -1633,7 +1727,7 @@ describe('runGraph: outcomes', () => {
     });
     const events = makeEvents();
 
-    // Edges listed in the opposite order to the nodes, so the two orders give different answers.
+    // Edges listed in the opposite order to the nodes, so D2 starts and completes first.
     const outcome = await runGraph(
       makeInput([start('S'), trigger('D1'), trigger('D2')], [edge('e1', 'S', 'D2'), edge('e2', 'S', 'D1')]),
       runner.port,
@@ -1641,8 +1735,8 @@ describe('runGraph: outcomes', () => {
     );
 
     expect(runner.callOrder).toEqual(['S', 'D2', 'D1']);
-    expect(outcome).toEqual({ status: 'completed', outcome: { ...escalated, nodeId: 'D2' } });
-    expect(events.statuses.at(-1)?.outcome).toEqual(escalated);
+    expect(outcome).toEqual({ status: 'completed', outcome: { ...rejected, nodeId: 'D1' } });
+    expect(events.statuses.at(-1)?.outcome).toEqual(rejected);
     expect(events.events.some((event) => event.type === 'execution_incomplete')).toBe(false);
     const completed = events.events.filter((event) => event.type === 'node_completed').map((event) => event.payload);
     expect(completed).toEqual([
@@ -1721,15 +1815,16 @@ describe('runGraph: outcomes', () => {
     expect(events.statuses.at(-1)?.outcome).toBeUndefined();
   });
 
-  it("outcomes in successive waves: the earlier wave is the run's", async () => {
+  it("outcomes of a step and its successor: the step's is the run's, though the successor is earlier in definition.nodes", async () => {
+    const escalated = { value: 'escalated', resolvedBy: 'policy' };
     const runner = makeRunner({
       A: { output: 'first', outcome: rejected },
-      B: { output: 'second', nextPort: 'gone', outcome: { value: 'escalated', resolvedBy: 'policy' } },
+      B: { output: 'second', nextPort: 'gone', outcome: escalated },
     });
     const events = makeEvents();
 
     const outcome = await runGraph(
-      makeInput([start('A'), trigger('B')], [edge('e1', 'A', 'B')]),
+      makeInput([trigger('B'), start('A')], [edge('e1', 'A', 'B')]),
       runner.port,
       events.port,
     );
@@ -1738,7 +1833,7 @@ describe('runGraph: outcomes', () => {
     expect(outcome).toEqual({ status: 'completed', outcome: { ...rejected, nodeId: 'A' } });
   });
 
-  it('two parked nodes resolved in reverse order: scheduling order still picks the winner', async () => {
+  it('two parked nodes resolved in reverse order: definition order picks the winner', async () => {
     const escalated = { value: 'escalated', resolvedBy: 'policy' };
     const runner = makeGatedRunner({ B: { waits: true }, C: { waits: true } });
     const events = makeEvents();
@@ -1799,7 +1894,7 @@ describe('runGraph — run status', () => {
     const recordedBeforePatch: VersioningPort = {
       isPatched(patchId) {
         asked.push(patchId);
-        return false;
+        return patchId === 'wb-event-scheduler';
       },
     };
 
@@ -1810,7 +1905,7 @@ describe('runGraph — run status', () => {
       recordedBeforePatch,
     );
     await runner.whenParked(1);
-    expect(asked).toEqual(['wb-running-status-at-start']);
+    expect(asked).toEqual(['wb-event-scheduler', 'wb-running-status-at-start']);
     expect(events.statuses).toEqual([{ status: 'waiting' }]);
 
     runner.resolveGate('A', { output: 'approved' });
@@ -1831,7 +1926,7 @@ describe('runGraph — node_started payload', () => {
     expect(reconstructNodeInputs(events.events, 'B')).toEqual({ config: {}, nodeOutputs: { A: 'a-result' } });
   });
 
-  it('diamond A→{B,C}→D — concurrent siblings record the wave snapshot, not each other', async () => {
+  it('diamond A→{B,C}→D — concurrent siblings record their ancestors, not each other', async () => {
     const runner = makeRunner();
     const events = makeEvents();
 
@@ -1961,6 +2056,18 @@ describe('runGraph — waiting results', () => {
     expect(events.statuses).toEqual([{ status: 'running' }, { status: 'failed', errorMessage: message }]);
   });
 
+  it('emits node_waiting with no payload when there is no deadline', async () => {
+    const runner = makeGatedRunner({ A: { waits: true } });
+    const events = makeEvents();
+    const run = runGraph(makeInput([start('A')], []), runner.port, events.port);
+    await runner.whenParked(1);
+
+    expect(events.events.find((event) => event.type === 'node_waiting')?.payload).toBeUndefined();
+
+    runner.resolveGate('A', { output: 'approved' });
+    await run;
+  });
+
   it('parks a single gate, resumes it on the verdict, and downstream sees the verdict output', async () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents();
@@ -2017,7 +2124,7 @@ describe('runGraph — waiting results', () => {
     expect(skipsFrom(events.events)).toEqual([{ nodeId: 'B', reason: 'branch_not_taken' }]);
   });
 
-  it('two gates in one wave wait concurrently and take their verdicts independently', async () => {
+  it('two parallel gates wait concurrently and take their verdicts independently', async () => {
     const runner = makeGatedRunner({ B: { waits: true }, C: { waits: true } });
     const events = makeEvents();
 
@@ -2088,7 +2195,7 @@ describe('runGraph — waiting results', () => {
     ]);
   });
 
-  it('a fatal sibling in the same wave fails the run only after the parked gate resolves', async () => {
+  it('a fatal failure beside a parked step: the step still takes its verdict, then the run fails', async () => {
     const runner = makeGatedRunner({ B: { waits: true }, C: { throws: 'boom' } });
     const events = makeEvents();
 
@@ -2100,26 +2207,411 @@ describe('runGraph — waiting results', () => {
       runner.port,
       events.port,
     );
-    await runner.whenParked(1);
-    await flush();
-
-    expect(events.events.map((event) => event.type)).toContain('node_failed');
-    expect(events.statuses).toEqual([{ status: 'running' }, { status: 'waiting' }]);
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    expect(events.events).toContainEqual({ type: 'node_failed', nodeId: 'C', payload: { error: { message: 'boom' } } });
 
     runner.resolveGate('B', { output: 'approved' });
-    const outcome = await run;
-
-    expect(outcome).toEqual({ status: 'failed', error: { message: 'boom' } });
-    expect(runner.callOrder.includes('D')).toBe(false);
-    const types = events.events.map((event) => event.type);
-    expect(types.at(-1)).toBe('execution_failed');
-    expect(types.indexOf('node_completed')).toBeLessThan(types.indexOf('execution_failed'));
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(runner.abandonCalls).toEqual([]);
+    expect(events.events).toContainEqual({ type: 'node_completed', nodeId: 'B', payload: { output: 'approved' } });
+    expect(runner.callOrder).not.toContain('D');
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
     expect(events.statuses).toEqual([
       { status: 'running' },
       { status: 'waiting' },
       { status: 'running' },
       { status: 'failed', errorMessage: 'boom' },
     ]);
+  });
+
+  it('two waits in a failing run: the run fails only once the last takes its verdict', async () => {
+    const runner = makeGatedRunner({
+      B: { holds: true, waits: true },
+      C: { waits: true },
+      F: { holds: true, throws: 'boom' },
+    });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('F')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'A', 'F')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+    runner.release('B');
+    await runner.whenParked(2);
+    runner.release('F');
+    await flush();
+    runner.resolveGate('C', { output: 'c' });
+    expect(await outcomeAfterFlush(run)).toBe('open');
+
+    runner.resolveGate('B', { output: 'b' });
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(runner.abandonCalls).toEqual([]);
+    expect(events.statuses).toEqual([
+      { status: 'running' },
+      { status: 'waiting' },
+      { status: 'running' },
+      { status: 'failed', errorMessage: 'boom' },
+    ]);
+  });
+
+  it('a step that returns waiting after the failure is not parked', async () => {
+    const runner = makeGatedRunner({ C: { throws: 'boom' }, G: { holds: true, waits: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('C'), trigger('G')], [edge('e1', 'A', 'C'), edge('e2', 'A', 'G')]),
+      runner.port,
+      events.port,
+    );
+    await flush();
+    runner.release('G');
+
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(runner.awaitCalls).toEqual([]);
+    expect(events.events.filter((event) => event.nodeId === 'G').map((event) => event.type)).toEqual(['node_started']);
+    expect(events.statuses.map((entry) => entry.status)).not.toContain('waiting');
+  });
+
+  it('a failure that lands while node_waiting is being announced leaves the wait open', async () => {
+    const runner = makeGatedRunner({ B: { waits: true }, C: { throws: 'boom' } });
+    const events = makeEvents();
+    let releaseWaiting: (() => void) | undefined;
+    const waitingHeld = new Promise<void>((resolve) => {
+      releaseWaiting = resolve;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'C')).toBe(true);
+
+    releaseWaiting?.();
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    runner.resolveGate('B', { output: 'approved' });
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(runner.abandonCalls).toEqual([]);
+    expect(events.statuses).toEqual([
+      { status: 'running' },
+      { status: 'waiting' },
+      { status: 'running' },
+      { status: 'failed', errorMessage: 'boom' },
+    ]);
+    expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_waiting',
+      'node_completed',
+    ]);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a node_waiting write that fails in a failing run after the verdict landed completes the node with it', async () => {
+    const runner = makeGatedRunner({ B: { waits: true }, C: { throws: 'boom' } }, { keepsResolved: ['B'] });
+    const events = makeEvents();
+    let failWaiting: ((error: Error) => void) | undefined;
+    const waitingHeld = new Promise<void>((_resolve, reject) => {
+      failWaiting = reject;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    runner.resolveGate('B', { output: 'approved' });
+    failWaiting?.(new Error('db down'));
+
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_completed',
+    ]);
+    expect(events.statuses).toEqual([{ status: 'running' }, { status: 'failed', errorMessage: 'boom' }]);
+    expect(runner.abandonCalls).toEqual(['B']);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a node_waiting write that fails in a failing run fails the step and drops its wait', async () => {
+    const runner = makeGatedRunner({ B: { waits: true }, C: { throws: 'boom' } });
+    const events = makeEvents();
+    let failWaiting: ((error: Error) => void) | undefined;
+    const waitingHeld = new Promise<void>((_resolve, reject) => {
+      failWaiting = reject;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      const run = runGraph(
+        makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+        runner.port,
+        holding,
+      );
+      await flush();
+      expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'C')).toBe(true);
+      expect(runner.abandonCalls).toEqual([]);
+
+      failWaiting?.(new Error('db down'));
+      expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+      expect(events.events).toContainEqual({
+        type: 'node_failed',
+        nodeId: 'B',
+        payload: { error: { message: 'db down' } },
+      });
+      expect(events.events.at(-1)?.type).toBe('execution_failed');
+      expect(runner.abandoned).toEqual(['B']);
+      await flush();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('a wait that yields to a failure is dropped at once and the run fails without it', async () => {
+    const runner = makeGatedRunner({ B: { waits: true, yields: true }, C: { holds: true, throws: 'boom' } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+    runner.release('C');
+
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(runner.abandoned).toEqual(['B']);
+    expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_waiting',
+    ]);
+    expect(runner.callOrder).not.toContain('D');
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+    expect(events.statuses).toEqual([
+      { status: 'running' },
+      { status: 'waiting' },
+      { status: 'running' },
+      { status: 'failed', errorMessage: 'boom' },
+    ]);
+  });
+
+  it('a wait that yields is dropped while one that does not still takes its verdict', async () => {
+    const runner = makeGatedRunner({
+      B: { waits: true, yields: true },
+      C: { holds: true, throws: 'boom' },
+      D: { waits: true },
+    });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'A', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(2);
+    runner.release('C');
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    expect(runner.abandonCalls).toEqual(['B']);
+
+    runner.resolveGate('D', { output: 'approved' });
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events).toContainEqual({ type: 'node_completed', nodeId: 'D', payload: { output: 'approved' } });
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'B')).toBe(false);
+    expect(events.statuses).toEqual([
+      { status: 'running' },
+      { status: 'waiting' },
+      { status: 'running' },
+      { status: 'failed', errorMessage: 'boom' },
+    ]);
+  });
+
+  it('a wait that yields but already took its resolution completes with it', async () => {
+    const runner = makeGatedRunner(
+      { B: { waits: true, yields: true }, C: { holds: true, throws: 'boom' } },
+      { keepsResolved: ['B'] },
+    );
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+    runner.release('C');
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    expect(runner.abandonCalls).toEqual(['B']);
+
+    runner.resolveGate('B', { output: 'expired' });
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events).toContainEqual({ type: 'node_completed', nodeId: 'B', payload: { output: 'expired' } });
+    expect(runner.callOrder).not.toContain('D');
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a wait that yields, on an adapter without abandon: the runner stops waiting, and a later rejection is handled', async () => {
+    const runner = makeGatedRunner(
+      { B: { waits: true, yields: true }, C: { holds: true, throws: 'boom' } },
+      { withoutAbandon: true },
+    );
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      const run = runGraph(
+        makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+        runner.port,
+        makeEvents().port,
+      );
+      await runner.whenParked(1);
+      runner.release('C');
+      expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+
+      runner.rejectWait('B', new Error('cancelled after the run failed'));
+      await flush();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('a failure that lands while a wait that yields is being announced drops it', async () => {
+    const runner = makeGatedRunner({ B: { waits: true, yields: true }, C: { throws: 'boom' } });
+    const events = makeEvents();
+    let releaseWaiting: (() => void) | undefined;
+    const waitingHeld = new Promise<void>((resolve) => {
+      releaseWaiting = resolve;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    expect(runner.abandoned).toEqual(['B']);
+
+    releaseWaiting?.();
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.statuses).toEqual([{ status: 'running' }, { status: 'failed', errorMessage: 'boom' }]);
+    expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_waiting',
+    ]);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a failure that lands while a wait that yields but already resolved is being announced: it completes with that', async () => {
+    const runner = makeGatedRunner(
+      { B: { waits: true, yields: true }, C: { throws: 'boom' } },
+      { keepsResolved: ['B'] },
+    );
+    const events = makeEvents();
+    let releaseWaiting: (() => void) | undefined;
+    const waitingHeld = new Promise<void>((resolve) => {
+      releaseWaiting = resolve;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    expect(runner.abandonCalls).toEqual(['B']);
+
+    releaseWaiting?.();
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    runner.resolveGate('B', { output: 'expired' });
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_waiting',
+      'node_completed',
+    ]);
+    expect(events.statuses).toEqual([{ status: 'running' }, { status: 'failed', errorMessage: 'boom' }]);
+  });
+
+  it('a node_waiting write that fails after a wait that yields was dropped is swallowed', async () => {
+    const runner = makeGatedRunner({ B: { waits: true, yields: true }, C: { throws: 'boom' } });
+    const events = makeEvents();
+    let failWaiting: ((error: Error) => void) | undefined;
+    const waitingHeld = new Promise<void>((_resolve, reject) => {
+      failWaiting = reject;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    expect(runner.abandoned).toEqual(['B']);
+
+    failWaiting?.(new Error('db down'));
+    expect(await outcomeAfterFlush(run)).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'B')).toBe(false);
+    expect(runner.abandonCalls).toEqual(['B']);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
   });
 
   it('registers the wait before announcing it: the node is parked when node_waiting is emitted', async () => {
@@ -2147,7 +2639,7 @@ describe('runGraph — waiting results', () => {
   });
 
   it('an abandoned wait rejecting later is not an unhandled rejection', async () => {
-    const runner = makeGatedRunner({ A: { waits: true } });
+    const runner = makeGatedRunner({ A: { waits: true } }, { withoutAbandon: true });
     const events = makeEvents({ type: 'node_waiting', nodeId: 'A', message: 'db down' });
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
@@ -2171,7 +2663,7 @@ describe('runGraph — waiting results', () => {
     }
   });
 
-  it('a failed announcement fails the node through errorPolicy and leaves the registration behind', async () => {
+  it('a failed announcement fails the node through errorPolicy and abandons its wait', async () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents({ type: 'node_waiting', nodeId: 'A', message: 'db down' });
 
@@ -2191,7 +2683,435 @@ describe('runGraph — waiting results', () => {
     ]);
     // The park never counted, so no waiting/running pair follows the start's running.
     expect(events.statuses).toEqual([{ status: 'running' }, { status: 'completed' }]);
-    // Known gap (durable-pause decision log): the registration outlives the failed node.
-    expect(runner.parkedIds()).toEqual(['A']);
+    expect(runner.abandonCalls).toEqual(['A']);
+    expect(runner.parkedIds()).toEqual([]);
+  });
+
+  it('a failed announcement after the verdict landed completes the node with the verdict', async () => {
+    const runner = makeGatedRunner({ B: { waits: true } }, { keepsResolved: ['B'] });
+    const events = makeEvents();
+    let failWaiting: ((error: Error) => void) | undefined;
+    const waitingHeld = new Promise<void>((_resolve, reject) => {
+      failWaiting = reject;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_waiting' && nodeId === 'B') await waitingHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      const run = runGraph(
+        makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'B', 'C')]),
+        runner.port,
+        holding,
+      );
+      await flush();
+      runner.resolveGate('B', { output: 'approved' });
+      failWaiting?.(new Error('db down'));
+
+      expect(await run).toEqual({ status: 'completed' });
+      expect(events.events.filter((event) => event.nodeId === 'B').map((event) => event.type)).toEqual([
+        'node_started',
+        'node_completed',
+      ]);
+      expect(runner.callOrder).toEqual(['A', 'B', 'C']);
+      expect(runner.abandonCalls).toEqual(['B']);
+      expect(events.statuses.map((entry) => entry.status)).not.toContain('waiting');
+      await flush();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+});
+
+describe('runGraph: the event scheduler gate', () => {
+  it('a run recorded without the event scheduler runs in waves: a branch beside a parked step waits for the verdict', async () => {
+    const runner = makeGatedRunner({ B: { waits: true } });
+    const events = makeEvents();
+    const recordedBefore: VersioningPort = { isPatched: (patchId) => patchId !== 'wb-event-scheduler' };
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D'), trigger('E')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'E')],
+      ),
+      runner.port,
+      events.port,
+      recordedBefore,
+    );
+    await runner.whenParked(1);
+
+    expect(runner.callOrder).toEqual(['A', 'B', 'C']);
+
+    runner.resolveGate('B', { output: 'approved' });
+    expect(await run).toEqual({ status: 'completed' });
+    expect(runner.callOrder).toEqual(['A', 'B', 'C', 'D', 'E']);
+  });
+
+  it('a new run asks once, before its first event, and takes the event scheduler', async () => {
+    const runner = makeGatedRunner({ B: { waits: true } });
+    const events = makeEvents();
+    // Each ask with the number of events emitted before it.
+    const asked: [PatchId, number][] = [];
+    const newRun: VersioningPort = {
+      isPatched(patchId) {
+        asked.push([patchId, events.events.length]);
+        return true;
+      },
+    };
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D'), trigger('E')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'E')],
+      ),
+      runner.port,
+      events.port,
+      newRun,
+    );
+    await runner.whenParked(1);
+
+    expect(runner.callOrder).toEqual(['A', 'B', 'C', 'E']);
+
+    runner.resolveGate('B', { output: 'approved' });
+    expect(await run).toEqual({ status: 'completed' });
+    expect(asked.filter(([patchId]) => patchId === 'wb-event-scheduler')).toEqual([['wb-event-scheduler', 0]]);
+  });
+});
+
+describe('runGraph: steps start as soon as they are ready', () => {
+  it('a branch beside a parked step continues before the verdict', async () => {
+    const runner = makeGatedRunner({ B: { waits: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D'), trigger('E')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'E')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+
+    expect(runner.callOrder).toContain('C');
+    expect(runner.callOrder).toContain('E');
+    expect(events.statuses).toEqual([{ status: 'running' }, { status: 'waiting' }]);
+
+    runner.resolveGate('B', { output: 'approved' });
+    expect(await run).toEqual({ status: 'completed' });
+  });
+
+  it('a join behind a parked step and a finished sibling starts only after the verdict', async () => {
+    const runner = makeGatedRunner({ gate: { waits: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('S'), trigger('gate'), trigger('side'), trigger('join')],
+        [edge('e1', 'S', 'gate'), edge('e2', 'S', 'side'), edge('e3', 'gate', 'join'), edge('e4', 'side', 'join')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    expect(runner.callOrder).toEqual(['S', 'gate', 'side']);
+
+    runner.resolveGate('gate', { output: 'approved' });
+    expect(await run).toEqual({ status: 'completed' });
+    expect(runner.callOrder.at(-1)).toBe('join');
+  });
+
+  it('a stall beside a parked step is reported only after the verdict', async () => {
+    const runner = makeGatedRunner({ gate: { waits: true }, x: { holds: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('S'), trigger('gate'), trigger('x'), trigger('a'), trigger('b')],
+        [
+          edge('e1', 'S', 'gate'),
+          edge('e2', 'S', 'x'),
+          edge('e3', 'x', 'a'),
+          edge('e4', 'a', 'b'),
+          edge('e5', 'b', 'a'),
+        ],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+    // x completes while gate waits, so the runner checks whether the run is over with gate still parked.
+    runner.release('x');
+
+    expect(await outcomeAfterFlush(run)).toBe('open');
+    expect(events.events.some((event) => event.type === 'execution_failed')).toBe(false);
+
+    runner.resolveGate('gate', { output: 'approved' });
+    expect(await run).toEqual({
+      status: 'failed',
+      error: { message: 'Workflow stalled: nodes never became ready: a, b' },
+    });
+  });
+
+  it('a step starts while a slower sibling still runs', async () => {
+    const runner = makeRunner({ B: { holds: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'C', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await flush();
+
+    expect(events.events).toContainEqual({ type: 'node_completed', nodeId: 'D', payload: { output: 'out-D' } });
+
+    runner.release('B');
+    expect(await run).toEqual({ status: 'completed' });
+  });
+
+  it('node_skipped follows its completion while a slower sibling still runs', async () => {
+    const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, Slow: { holds: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('S'), trigger('D'), trigger('Slow'), trigger('L'), trigger('M')],
+        [edge('e1', 'S', 'D'), edge('e2', 'S', 'Slow'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await flush();
+
+    expect(skipsFrom(events.events)).toEqual([{ nodeId: 'M', reason: 'branch_not_taken' }]);
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'Slow')).toBe(false);
+
+    runner.release('Slow');
+    expect(await run).toEqual({ status: 'completed' });
+  });
+
+  it('a step reads its ancestors only', async () => {
+    const runner = makeRunner();
+    const events = makeEvents();
+
+    await runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'C', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+
+    const trail = events.events.map((event) => `${event.type}:${event.nodeId ?? '-'}`);
+    expect(trail.filter((entry) => entry === 'node_completed:B' || entry === 'node_started:D')).toEqual([
+      'node_completed:B',
+      'node_started:D',
+    ]);
+    expect(runner.contexts.D).toEqual({ A: 'out-A', C: 'out-C' });
+    expect(startedPayload(events.events, 'D')).toEqual({ config: {}, visibleNodeIds: ['A', 'C'] });
+  });
+
+  it('visible outputs follow definition order', async () => {
+    const runner = makeRunner();
+    const events = makeEvents();
+
+    await runGraph(
+      makeInput(
+        [start('A'), trigger('C'), trigger('B'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+
+    expect(startedPayload(events.events, 'D')).toEqual({ config: {}, visibleNodeIds: ['A', 'C', 'B'] });
+  });
+
+  it('dead ends are reported in definition order', async () => {
+    const runner = makeRunner({ B: { output: 'b', nextPort: 'gone-b' }, C: { output: 'c', nextPort: 'gone-c' } });
+    const events = makeEvents();
+
+    const outcome = await runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'C'), edge('e2', 'A', 'B')]),
+      runner.port,
+      events.port,
+    );
+
+    expect(outcome).toEqual({
+      status: 'incomplete',
+      deadEnds: [
+        { nodeId: 'B', port: 'gone-b' },
+        { nodeId: 'C', port: 'gone-c' },
+      ],
+    });
+  });
+
+  it('events of parallel branches appear as the branches progress', async () => {
+    const runner = makeGatedRunner({ B: { waits: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D'), trigger('E')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'E')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await runner.whenParked(1);
+    runner.resolveGate('B', { output: 'approved' });
+    await run;
+
+    const trail = events.events.map((event) => `${event.type}:${event.nodeId ?? '-'}`);
+    expect(trail.filter((entry) => entry === 'node_completed:B' || entry === 'node_completed:E')).toEqual([
+      'node_completed:E',
+      'node_completed:B',
+    ]);
+  });
+
+  it('a fatal failure: nothing new starts, running steps finish and are logged', async () => {
+    const runner = makeRunner({ B: { throws: 'boom' }, C: { holds: true } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput(
+        [start('A'), trigger('B'), trigger('C'), trigger('D')],
+        [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'C', 'D')],
+      ),
+      runner.port,
+      events.port,
+    );
+    await flush();
+    expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'B')).toBe(true);
+    runner.release('C');
+    const outcome = await run;
+
+    expect(outcome).toEqual({ status: 'failed', error: { message: 'boom' } });
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'C')).toBe(true);
+    expect(runner.callOrder).not.toContain('D');
+    expect(skipsFrom(events.events)).toEqual([]);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a step already started when the failure lands runs to its end', async () => {
+    const runner = makeRunner({ B: { throws: 'boom' } });
+    const events = makeEvents();
+    let releaseStart: (() => void) | undefined;
+    const startHeld = new Promise<void>((resolve) => {
+      releaseStart = resolve;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_started' && nodeId === 'C') await startHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+      runner.port,
+      holding,
+    );
+    await flush();
+    expect(events.events.some((event) => event.type === 'node_failed' && event.nodeId === 'B')).toBe(true);
+    releaseStart?.();
+    await run;
+
+    expect(runner.callOrder).toContain('C');
+    expect(events.events.some((event) => event.type === 'node_completed' && event.nodeId === 'C')).toBe(true);
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
+  });
+
+  it('a failing event write rejects the run once', async () => {
+    const runner = makeRunner({ B: { throws: 'boom' }, C: { holds: true } });
+    const events = makeEvents({ type: 'node_failed', nodeId: 'B', message: 'events table unreachable' });
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      await expect(
+        runGraph(
+          makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]),
+          runner.port,
+          events.port,
+        ),
+      ).rejects.toThrow('events table unreachable');
+      runner.release('C');
+      await flush();
+
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+  });
+
+  it('a crash while a completion writes its skips is rethrown before the steps it made ready start', async () => {
+    const runner = makeRunner({ D: { output: 'd', nextPort: 'X' }, Y: { holds: true, throws: 'boom' } });
+    const events = makeEvents({ type: 'node_failed', nodeId: 'Y', message: 'events table unreachable' });
+    let releaseSkip: (() => void) | undefined;
+    const skipHeld = new Promise<void>((resolve) => {
+      releaseSkip = resolve;
+    });
+    const holding: EventEmitterPort = {
+      async emitEvent(executionId, type, payload, nodeId) {
+        if (type === 'node_skipped' && nodeId === 'M') await skipHeld;
+        return events.port.emitEvent(executionId, type, payload, nodeId);
+      },
+      updateStatus: events.port.updateStatus,
+    };
+
+    const run = runGraph(
+      makeInput(
+        [start('S'), trigger('D'), trigger('Y'), trigger('L'), trigger('M')],
+        [edge('e1', 'S', 'D'), edge('e2', 'S', 'Y'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Z')],
+      ),
+      runner.port,
+      holding,
+    );
+    await flush();
+    runner.release('Y');
+    await flush();
+    releaseSkip?.();
+
+    await expect(run).rejects.toThrow('events table unreachable');
+    await flush();
+    expect(runner.callOrder).not.toContain('L');
+  });
+
+  it("two fatal failures: the first processed names the run's error, even when a step declared earlier fails later", async () => {
+    const runner = makeRunner({ C1: { throws: 'declared first', holds: true }, C2: { throws: 'processed first' } });
+    const events = makeEvents();
+
+    const run = runGraph(
+      makeInput([start('A'), trigger('C1'), trigger('C2')], [edge('e1', 'A', 'C1'), edge('e2', 'A', 'C2')]),
+      runner.port,
+      events.port,
+    );
+    await flush();
+    runner.release('C1');
+    const outcome = await run;
+
+    expect(outcome).toEqual({ status: 'failed', error: { message: 'processed first' } });
+    expect(events.events).toContainEqual({
+      type: 'node_failed',
+      nodeId: 'C1',
+      payload: { error: { message: 'declared first' } },
+    });
+    expect(events.events.at(-1)?.type).toBe('execution_failed');
   });
 });

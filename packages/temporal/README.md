@@ -18,11 +18,11 @@ Workflow Builder is an open-source AI workflow orchestration framework. Its edit
 
 What it owns and what stays yours:
 
-| This package                                         | Your application                                         |
-| ---------------------------------------------------- | -------------------------------------------------------- |
-| How a graph executes: traversal, waves, error policy | What each node does: one executor function per node type |
-| Event ordering and sequence numbering                | Where events and statuses are persisted (the store port) |
-| The activity contract and its default timeouts       | Connection, credentials, deployment                      |
+| This package                                              | Your application                                         |
+| --------------------------------------------------------- | -------------------------------------------------------- |
+| How a graph executes: traversal, scheduling, error policy | What each node does: one executor function per node type |
+| Event ordering and sequence numbering                     | Where events and statuses are persisted (the store port) |
+| The activity contract and its default timeouts            | Connection, credentials, deployment                      |
 
 ## Install
 
@@ -203,7 +203,7 @@ Also exported, for the pieces the quick start does not touch: `DEFAULT_NODE_ACTI
 
 ## Pausing a run for a human
 
-An executor that returns `{ waiting: true }` instead of a completion parks the run at that node. Nothing polls and no timer is set: the workflow stops producing commands, so a parked run costs nothing while it waits and survives worker restarts, redeploys and weeks of idleness. The wave containing the waiting node holds until every node in it has resolved; the rest of that wave keeps running.
+An executor that returns `{ waiting: true }` instead of a completion parks the run at that node. Nothing polls and no timer is set: the workflow stops producing commands, so a parked run costs nothing while it waits and survives worker restarts, redeploys and weeks of idleness. Only the nodes that depend on the waiting node wait with it; see [Branches beside a waiting node](#branches-beside-a-waiting-node).
 
 ```ts
 const plugin = new WorkflowBuilderPlugin({
@@ -235,17 +235,16 @@ A resolution may also carry `outcome: { value, resolvedBy }`, the run's business
 
 A waiting node that routes its verdict by port should not use `errorPolicy: 'continue'`. A failure under `continue` has no port, so every non-error edge runs, and approve and reject run together. Use `'fail'` or `'errorRoute'`. The runner does not refuse the combination, so check it where your application accepts a graph.
 
-Because this is an Update and not a signal, the caller gets a synchronous answer, and the update is validated before it is accepted, so a rejected verdict leaves no trace in the run. The rejections, each an `ApplicationFailure` with a stable type: a malformed envelope is `verdict_malformed` (the envelope is an object carrying at most `output`, `nextPort` and `outcome`; `nextPort` must not be the reserved `errorRoute`; `outcome`, when present, is an object with exactly `value` and `resolvedBy`, both non-empty strings; and a missing `output` is read as `undefined`, which is what the default JSON payload converter turns `output: undefined` into), a node id that is not in the graph is `verdict_for_unknown_node`, a node that is not currently waiting is `node_not_waiting` (final: it has not parked, or its wait was cancelled), and a second verdict for the same node is `verdict_already_delivered`: the first one wins. A verdict for a run that has already closed fails at the server. Through `engine.resolveNode` every one of these comes back as `{ error: { code, message } }` instead of a throw, plus `run_not_found` for a closed run and `delivery_timeout` when no worker accepted the update within `resolveTimeoutMs` (default 10 s). A timed-out update may still reach the next worker, so a resend can answer `verdict_already_delivered`; exactly one lands. Cancelling a parked run closes it as `cancelled`, with `execution_cancelled` following the node's `node_waiting` and no `node_failed` recorded for the node that was waiting.
+Because this is an Update and not a signal, the caller gets a synchronous answer, and the update is validated before it is accepted, so a rejected verdict leaves no trace in the run. The rejections, each an `ApplicationFailure` with a stable type: a malformed envelope is `verdict_malformed` (the envelope is an object carrying at most `output`, `nextPort` and `outcome`; `nextPort` must not be the reserved `errorRoute`; `outcome`, when present, is an object with exactly `value` and `resolvedBy`, both non-empty strings; and a missing `output` is read as `undefined`, which is what the default JSON payload converter turns `output: undefined` into), a node id that is not in the graph is `verdict_for_unknown_node`, a node that is not currently waiting is `node_not_waiting` (final: it has not parked, its wait was cancelled, its `node_waiting` write failed on every attempt, or a fatal failure beside it dropped a wait that yields to it), and a second verdict for the same node is `verdict_already_delivered`: the first one wins. A verdict for a run that has already closed fails at the server. Through `engine.resolveNode` every one of these comes back as `{ error: { code, message } }` instead of a throw, plus `run_not_found` for a closed run and `delivery_timeout` when no worker accepted the update within `resolveTimeoutMs` (default 10 s). A timed-out update may still reach the next worker, so a resend can answer `verdict_already_delivered`; exactly one lands. Cancelling a parked run closes it as `cancelled`, with `execution_cancelled` following the node's `node_waiting` and no `node_failed` recorded for the node that was waiting.
 
-### Wave-barrier limitations (deliberate)
+### Branches beside a waiting node
 
-Graph traversal is wave-based with a barrier, and the pause does not restructure it. Three consequences are documented limitations, not bugs:
+The runner starts each node as soon as its inputs are ready, so a waiting node holds only the nodes that depend on it:
 
-- successors of an independent parallel branch wait for the wave that contains a waiting node, even when their own inputs are ready;
-- a waiting node in a deeper wave becomes visible only once the earlier waves resolve;
-- a fatal failure in the same wave as a parked node cannot close the run until the verdict arrives, so a person can approve a run that then immediately fails.
+- a parallel branch does not wait for a waiting node: its nodes run while the node waits, and the run status stays `waiting` until the last wait ends;
+- a fatal failure beside a waiting node does not end the wait: the node still takes its verdict and completes with `node_completed`, but nothing after it runs. A node whose waiting result carries `yieldsToFailure: true` is the exception, for a wait nobody acts on: its wait is dropped at once, it gets no event after its `node_waiting`, and a later verdict answers `node_not_waiting`; only a wait whose verdict already landed completes with `node_completed`. The run fails once the last waiting node has completed and the nodes still running have finished, with `execution_failed` as its last event; until then its status stays `waiting` while a node still waits. A node that would start to wait in a run that is already failing does not: no `node_waiting` and no `waiting` status.
 
-Lifting the barrier later is an additive engine change: same events, same update, same statuses.
+A run started before 0.5.0 keeps the wave runner it started on, and its limits: a parallel branch waits for the wave that holds a waiting node, a waiting node in a deeper wave appears only once the earlier waves resolve, and a fatal failure in the same wave as a parked node closes the run only after the verdict. The rules in full are in [event-scheduling.decision-log.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/event-scheduling.decision-log.md).
 
 ## What Event History records
 
@@ -254,7 +253,7 @@ Temporal writes every argument you give it into Event History. Replay reads that
 This package hands Temporal:
 
 - The workflow input. It carries the whole graph definition, so every node is in the record before the first node runs: its `config`, `label` and `decisionRequest` included.
-- The arguments and the return value of every `executeNode` call. The arguments are the node, `variables`, `global`, `triggerPayload`, and the output of every node that finished before the current wave started.
+- The arguments and the return value of every `executeNode` call. The arguments are the node, `variables`, `global`, `triggerPayload`, and the output of each of the node's ancestors, the nodes from which a path of edges leads to it. A run started before 0.5.0 passes the output of every node that finished before the current wave started.
 - The input of every accepted `resolveNodeUpdate`: the whole `resolution`, including anything a person typed into it. A rejected verdict is not recorded. An accepted one's `output` then travels in every later `executeNode` argument set like any other node output.
 - The arguments of every `updateStatus` call, including the `errorMessage` of a failed run and the `outcome` a verdict declares.
 - The payload of every `emitEvent` call `runGraph` makes. This is the only one that `execution-core` redacts first.
@@ -291,13 +290,13 @@ Two [server defaults](https://docs.temporal.io/references/dynamic-configuration)
 
 A third default, `limit.historyCount.*`, caps a run at 10,240 events (warn) and 51,200 (fail). An executed node costs about 18 events, a parked one about 40 and a skipped one 6, so the size limits bind first unless node outputs are tiny. The continue-as-new suggestion Temporal raises at 4 MiB or 4,096 events is inert here: this package never calls `continueAsNew`.
 
-Which limit you reach first depends on the size of your node outputs. `runGraph` gives every node the output of every node that finished before the current wave started, not only the output of its direct predecessors. So node 2 receives one output, node 3 receives two, and so on.
+Which limit you reach first depends on the size of your node outputs. `runGraph` gives every node the output of each of its ancestors, every node from which a path of edges leads to it, not only the output of its direct predecessors. In a chain that is every node before it, so node 2 receives one output, node 3 receives two, and so on.
 
 Take a chain of N nodes each returning S bytes. The run writes about N(N+3)S ÷ 2 bytes into history. N(N−1)S ÷ 2 of that is `executeNode` arguments. The remaining 2NS is each output written twice more, once as the activity's result and once in its `node_completed` payload. Above about 45 KiB per output the arguments reach 2 MiB before history reaches 50 MiB. Below that size, history goes first. Every call also carries `triggerPayload`, `variables`, `global` and the node itself regardless of S, and a large trigger payload is the usual reason that matters. A verdict's `output` counts as that node's S: it is recorded once in the Update instead of as an activity result, then repeated in every later argument set.
 
 At 100 KiB per output, the `executeNode` arguments pass 512 KiB at node 7. History passes 10 MiB at node 13. The arguments pass 2 MiB at node 22.
 
-A chain is the gentle case. A wave of W parallel nodes schedules all W in one Workflow Task completion, and each carries the full snapshot, so the completion holds W copies of it. That completion has its own size cap (`workflow_task_completion_size_limit_error` in the namespace limits), and a wide fan-out after a deep prefix can reach it before any single payload does.
+A chain is the gentle case. W parallel nodes made ready by one completion each carry the outputs of their ancestors, so a wide fan-out after a deep prefix writes that prefix into history W times. Each `executeNode` is scheduled only after its own `node_started` write lands, and those writes go one at a time, so the W copies leave in separate Workflow Task completions rather than in one.
 
 What an oversize payload does depends on which one it is. The worker checks each outbound payload before sending it. Over the warn threshold it logs `[TMPRL1103]` at `WARN` and sends anyway. Over the error limit it logs at `ERROR` and fails the task instead. The error limit comes from the namespace. The warn threshold does not. It is the worker's own 512 KiB default, and only `NativeConnectionOptions.payloadLimits` moves it, not `limit.blobSize.warn`. That option is experimental, so expect it to change.
 
@@ -319,6 +318,16 @@ This package carries two contracts, not one. The API is the ordinary semver surf
 | major   | breaking changes allowed | replay may break, and the release notes say to drain in-flight runs |
 
 Pre-1.0 the API surface may still move between minor versions. It is reviewed deliberately, not incidentally. The replay column has no such exception: a 0.x minor still replays histories recorded by earlier 0.x versions. It holds forward only. A run that already took a branch a version added behind `patched()`, whichever version started it, may no longer replay on a worker rolled back below that version: if the branch issued different commands, the Workflow Task fails with a nondeterminism error and retries until a worker of that version or newer returns. So do not roll back while such runs are open. Each `patched()` id lives in `@workflow-builder/execution-core` as a `PatchId`, with the version it came from; one can go only with a major whose notes ask to drain the runs that predate it.
+
+The event scheduler, which starts each node as soon as it is ready, sits behind `patched('wb-event-scheduler')`, from 0.5.0. `runGraph` asks it once, before the run's first command:
+
+- A run started before the upgrade has no marker and keeps the wave runner it started on, so it replays unchanged. Runs open across the upgrade need no drain.
+- A run started on 0.5.0 or later records the marker first and runs on the event scheduler. A worker below 0.5.0 cannot replay it, so from the first such run the release rolls forward only while runs started on it are open: fix it with a newer release, not by deploying the previous image.
+- The wave runner is frozen: it takes no fixes and none of the event scheduler's behaviour. It leaves at the next major, whose release notes will ask to drain the runs started before 0.5.0.
+- **Breaking.** On a run started on 0.5.0 or later, a node reads only the outputs of the nodes with a path to it. A template that names a node in a parallel branch fails with `template_unresolved`, and its optional forms (`?`, `| default:`) give `''` or the default without an error. An executor finds no key for such a node in `context.nodeOutputs`. Point such a reference, or such a read, at a node that leads to this one.
+- **Breaking.** On a run started on 0.5.0 or later, when nodes with no path between them both declare an outcome, the run keeps the outcome of the node earliest in `definition.nodes`, whichever completed first; a run started earlier keeps the one from the earliest wave, and within a wave the first in edge order. Put the node whose outcome should win first in the definition.
+
+Why the gate, and what a new run does differently: [event-scheduling.decision-log.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/event-scheduling.decision-log.md).
 
 Two notes on the moving parts underneath: Temporal's plugin API is marked experimental upstream, and this package is deliberately a thin layer over `SimplePlugin` to keep that exposure small. The package ships as ESM only.
 

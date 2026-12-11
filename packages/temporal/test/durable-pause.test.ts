@@ -13,7 +13,7 @@ import {
   executionWorkflowId,
 } from '../src/index';
 import { resolveNodeUpdate } from '../src/workflow/index';
-import { acceptedUpdateIds, waitUntil } from './fixtures/helpers';
+import { acceptedUpdateIds, expectRejected, waitUntil } from './fixtures/helpers';
 import {
   PORT_ROUTED_GRAPH,
   type PauseHarness,
@@ -32,15 +32,6 @@ function eventTypes(store: RecordingStore, nodeId?: string): string[] {
 // The earliest observable moment; delivering right here is the claim under test.
 function whenAnnounced(store: RecordingStore, nodeId: string): Promise<void> {
   return waitUntil(() => eventTypes(store, nodeId).includes('node_waiting'), `node_waiting for ${nodeId}`);
-}
-
-async function expectRejected(update: Promise<unknown>, code: string): Promise<void> {
-  const outcome: unknown = await update.then(
-    () => 'unexpectedly accepted',
-    (error: unknown) => error,
-  );
-  expect(outcome).toBeInstanceOf(WorkflowUpdateFailedError);
-  expect((outcome as WorkflowUpdateFailedError).cause).toMatchObject({ type: code });
 }
 
 describe('durable pause', () => {

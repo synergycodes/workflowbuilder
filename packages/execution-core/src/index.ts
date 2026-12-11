@@ -26,6 +26,7 @@ export type {
   ActivityRunnerPort,
   CompletedNodeExecution,
   NodeExecutionResult,
+  ParkedNode,
   WaitingNodeExecution,
 } from './ports/activity-runner.port';
 export type { EventEmitterPort } from './ports/event-emitter.port';

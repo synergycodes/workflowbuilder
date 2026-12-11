@@ -62,6 +62,7 @@ export type CompletedNodeExecution = {
 
 export type WaitingNodeExecution = {
   waiting: true;
+  yieldsToFailure?: true;
 };
 
 export type NodeExecutionResult = CompletedNodeExecution | WaitingNodeExecution;
