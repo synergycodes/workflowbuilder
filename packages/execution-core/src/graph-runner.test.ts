@@ -2785,6 +2785,22 @@ describe('runGraph: the event scheduler gate', () => {
     expect(runner.callOrder).toEqual(['A', 'B', 'C', 'D', 'E']);
   });
 
+  it('a run recorded without the event scheduler ignores a deadline: the wait hook gets none, node_waiting carries no due time', async () => {
+    const deadline = { afterMs: 5000, onExpiry: { output: 'x', nextPort: 'expired' } };
+    const runner = makeGatedRunner({ A: { waits: true, deadline } }, { dueAt: '2026-11-03T12:00:00.000Z' });
+    const events = makeEvents();
+    const recordedBefore: VersioningPort = { isPatched: (patchId) => patchId !== 'wb-event-scheduler' };
+
+    const run = runGraph(makeInput([start('A')], []), runner.port, events.port, recordedBefore);
+    await runner.whenParked(1);
+
+    expect(runner.awaitCalls).toEqual([['A', undefined]]);
+    expect(events.events.find((event) => event.type === 'node_waiting')?.payload).toBeUndefined();
+
+    runner.resolveGate('A', { output: 'approved' });
+    await run;
+  });
+
   it('a new run asks once, before its first event, and takes the event scheduler', async () => {
     const runner = makeGatedRunner({ B: { waits: true } });
     const events = makeEvents();
