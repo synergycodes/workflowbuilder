@@ -16,6 +16,7 @@ import { memo, useMemo } from 'react';
 import styles from './human-decision-template.module.css';
 
 import type { HumanDecisionSchema } from '../../../nodes/human-decision/schema';
+import { deadlinePortOf } from '../../../utils/human-decision/deadline';
 import { DecisionWaitingFooter } from './decision-waiting-footer';
 
 type HumanDecisionProperties = NodeDataProperties<HumanDecisionSchema>;
@@ -37,6 +38,12 @@ function routedActions(decisionRequest: unknown): RoutedAction[] {
   });
 }
 
+function routedOutputs(decisionRequest: unknown): RoutedAction[] {
+  const actions = routedActions(decisionRequest);
+  const expiredPort = deadlinePortOf(decisionRequest);
+  return expiredPort === undefined ? actions : [...actions, { label: 'Expired', port: expiredPort }];
+}
+
 export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionProperties>(
   memo(
     ({
@@ -54,7 +61,7 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
     }: WorkflowBuilderNodeTemplateProps<HumanDecisionProperties>) => {
       const iconElement = useMemo(() => <Icon name={icon} size="inherit" />, [icon]);
       const decisionRequest = data?.properties.decisionRequest;
-      const actions = useMemo(() => routedActions(decisionRequest), [decisionRequest]);
+      const actions = useMemo(() => routedOutputs(decisionRequest), [decisionRequest]);
 
       const isHorizontal = layoutDirection === 'RIGHT';
       const isCanvasNode = showHandles;
