@@ -11,6 +11,7 @@ import { responseControlRenderer } from '../components/ai-agent/response-control
 import { AiStudioControls } from '../components/controls/ai-studio-controls';
 import { DisclaimerModal } from '../components/disclaimer/disclaimer-modal';
 import { ExecutionLogPanel } from '../components/execution/log-panel';
+import { deadlineFieldRenderer } from '../components/human-decision/deadline-field/deadline-field-control';
 import { decisionActionsRenderer } from '../components/human-decision/decision-actions/decision-actions-control';
 import { decisionFieldsRenderer } from '../components/human-decision/decision-fields/decision-fields-control';
 import { decisionFormRenderer } from '../components/human-decision/decision-form/decision-form-control';
@@ -27,7 +28,13 @@ import { rootPropsFor } from './root-props';
 const flagship = supportTriageFlow.value;
 
 const jsonForm = {
-  renderers: [decisionFormRenderer, responseControlRenderer, decisionFieldsRenderer, decisionActionsRenderer],
+  renderers: [
+    decisionFormRenderer,
+    responseControlRenderer,
+    decisionFieldsRenderer,
+    decisionActionsRenderer,
+    deadlineFieldRenderer,
+  ],
 };
 
 // A start node is where the run begins, so it can never be a connection target.

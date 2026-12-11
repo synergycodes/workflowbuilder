@@ -8,18 +8,23 @@ import { humanDecisionNodeType, humanDecisionPaletteItem } from '.';
 // SDK internals by path: the public API mounts these only inside a whole <WorkflowBuilder.Root>.
 import { registerCustomRenderers } from '../../../../../packages/sdk/src/features/json-form/extension-registry';
 import { NodeProperties } from '../../../../../packages/sdk/src/features/properties-bar/components/node-properties/node-properties';
+import {
+  EXPIRES_AFTER_PLACEHOLDER,
+  deadlineFieldRenderer,
+} from '../../components/human-decision/deadline-field/deadline-field-control';
 import { decisionActionsRenderer } from '../../components/human-decision/decision-actions/decision-actions-control';
 import { decisionFieldsRenderer } from '../../components/human-decision/decision-fields/decision-fields-control';
 import { decisionFormRenderer } from '../../components/human-decision/decision-form/decision-form-control';
 import { resetExecution } from '../../stores/use-execution-store';
-import { defaultPropertiesData } from './default-properties-data';
+import { EXPIRED_PORT } from '../../utils/human-decision/deadline';
+import { defaultDecisionRequest, defaultPropertiesData } from './default-properties-data';
 
 vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@workflowbuilder/sdk')>();
   return { ...actual, Icon: ({ name }: { name: string }) => <i data-icon={name} /> };
 });
 
-registerCustomRenderers([decisionFormRenderer, decisionFieldsRenderer, decisionActionsRenderer]);
+registerCustomRenderers([decisionFormRenderer, decisionFieldsRenderer, decisionActionsRenderer, deadlineFieldRenderer]);
 
 const HUMAN = 'human-1';
 
@@ -43,6 +48,7 @@ function Host() {
 }
 
 const storedProperties = () => useStore.getState().nodes.find((node) => node.id === HUMAN)?.data.properties;
+const storedRequest = () => storedProperties()?.['decisionRequest'] as Record<string, unknown> | undefined;
 
 // JsonForms debounces onChange by 10 ms.
 const settle = () =>
@@ -103,8 +109,8 @@ describe('the Human task properties panel', () => {
     return found;
   };
 
-  it('opens with General information, then the fields the decider sees, then the decider actions', () => {
-    expect(sectionHeaders()).toEqual(['General information', 'Fields the decider sees', 'Decider actions']);
+  it('opens with General information, then the fields the decider sees, the decider actions and the deadline', () => {
+    expect(sectionHeaders()).toEqual(['General information', 'Fields the decider sees', 'Decider actions', 'Deadline']);
   });
 
   it("groups the node's title and description, and no Status field", () => {
@@ -120,5 +126,52 @@ describe('the Human task properties panel', () => {
     expect(storedProperties()?.['description']).toBe('A person approves the refund');
     expect(storedProperties()?.['decisionRequest']).toBe(defaultPropertiesData.decisionRequest);
     expect(trackedChanges).toBe(1);
+  });
+
+  const expiresAfter = () => input(EXPIRES_AFTER_PLACEHOLDER);
+
+  it('a node saved before deadlines opens with Expires after empty', () => {
+    expect(expiresAfter().value).toBe('');
+    expect(storedRequest()).not.toHaveProperty('deadline');
+  });
+
+  it('a value writes a route deadline on the Expired port, as one undo step', async () => {
+    commit(expiresAfter(), ' 3d ');
+    await settle();
+
+    expect(storedRequest()?.['deadline']).toEqual({ after: '3d', policy: 'route', port: EXPIRED_PORT });
+    expect(storedRequest()?.['actions']).toEqual(defaultDecisionRequest.actions);
+    expect(trackedChanges).toBe(1);
+  });
+
+  it('clearing the value removes the deadline, as one undo step', async () => {
+    commit(expiresAfter(), '3d');
+    await settle();
+    commit(expiresAfter(), '');
+    await settle();
+
+    expect(storedRequest()).toEqual(defaultDecisionRequest);
+    expect(trackedChanges).toBe(2);
+  });
+
+  it('leaving the field unchanged records no undo step', async () => {
+    commit(expiresAfter(), '');
+    await settle();
+
+    expect(trackedChanges).toBe(0);
+  });
+
+  it.each(['soon', '0s', '3 days', '{{ trigger.days }}d'])('marks %j, which publish would refuse', async (value) => {
+    commit(expiresAfter(), value);
+    await settle();
+
+    expect(expiresAfter().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it.each(['3d', '90m', '{{trigger.waitDays}}d'])('takes %j without a mark', async (value) => {
+    commit(expiresAfter(), value);
+    await settle();
+
+    expect(expiresAfter().getAttribute('aria-invalid')).not.toBe('true');
   });
 });
