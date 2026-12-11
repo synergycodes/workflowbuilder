@@ -13,7 +13,7 @@ This document audits every code path reachable from `runGraph` in the sandbox, e
 
 ## Files in the sandbox
 
-The sandbox entry `workflow.ts` re-exports the following, directly or through what those modules import: `wave-runner.ts`, `resolve-start-node.ts` and `redact.ts` reach the bundle transitively through `graph-runner.ts`. Five modules are there as runtime code: `runGraph` (the event scheduler), the frozen wave runner it hands runs recorded before the scheduler to, the start-node resolver, the error module and the redaction module. The rest are types, erased at compile time.
+The sandbox entry `workflow.ts` re-exports the following, directly or through what those modules import: `wave-runner.ts`, `resolve-start-node.ts` and `redact.ts` reach the bundle transitively through `graph-runner.ts`. Six modules are there as runtime code: `runGraph` (the event scheduler), the frozen wave runner it hands runs recorded before the scheduler to, the start-node resolver, the error module, the redaction module, and the period grammar (`duration.ts`), which `workflow.ts` re-exports for the Temporal plugin's deadline and profile checks. The rest are types, erased at compile time.
 
 | Source                                              | Kind     | Runtime? |
 | --------------------------------------------------- | -------- | -------- |
@@ -22,11 +22,12 @@ The sandbox entry `workflow.ts` re-exports the following, directly or through wh
 | `packages/execution-core/src/resolve-start-node.ts` | function | yes      |
 | `packages/execution-core/src/errors.ts`             | classes  | yes      |
 | `packages/execution-core/src/redact.ts`             | function | yes      |
+| `packages/execution-core/src/duration.ts`           | function | yes      |
 | `packages/execution-core/src/execution-context.ts`  | type     | no       |
 | `packages/execution-core/src/ports/*.port.ts`       | types    | no       |
 | `packages/types/.../execution-model.ts`             | types    | no       |
 
-`runGraph` asks `versioning.isPatched('wb-event-scheduler')` once, before its first command: a run whose history lacks the marker (recorded before `@workflowbuilder/temporal` 0.5.0) runs on the frozen wave runner, every other run on the event scheduler. The answer is recorded in history, so a replay takes the runner the run started on. Both runners are audited below; a verdict that differs between them says so. The audit therefore focuses on `graph-runner.ts` + `wave-runner.ts` + `resolve-start-node.ts` + `errors.ts` + `redact.ts` (a pure, depth-capped walk over plain objects — no clock, no random, no I/O; see rule 8). The start-node resolver only filters and maps over `definition.nodes` and reads the caller's in-degree `Map`, so it is deterministic given a deterministic input. Activities and adapters live outside the sandbox — they are covered only as ports the runner calls into. This table covers what `execution-core` puts in the bundle; the plugin's own `packages/temporal/src/workflow/*` modules are bundled alongside it and are audited in [`TESTING.md`](../temporal/TESTING.md) § "Replay safety".
+`runGraph` asks `versioning.isPatched('wb-event-scheduler')` once, before its first command: a run whose history lacks the marker (recorded before `@workflowbuilder/temporal` 0.5.0) runs on the frozen wave runner, every other run on the event scheduler. The answer is recorded in history, so a replay takes the runner the run started on. Both runners are audited below; a verdict that differs between them says so. The audit therefore focuses on `graph-runner.ts` + `wave-runner.ts` + `resolve-start-node.ts` + `errors.ts` + `redact.ts` (a pure, depth-capped walk over plain objects — no clock, no random, no I/O; see rule 8) + `duration.ts` (a regular expression and `parseFloat` over its argument and constants — no clock, no state). The start-node resolver only filters and maps over `definition.nodes` and reads the caller's in-degree `Map`, so it is deterministic given a deterministic input. Activities and adapters live outside the sandbox — they are covered only as ports the runner calls into. This table covers what `execution-core` puts in the bundle; the plugin's own `packages/temporal/src/workflow/*` modules are bundled alongside it and are audited in [`TESTING.md`](../temporal/TESTING.md) § "Replay safety".
 
 ## Sources of non-determinism reviewed
 
