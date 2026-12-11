@@ -1,7 +1,7 @@
 // A deadline on a parked node, on the time-skipping test server: time moves only while a test awaits
 // a result or calls env.sleep. The verdict-at-expiry cases run on createLocal() with a 2 s deadline:
 // that server rejects the next task completion after an Update that arrived during the timer's task.
-import { WorkflowFailedError } from '@temporalio/client';
+import { WorkflowFailedError, WorkflowUpdateStage } from '@temporalio/client';
 import { defaultPayloadConverter } from '@temporalio/common';
 import type { History } from '@temporalio/common/lib/proto-utils';
 import { tsToMs } from '@temporalio/common/lib/time';
@@ -20,7 +20,7 @@ import {
   executionWorkflowId,
 } from '../src/index';
 import { MAX_DURATION_MS, type WaitingDeadline } from '../src/workflow/core-contract';
-import { resolveNodeUpdate } from '../src/workflow/index';
+import { changeNodeDeadlineUpdate, resolveNodeUpdate } from '../src/workflow/index';
 import { expectRejected, waitUntil } from './fixtures/helpers';
 import {
   type PauseHarness,
@@ -144,6 +144,41 @@ describe('deadline on a parked node', () => {
       changeDeadline: (nodeId: string, dueAt: string) =>
         engine.changeNodeDeadline({ executionId: `${taskQueue}-execution`, nodeId, dueAt }),
     };
+  }
+
+  // Sends each change once the one before it is accepted, while every node_deadline_changed write fails, then lets the writes land.
+  async function changesWhileWritesRetry(taskQueue: string, offsetsMs: number[]) {
+    const recording = createRecordingStore();
+    let writesFail = true;
+    const store: RecordingStore = {
+      ...recording,
+      async emitExecutionEvent(executionId, sequence, type, payload, nodeId) {
+        if (writesFail && type === 'node_deadline_changed') throw new Error('store unavailable');
+        await recording.emitExecutionEvent(executionId, sequence, type, payload, nodeId);
+      },
+    };
+    const handle = await startRun(taskQueue, deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }));
+    const worker = await createWorker(taskQueue, store, createPauseExecutors());
+    let announcedMs = 0;
+    let results: unknown[] = [];
+    await worker.runUntil(async () => {
+      await whenAnnounced(recording, 'gate');
+      announcedMs = dueAtMsOf(recording, 'gate');
+      const updates = [];
+      for (const offsetMs of offsetsMs) {
+        updates.push(
+          await handle.startUpdate(changeNodeDeadlineUpdate, {
+            args: [{ nodeId: 'gate', dueAt: iso(announcedMs + offsetMs) }],
+            waitForStage: WorkflowUpdateStage.ACCEPTED,
+          }),
+        );
+      }
+      writesFail = false;
+      results = await Promise.all(updates.map((update) => update.result()));
+      await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      await handle.result();
+    });
+    return { announcedMs, results, changes: deadlineChanges(recording, 'gate').map((event) => event.payload) };
   }
 
   // Runs one graph to its end on a fresh worker; `drive` acts while the run is open.
@@ -576,6 +611,29 @@ describe('deadline on a parked node', () => {
     });
 
     expect(deadlineChanges(recording, 'gate').map((event) => event.payload)).toEqual([{ dueAt, previousDueAt }]);
+  }, 120_000);
+
+  it('a resend while the first write still retries records the change once', async () => {
+    const { announcedMs, results, changes } = await changesWhileWritesRetry('deadline-change-resend-in-flight', [
+      -10 * MINUTE,
+      -10 * MINUTE,
+    ]);
+
+    const dueAt = iso(announcedMs - 10 * MINUTE);
+    expect(results).toEqual([{ dueAt }, { dueAt }]);
+    expect(changes).toEqual([{ dueAt, previousDueAt: iso(announcedMs) }]);
+  }, 120_000);
+
+  it("a change sent while the previous one's write still retries names that change as its previous due time", async () => {
+    const { announcedMs, changes } = await changesWhileWritesRetry('deadline-change-behind-in-flight', [
+      -10 * MINUTE,
+      -20 * MINUTE,
+    ]);
+
+    expect(changes).toEqual([
+      { dueAt: iso(announcedMs - 10 * MINUTE), previousDueAt: iso(announcedMs) },
+      { dueAt: iso(announcedMs - 20 * MINUTE), previousDueAt: iso(announcedMs - 10 * MINUTE) },
+    ]);
   }, 120_000);
 
   it('a node without a deadline refuses the change with deadline_missing', async () => {

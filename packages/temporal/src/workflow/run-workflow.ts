@@ -84,21 +84,31 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
       { validator: (verdict) => validateVerdict(verdict, knownNodes, waits) },
     );
 
+    const changeDeadline = async ({ nodeId, dueAt }: ChangeNodeDeadlineUpdateInput) => {
+      // Checked again: the step may have closed while an earlier change was being written.
+      validateDeadlineChange({ nodeId, dueAt }, knownNodes, waits, Date.now());
+      const state = waits.get(nodeId) as { dueAtMs: number; announcedDueAtMs?: number };
+      const announcedMs = state.announcedDueAtMs ?? state.dueAtMs;
+      const dueAtMs = Date.parse(dueAt);
+      const stored = { dueAt: new Date(dueAtMs).toISOString() };
+      if (dueAtMs === state.dueAtMs && dueAtMs === announcedMs) return stored;
+      waits.set(nodeId, { status: 'waiting', dueAtMs, announcedDueAtMs: announcedMs });
+      const previousDueAt = new Date(announcedMs).toISOString();
+      await events.emitEvent(input.executionId, 'node_deadline_changed', { ...stored, previousDueAt }, nodeId);
+      const current = waits.get(nodeId);
+      if (current?.status === 'waiting') waits.set(nodeId, { status: 'waiting', dueAtMs });
+      return stored;
+    };
+    // One change at a time per step, so a resend or a change sent close behind sees whether the write before it landed.
+    const deadlineChanges = new Map<string, Promise<unknown>>();
+
     setHandler(
       changeNodeDeadlineUpdate,
-      async ({ nodeId, dueAt }) => {
-        // The validator let through only a node that waits with a due time.
-        const state = waits.get(nodeId) as { dueAtMs: number; announcedDueAtMs?: number };
-        const announcedMs = state.announcedDueAtMs ?? state.dueAtMs;
-        const dueAtMs = Date.parse(dueAt);
-        const stored = { dueAt: new Date(dueAtMs).toISOString() };
-        if (dueAtMs === state.dueAtMs && dueAtMs === announcedMs) return stored;
-        waits.set(nodeId, { status: 'waiting', dueAtMs, announcedDueAtMs: announcedMs });
-        const previousDueAt = new Date(announcedMs).toISOString();
-        await events.emitEvent(input.executionId, 'node_deadline_changed', { ...stored, previousDueAt }, nodeId);
-        const now = waits.get(nodeId);
-        if (now?.status === 'waiting' && now.dueAtMs === dueAtMs) waits.set(nodeId, { status: 'waiting', dueAtMs });
-        return stored;
+      (change) => {
+        const before = deadlineChanges.get(change.nodeId) ?? Promise.resolve();
+        const applied = before.catch(() => {}).then(() => changeDeadline(change));
+        deadlineChanges.set(change.nodeId, applied);
+        return applied;
       },
       { validator: (change) => validateDeadlineChange(change, knownNodes, waits, Date.now()) },
     );
