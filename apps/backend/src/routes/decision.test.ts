@@ -643,6 +643,7 @@ describe('POST /api/executions/:id/decision - delivery', () => {
   it.each<{ code: ResolveNodeRejection; status: number; answer: string }>([
     { code: 'node_not_waiting', status: 409, answer: 'node_not_waiting' },
     { code: 'verdict_already_delivered', status: 409, answer: 'decision_already_made' },
+    { code: 'verdict_after_deadline', status: 409, answer: 'decision_already_made' },
     { code: 'run_not_found', status: 409, answer: 'execution_not_waiting' },
   ])('the engine answer $code becomes $status $answer on the first try, no retry', async ({ code, status, answer }) => {
     program(waitingExecution);

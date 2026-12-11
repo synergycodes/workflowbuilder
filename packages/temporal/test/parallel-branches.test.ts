@@ -154,7 +154,7 @@ describe('parallel branches beside a parked gate', () => {
     expect(acceptedUpdateIds(await handle.fetchHistory())).toHaveLength(1);
   }, 120_000);
 
-  it('a fatal failure beside a gate that yields: the wait is dropped, a late verdict meets node_not_waiting', async () => {
+  it('a fatal failure beside a gate that yields: the wait and its deadline timer are dropped, a late verdict meets node_not_waiting', async () => {
     const taskQueue = 'parallel-failure-beside-yielding-gate';
     const store = createRecordingStore();
     const harness = createParallelExecutors();
@@ -188,7 +188,9 @@ describe('parallel branches beside a parked gate', () => {
     expect((failure as WorkflowFailedError).cause?.message).toBe(FAILURE_MESSAGE);
     expect(eventTypes(store, 'gate')).toEqual(['node_started', 'node_waiting']);
     expect(store.events.at(-1)?.type).toBe('execution_failed');
-    expect(acceptedUpdateIds(await handle.fetchHistory())).toEqual([]);
+    const history = await handle.fetchHistory();
+    expect(acceptedUpdateIds(history)).toEqual([]);
+    expect((history.events ?? []).filter((event) => event.timerCanceledEventAttributes)).toHaveLength(1);
   }, 120_000);
 
   it('cancel while a gate is parked and a branch runs', async () => {
