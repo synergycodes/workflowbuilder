@@ -2,10 +2,10 @@
 
 ### Proposed by: Piotr Błaszczyk
 
-### Date: 08.09.2026 (pause), 21.09.2026 (outcome)
+### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it)
 
 Context: a node executor can return `{ waiting: true }`; the graph runner parks that
-wave slot on `ActivityRunnerPort.awaitResolution` and resumes with the completion the
+step on `ActivityRunnerPort.awaitResolution` and resumes with the completion the
 verdict carries. This file records the decisions behind the Temporal side of the seam
 (`run-workflow.ts`), so the code stays comment-light.
 
@@ -56,7 +56,7 @@ verdict carries. This file records the decisions behind the Temporal side of the
   `waiting` entry registered while the node fails through `errorPolicy`; a blind verdict
   for it would be accepted with no effect. A real outage fails the `node_failed` emit too
   and ends the run, so the gap needs the database to recover between two consecutive
-  emits.
+  emits. Closed for new runs on 13.11.2026, below.
 - **The client answers with results, not throws.** `resolveNode` addresses the update by
   name, bounds the RPC (`resolveTimeoutMs`), and maps the SDK's errors to `{ error: { code } }`
   with the codes declared once in the core's port; an unknown type is rethrown as a bug.
@@ -82,3 +82,52 @@ verdict carries. This file records the decisions behind the Temporal side of the
   points reach are restated in `core-contract.ts`, and the pins in
   `test/core-contract.test.ts` compare field names and parameter lists as well, because
   plain assignability lets an optional field or parameter drift unnoticed.
+
+## 13.11.2026: dropping a wait the runner abandons
+
+`awaitResolution` returns a `ParkedNode`: the `resolution` and an `abandon` that drops the wait.
+The runner calls it when a step's `node_waiting` write fails on every attempt, and at the run's
+first fatal failure: on this date for every open wait, since 19.11.2026 only for a wait that
+yields to it (next section). Only the event scheduler calls
+it; the wave runner, which finishes runs recorded before 0.5.0, is frozen and never does.
+
+- **Only a `waiting` entry is dropped.** `abandon` deletes the node's entry while it is still
+  `waiting` and returns `true`. The validator then answers `node_not_waiting`, as after a
+  cancelled wait, so a late verdict is refused before acceptance and leaves nothing in history.
+  Tests: `drops a wait that still waits`, `answers false for a node that does not wait`.
+- **A resolved entry is kept, and `abandon` returns `false`.** A verdict that landed before the
+  runner handled the failure has been accepted, and its caller told so. Dropping it would accept
+  a verdict and then lose it; the runner instead lets that step complete like a running one, with
+  `node_completed`, and in a failing run nothing propagates from it. The kept entry also keeps
+  `verdict_already_delivered` for a resend. Tests: `keeps a wait that already took its verdict`,
+  and in the runner `a wait that yields but already took its resolution completes with it`.
+- **`resolution` never settles after `true`.** `untilResolved` stays on its `condition()`, which
+  the port allows. A later cancel rejects it, the runner already handles that rejection, and the
+  `finally` finds no `waiting` entry to remove. Test, in the runner: `a wait that yields, on an adapter without abandon: the runner stops waiting, and a later rejection is handled`.
+- **No patch.** The delete is state, not a command, and only the event scheduler calls it, behind
+  the `wb-event-scheduler` gate ([event-scheduling.decision-log.md](../../../execution-core/event-scheduling.decision-log.md)).
+- **The known gap above is closed for new runs.** When the `node_waiting` write fails, the runner
+  abandons the wait before the step fails through `errorPolicy`, so a blind verdict is refused
+  with `node_not_waiting` instead of being accepted with no effect. A verdict that landed while
+  that write was still being retried makes `abandon` return `false`, and the step completes with
+  it instead of failing; its log then has no `node_waiting` before its `node_completed` if the
+  write never landed. Tests, in the runner: `a failed announcement fails the node through errorPolicy and abandons its wait`, `a failed announcement after the verdict landed completes the node with the verdict`.
+
+## 19.11.2026: a fatal failure keeps the wait, except one that yields to it
+
+A fatal failure beside a waiting step does not end its wait: the step still takes its verdict,
+completes with `node_completed`, and the run fails after it. The failure is for whoever runs the
+system to fix, the waiting task belongs to a person, and a verdict refused because something
+else failed would leave that person with nothing to act on. Nothing changes on this side: the
+entry stays `waiting` and the validator answers as before. Test:
+`a fatal failure beside a parked gate: the gate still takes its verdict, then the run fails`.
+
+- **A wait that yields to the failure is dropped.** A waiting result may carry
+  `yieldsToFailure: true`, for a wait nobody acts on, such as one that only waits out a period:
+  kept open, it would hold a failed run open for nothing. The runner calls `abandon` at the first
+  fatal failure, the step gets no event after its `node_waiting`, and a late verdict meets
+  `node_not_waiting`. Test: `a fatal failure beside a gate that yields: the wait is dropped, a late verdict meets node_not_waiting`.
+- **A verdict after the run failed fails at the server**, as for any closed run. Test:
+  `a verdict after the run failed is refused as for a closed run`.
+- **A cancel still closes the run.** A cancel while a step waits in a failing run closes it
+  `cancelled`, not `failed`. Test: `a cancel while the gate waits in a failing run closes the run cancelled`.

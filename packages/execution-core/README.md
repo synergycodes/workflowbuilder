@@ -53,8 +53,8 @@ The mapped-type registry refuses to compile if a key drifts away from the union 
 
 ```
 src/
-├── graph-runner.ts          # `runGraph`, the entry: hands each run to the wave runner
-├── wave-runner.ts           # Topological scheduler over nodes/edges, frozen at @workflowbuilder/temporal 0.4.0 — engine-agnostic, generic in TNode
+├── graph-runner.ts          # `runGraph`: the event scheduler over nodes/edges — engine-agnostic, generic in TNode
+├── wave-runner.ts           # The wave runner of @workflowbuilder/temporal 0.4.0, frozen: finishes runs recorded before the event scheduler
 ├── resolve-start-node.ts    # Entry-shape rule: exactly one `role: 'start'` node, no orphans
 ├── execution-context.ts     # Readonly context passed to every node executor
 ├── ports/
@@ -68,6 +68,14 @@ src/
 ```
 
 Concrete executors and node configs live in the worker package that consumes them — see [`apps/execution-worker`](../../apps/execution-worker) for the AI Studio reference setup (`ai-studio/trigger`, `ai-studio/ai-agent`, `ai-studio/decision`) which builds against this core.
+
+## How a run is scheduled
+
+`runGraph` starts each step as soon as it is ready and handles completions one at a time, in the order they arrive. A step is ready when all its incoming edges are resolved and at least one is live; the run ends when no step runs and none waits. So a branch beside a waiting step runs to its end before the verdict. A step reads the outputs of its ancestors only, the steps from which a path of edges leads to it: a reference to a step in a parallel branch is unresolved, whatever finished first.
+
+The gate: `runGraph` asks `versioning.isPatched('wb-event-scheduler')` once, before its first command. A run recorded before `@workflowbuilder/temporal` 0.5.0 has no such marker and finishes on the wave runner (`wave-runner.ts`), a frozen copy of the 0.4.0 runner: steps start in waves, each wave waits for its slowest step, and a step reads every output completed before its wave. The wave runner takes no fixes and leaves at the next major, which asks for a drain. An engine with no recorded runs answers yes, so it always takes the event scheduler.
+
+What changed from the wave runner, how a fatal failure beside a waiting step plays out, and the test behind each rule: [event-scheduling.decision-log.md](./event-scheduling.decision-log.md). The sections below describe the event scheduler.
 
 ## Adding a new node executor (in a consumer package)
 
@@ -180,30 +188,30 @@ A node whose every incoming edge resolved without a live route never runs — a 
 
 The reason does not depend on the order a node's predecessors happen to resolve in: one live-but-pruned incoming edge is enough to make it `'branch_not_taken'`, and a node hanging off both a routed-away branch and a dormant error edge reports `'branch_not_taken'` — the routing decision outranks the dormant handler.
 
-Events are emitted once the whole wave has propagated, after that wave's `node_completed` events and before the next wave's `node_started`. A skipped node emits exactly one `node_skipped` and no `node_started`/`node_completed`, so it stays absent from `nodeOutputs` — downstream joins see only the live predecessors' outputs.
+Events are emitted right after the completion that pruned the node is handled, and before any step that completion made ready starts; within one completion they follow a breadth-first walk from the completed step. A skipped node emits exactly one `node_skipped` and no `node_started`/`node_completed`, so it stays absent from `nodeOutputs` — downstream joins see only the live predecessors' outputs.
 
-A wave that contains a fatal (`'fail'`) failure still emits the skips its surviving siblings produced, before the terminal `execution_failed` — a failed run is where the "never taken" / "never reached" distinction matters most. Nodes downstream of the fatal node itself emit nothing: they were never resolved, which is not the same as being skipped.
+In a run that fails, a completion handled before the fatal (`'fail'`) failure still emits its skips, before the terminal `execution_failed` — a failed run is where the "never taken" / "never reached" distinction matters most. A step that completes after the failure propagates nothing, so the branch it would have pruned gets no `node_skipped`. Nodes downstream of the fatal node itself emit nothing either: they were never resolved, which is not the same as being skipped.
 
 A `node_skipped` emit that exhausts its retries is swallowed and the run carries on. The event is advisory — a node that was never going to execute must not be able to abort an otherwise healthy run — and the sequence number the failed emit consumed leaves a gap the backend drain steps over.
 
 ## Incomplete runs
 
-A run is **incomplete** when a node returned a non-empty `nextPort` and no outgoing edge went live. A falsy `nextPort` — `''`, or a `null` that unvalidated config lets through — counts as no port, mirroring the router, which treats a falsy `nextPort` as unrestricted routing. Each occurrence is a _dead end_, recorded as `{ nodeId, port }`; the run finishes everything else it can reach, then emits a single terminal `execution_incomplete` event naming every one of them, sets the execution status to `'incomplete'`, and returns `{ status: 'incomplete', deadEnds }`.
+A run is **incomplete** when a node returned a non-empty `nextPort` and no outgoing edge went live. A falsy `nextPort` — `''`, or a `null` that unvalidated config lets through — counts as no port, mirroring the router, which treats a falsy `nextPort` as unrestricted routing. Each occurrence is a _dead end_, recorded as `{ nodeId, port }`; the run finishes everything else it can reach, then emits a single terminal `execution_incomplete` event naming every one of them in `definition.nodes` order, sets the execution status to `'incomplete'`, and returns `{ status: 'incomplete', deadEnds }`.
 
 It is deliberately **not** a failure. Nothing threw, so the engine closes the run normally — the Temporal adapter returns rather than raising an `ApplicationFailure`, and the Workflow Execution shows as Completed. What changes is the run's own status, so an operator can tell "the graph ran" from "the graph ran everything it was supposed to".
 
-| Shape                                                          | Run status                                                                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| A decision routes to a handle no edge carries                  | **incomplete**                                                                                    |
-| A completion carrying an `outcome` routes to an unwired handle | completed, the first such outcome recorded, successors `node_skipped` — see [Outcomes](#outcomes) |
-| A decision node with no outgoing edges at all                  | **incomplete**                                                                                    |
-| An `'errorRoute'` failure with no `'errorRoute'` edge          | **incomplete**                                                                                    |
-| A plain leaf (returns no `nextPort`)                           | completed                                                                                         |
-| A leaf whose `nextPort` is `''` (or otherwise falsy)           | completed — falsy means "no port", same as the router                                             |
-| A decision routes to a wired handle; other branches pruned     | completed, others `node_skipped`                                                                  |
-| A successful node whose only outgoing edges are error edges    | completed — `nextPort` is undefined, so the success path is simply a leaf                         |
-| A `'continue'` failure on a leaf                               | completed                                                                                         |
-| Nodes that never became ready (a cycle)                        | **failed** — see below                                                                            |
+| Shape                                                          | Run status                                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A decision routes to a handle no edge carries                  | **incomplete**                                                                   |
+| A completion carrying an `outcome` routes to an unwired handle | completed with an outcome, successors `node_skipped` — see [Outcomes](#outcomes) |
+| A decision node with no outgoing edges at all                  | **incomplete**                                                                   |
+| An `'errorRoute'` failure with no `'errorRoute'` edge          | **incomplete**                                                                   |
+| A plain leaf (returns no `nextPort`)                           | completed                                                                        |
+| A leaf whose `nextPort` is `''` (or otherwise falsy)           | completed — falsy means "no port", same as the router                            |
+| A decision routes to a wired handle; other branches pruned     | completed, others `node_skipped`                                                 |
+| A successful node whose only outgoing edges are error edges    | completed — `nextPort` is undefined, so the success path is simply a leaf        |
+| A `'continue'` failure on a leaf                               | completed                                                                        |
+| Nodes that never became ready (a cycle)                        | **failed** — see below                                                           |
 
 Failure always wins. An unhandled node failure returns before the terminal check, and the stall check runs ahead of it, so a run reports incomplete only where it would otherwise have reported completed.
 
@@ -213,13 +221,13 @@ Failure always wins. An unhandled node failure returns before the terminal check
 
 A completion may declare the run's business result: `outcome: { value, resolvedBy }`, both open strings. The runner checks its shape only; meaning is the application's. The reference backend writes `{ value: 'rejected', resolvedBy: 'human' }` when a person rejects at a decision node.
 
-`nextPort` says where the graph goes, `outcome` says what the run means, and the two are independent. A completion with an outcome may leave its port unrouted on purpose: no dead end, the successors are skipped, run `completed`. With the edge drawn the graph continues and the outcome is recorded all the same. A run keeps the first outcome declared, in scheduling order (wave by wave, then the predecessor's edge order); `failed` and `incomplete` still win over `completed` and drop it. Every declaration makes its own unrouted port a deliberate end, but only the first is recorded, so a later one leaves no trace in the result or in `deadEnds`.
+`nextPort` says where the graph goes, `outcome` says what the run means, and the two are independent. A completion with an outcome may leave its port unrouted on purpose: no dead end, the successors are skipped, run `completed`. With the edge drawn the graph continues and the outcome is recorded all the same. When several steps declare one, an ancestor's outranks its descendants', so on one path the earlier step's stands, and between steps with no path between them the run keeps the outcome of the one earliest in `definition.nodes`, regardless of which completed first; `failed` and `incomplete` still win over `completed` and drop it. Every declaration makes its own unrouted port a deliberate end, but only that one is recorded, so the others leave no trace in the result or in `deadEnds`.
 
 On `completed`, `execution_completed` carries `{ outcome: { value, resolvedBy, nodeId } }` and `updateStatus` receives `{ value, resolvedBy }` as its fourth argument; without an outcome nothing changes. The runner checks the shape only: an object whose `value` and `resolvedBy` are non-blank strings, other keys ignored. Anything else counts as no outcome, so a shapeless one cannot hide a dead end. The Temporal adapter's validator is stricter at the update boundary: it refuses an outcome carrying any other key, as it refuses every unknown key of the envelope.
 
 ## Recorded step inputs and payload redaction
 
-Every `node_started` event records what the step was given: `{ config, visibleNodeIds }` — the node's frozen config plus the ids of every output visible at start (the same wave snapshot the executor receives; executors and templates may read any completed node's output, not just direct predecessors). The output _values_ are deliberately not copied: each is already recorded exactly once, at a lower sequence, in its own `node_completed` event — or `node_failed`, for a failure absorbed by errorPolicy `'continue'`/`'errorRoute'` — so copying them would grow Postgres, the SSE stream, and Temporal history quadratically with graph depth while adding no information (Temporal history already carries one quadratic term from the `executeNode` arguments; see the [history budget](../temporal/README.md#payload-size-and-the-history-budget)). `reconstructNodeInputs(events, nodeId)` joins the ids back to the values and returns `{ config, nodeOutputs }`, a faithful record for diagnosing a failure or replaying a step with corrected input. `variables`, `global`, and `triggerPayload` are not recorded in the event stream. The first two are identical for every step of the run, and the trigger payload is already frozen on the execution row. All three do travel in every `executeNode` argument set, so Temporal's own history carries them; see the [`@workflowbuilder/temporal` README](../temporal/README.md#what-event-history-records). Events recorded before inputs were captured carry no payload, which is why `NodeStartedEvent.payload` is optional — `reconstructNodeInputs` returns `undefined` for those.
+Every `node_started` event records what the step was given: `{ config, visibleNodeIds }` — the node's frozen config plus the ids of every output visible at start (the same set the executor receives: the outputs of the step's ancestors, the steps from which a path of edges leads to it, in `definition.nodes` order, with integer-like ids first as `Object.keys` lists them; more than the direct predecessors, but never a step in a parallel branch). The output _values_ are deliberately not copied: each is already recorded exactly once, at a lower sequence, in its own `node_completed` event — or `node_failed`, for a failure absorbed by errorPolicy `'continue'`/`'errorRoute'` — so copying them would grow Postgres, the SSE stream, and Temporal history quadratically with graph depth while adding no information (Temporal history already carries one quadratic term from the `executeNode` arguments; see the [history budget](../temporal/README.md#payload-size-and-the-history-budget)). `reconstructNodeInputs(events, nodeId)` joins the ids back to the values and returns `{ config, nodeOutputs }`, a faithful record for diagnosing a failure or replaying a step with corrected input. `variables`, `global`, and `triggerPayload` are not recorded in the event stream. The first two are identical for every step of the run, and the trigger payload is already frozen on the execution row. All three do travel in every `executeNode` argument set, so Temporal's own history carries them; see the [`@workflowbuilder/temporal` README](../temporal/README.md#what-event-history-records). Events recorded before inputs were captured carry no payload, which is why `NodeStartedEvent.payload` is optional — `reconstructNodeInputs` returns `undefined` for those.
 
 Every `emitEvent` payload — inputs, outputs, errors — passes through `redactSensitive` (`redact.ts`) before it crosses `EventEmitterPort`. Event history is immutable on every surface it lands on (Postgres, SSE, and Temporal's own history via activity args), so secrets must never reach it in the first place; redacting inside the runner, before the emit activity, is what keeps every emitted payload clean on all three. Matching is key-based (`SENSITIVE_KEY_RULES`: `apiKey`, `secret`, `password`, `*token`, …) and replaces the whole subtree under a matched key with `'[REDACTED]'`. The walk is copy-on-write — the original objects continue on into execution — and depth-capped (see replay-audit rule 8). A secret arriving as a _value_ rather than under a matched key — a resolved template, say — is not caught (follow-up: value-based-redaction). Encrypting Temporal's own history, where `executeNode` activity args still carry real values, is planned separately (follow-up: temporal-payload-codec).
 
@@ -256,7 +264,7 @@ Known limitation: a bare time that arrives with a zone (`09:00:00+02:00`) is com
 
 ## Adding a new workflow engine
 
-1. Implement `WorkflowEnginePort<TNode>` (`submit`, `cancel`, `resolveNode`). To run nodes that park, give the `ActivityRunnerPort` an `awaitResolution` that records the wait before its first `await`; without it a waiting result fails the run with `waiting_unsupported`.
+1. Implement `WorkflowEnginePort<TNode>` (`submit`, `cancel`, `resolveNode`). To run nodes that park, give the `ActivityRunnerPort` an `awaitResolution(nodeId)` that records the wait and returns `{ resolution, abandon? }` synchronously, before any `await`. `abandon` drops the wait when its `node_waiting` write fails, or at the run's first fatal failure when the waiting result carries `yieldsToFailure: true`, and returns `false` if the wait already resolved. Without `awaitResolution` a waiting result fails the run with `waiting_unsupported`.
 2. Wire it up in `apps/backend/src/engine/index.ts` (swap `TemporalWorkflowEngine` for the new adapter).
 3. Make sure your engine wires `runGraph` (or equivalent traversal) to its activity primitives.
 4. Translate a `{ status: 'failed' }` outcome from `runGraph` into your engine's own failure vocabulary. `runGraph` never throws for node failures — it reports them by return value — so an adapter that ignores the outcome will close failed runs as successful. See `run-workflow.ts` for the Temporal case, which raises `ApplicationFailure.nonRetryable` (only a `TemporalFailure` fails a Workflow Execution; anything else fails the workflow _task_ and retries it forever).
@@ -270,8 +278,8 @@ In practice this means:
 
 - **No clock reads, no random.** `runGraph` does not call `Date.now()`, `new Date()`, `Math.random()`, or `crypto.randomUUID()`. Timestamps and IDs come from the caller (via `WorkflowExecutionInput`) or from activities (which record their own time outside the sandbox).
 - **No I/O.** Every side effect — node execution, event emission, status updates — flows through `ActivityRunnerPort` / `EventEmitterPort`. The Temporal adapter implements these via `proxyActivities`, so Temporal caches their results in history and returns the same value on replay.
-- **Deterministic iteration.** Internal state lives in `Map`s keyed by node id, populated in `definition.nodes` order. ES2015+ guarantees `Map` and `Set` iterate in insertion order, so `for…of` and spread (`{ ...nodeOutputs }`) traverse predictably.
-- **Positional `Promise.all`.** Concurrent waves use `Promise.all`, which resolves with results in input order regardless of completion order. The runner reads positionally and never branches on which promise finished first; `Promise.race` and `Promise.any` are not used.
+- **Deterministic iteration.** Internal state lives in `Map`s keyed by node id, read by key or in `definition.nodes` order. ES2015+ guarantees `Map` and `Set` iterate in insertion order, so `for…of` traverses predictably.
+- **Completions in arrival order.** The event scheduler handles completions one at a time, in the order they arrive. Every completion rests on activity results or Updates recorded in history, so Temporal reproduces that order on replay. Which steps run, what they read, why a step is skipped and how a run ends do not depend on it, except in a run that fails ([`event-scheduling.decision-log.md`](./event-scheduling.decision-log.md)). The wave runner reads `Promise.all` results positionally. `Promise.race` and `Promise.any` are not used.
 - **No top-level side effects.** `graph-runner.ts` and `wave-runner.ts` export only function declarations. Nothing reads the environment or instantiates dated objects at import time.
 
 A regression test (`graph-runner.replay-determinism.test.ts`) runs each canonical topology (linear, fan-out, diamond, decision, skip, dead end, failure, stall) ten times against an identical deterministic port mock and asserts the resulting sequence of `EventEmitterPort` calls, statuses, and activity invocations is byte-equivalent across runs.
