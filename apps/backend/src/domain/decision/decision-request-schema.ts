@@ -6,7 +6,7 @@ import { DECLARABLE_DECISION_EFFECTS } from '@workflow-builder/types/workflow-ex
 import { rejectingOwnProtoKey } from '../schema/own-proto-key';
 import { decisionIssue, decisionRefinement } from './decision-issues';
 
-const durationSchema = z.string().refine(isDeadlineAfter, decisionRefinement('deadline_format'));
+const deadlineAfterSchema = z.string().refine(isDeadlineAfter, decisionRefinement('deadline_format'));
 
 function isNotBlank(text: string): boolean {
   return text.trim().length > 0;
@@ -86,7 +86,7 @@ const formSchema = z
   });
 
 const deadlineSchema = z.looseObject({
-  after: durationSchema,
+  after: deadlineAfterSchema,
   policy: z
     .string()
     .refine((policy) => policy === 'reject' || policy === 'route', decisionRefinement('deadline_policy')),
@@ -138,22 +138,38 @@ export const decisionRequestSchema = rejectingOwnProtoKey(
       if (!request.actions.some((action) => action.effect === 'resume')) {
         context.addIssue(decisionIssue('resume_required', ['actions']));
       }
-
-      const { deadline } = request;
-      if (deadline?.policy === 'route') {
-        if (deadline.port === undefined) {
-          context.addIssue(decisionIssue('deadline_port_required', ['deadline', 'port']));
-        } else if (seenPorts.has(deadline.port)) {
-          context.addIssue(decisionIssue('deadline_port_equals_action_port', ['deadline', 'port'], deadline.port));
-        }
-      }
-      if (deadline?.policy === 'reject') {
-        if (deadline.port !== undefined) {
-          context.addIssue(decisionIssue('deadline_port_not_allowed', ['deadline', 'port']));
-        }
-        if (!request.actions.some((action) => action.effect === 'reject')) {
-          context.addIssue(decisionIssue('deadline_reject_action_missing', ['deadline', 'policy']));
-        }
-      }
     }),
 );
+
+type DecisionRequestShape = z.infer<typeof decisionRequestSchema>;
+
+function routedPorts(request: DecisionRequestShape): Set<string> {
+  return new Set(
+    request.actions.flatMap((action) =>
+      action.effect !== 'rerun-source' && isNotBlank(action.port) && action.port !== 'errorRoute' ? [action.port] : [],
+    ),
+  );
+}
+
+// Publish and execute only, never in the shape: a stored run is read back with the shape, and publish once
+// accepted a 'reject' deadline beside no reject action (decision-request.decision-log.md, decision 27).
+export function deadlineIssues(request: DecisionRequestShape, path: PropertyKey[]) {
+  const { deadline } = request;
+  const issues: ReturnType<typeof decisionIssue>[] = [];
+  if (deadline?.policy === 'route') {
+    if (deadline.port === undefined) {
+      issues.push(decisionIssue('deadline_port_required', [...path, 'deadline', 'port']));
+    } else if (routedPorts(request).has(deadline.port)) {
+      issues.push(decisionIssue('deadline_port_equals_action_port', [...path, 'deadline', 'port'], deadline.port));
+    }
+  }
+  if (deadline?.policy === 'reject') {
+    if (deadline.port !== undefined) {
+      issues.push(decisionIssue('deadline_port_not_allowed', [...path, 'deadline', 'port']));
+    }
+    if (!request.actions.some((action) => action.effect === 'reject')) {
+      issues.push(decisionIssue('deadline_reject_action_missing', [...path, 'deadline', 'policy']));
+    }
+  }
+  return issues;
+}
