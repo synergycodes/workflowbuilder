@@ -90,6 +90,8 @@ The runner calls it when a step's `node_waiting` write fails on every attempt, a
 first fatal failure: on this date for every open wait, since 19.11.2026 only for a wait that
 yields to it (next section). Only the event scheduler calls
 it; the wave runner, which finishes runs recorded before 0.5.0, is frozen and never does.
+The wait hook stays internal (11.12.2026): `ParkedNode` is not exported, since no consumer
+implements `awaitResolution`, so this change ships without a breaking changeset.
 
 - **Only a `waiting` entry is dropped.** `abandon` deletes the node's entry while it is still
   `waiting` and returns `true`. The validator then answers `node_not_waiting`, as after a

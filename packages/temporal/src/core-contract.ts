@@ -46,7 +46,6 @@ export type {
   ExecutionOutcomeRecord,
   ExecutionStatus,
   NodeExecutionResult,
-  ParkedNode,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,
