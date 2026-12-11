@@ -10,7 +10,7 @@ import {
 } from '../../src/index';
 import { resolveNodeUpdate } from '../../src/workflow/index';
 import { waitUntil } from './helpers';
-import { type PauseTestNode, SINGLE_GATE_GRAPH, TWO_GATES_GRAPH } from './pause-graph';
+import { type PauseTestNode, SINGLE_GATE_GRAPH, TWO_GATES_GRAPH, deadlineGateExecutor } from './pause-graph';
 import type { RecordingStore } from './recording-store';
 
 export type ReplayScenarioNode =
@@ -60,6 +60,7 @@ const executors: NodeExecutorRegistry<ReplayScenarioNode> = {
     throw new Error('test/block is staged by the scenario that uses it');
   },
   'test/gate': () => ({ waiting: true }),
+  'test/deadline-gate': deadlineGateExecutor,
 };
 
 // How a run ended is asserted from the store and the history, not from the result — but

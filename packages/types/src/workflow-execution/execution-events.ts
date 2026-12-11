@@ -43,6 +43,8 @@ export type ExecutionStartedPayload = {
 
 export type NodeWaitingPayload = {
   waitingForNodeIds?: string[];
+  /** ISO 8601, present when the node has a deadline. */
+  dueAt?: string;
 };
 
 export type BranchSpawnedPayload = {
@@ -92,7 +94,7 @@ export type ExecutionErrorPayload = {
 };
 
 // A business result a node's completion declares for the run. Open strings, not enums:
-// `rejected` and `human` are the values written today, `timer` once a deadline can decide.
+// `rejected`, `human` and `timer` are the values written today.
 export type ExecutionOutcome = {
   value: string;
   resolvedBy: string;

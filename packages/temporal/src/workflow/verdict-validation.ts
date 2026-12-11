@@ -3,7 +3,9 @@ import { ApplicationFailure } from '@temporalio/workflow';
 import type { CompletedNodeExecution, VerdictRejection } from './core-contract';
 
 // A node's wait lifecycle; no entry means the node is not waiting.
-export type NodeWaitState = { status: 'waiting' } | { status: 'resolved'; resolution: CompletedNodeExecution };
+export type NodeWaitState =
+  | { status: 'waiting'; dueAtMs?: number }
+  | { status: 'resolved'; resolution: CompletedNodeExecution; byDeadline?: true };
 
 // Every way a verdict is refused before acceptance: the port's code and the one message
 // for it. `{value}` is the single interpolation slot, as in the backend's dictionaries.
@@ -22,6 +24,7 @@ export const VERDICT_REJECTION_MESSAGES = {
   },
   unknown_node: { code: 'verdict_for_unknown_node', message: "no node '{value}' in this run" },
   already_delivered: { code: 'verdict_already_delivered', message: "node '{value}' already has a verdict" },
+  after_deadline: { code: 'verdict_after_deadline', message: "the deadline already resolved node '{value}'" },
   not_waiting: { code: 'node_not_waiting', message: "node '{value}' is not waiting for a verdict" },
 } as const satisfies Record<string, { code: VerdictRejection; message: string }>;
 
@@ -70,7 +73,7 @@ export function validateVerdict(
   }
   const state = waits.get(nodeId);
   if (state?.status === 'resolved') {
-    throw reject('already_delivered', nodeId);
+    throw reject(state.byDeadline ? 'after_deadline' : 'already_delivered', nodeId);
   }
   if (state === undefined) {
     throw reject('not_waiting', nodeId);

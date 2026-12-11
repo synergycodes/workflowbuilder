@@ -20,6 +20,7 @@ const VERDICT_REJECTIONS = [
   'verdict_malformed',
   'verdict_for_unknown_node',
   'verdict_already_delivered',
+  'verdict_after_deadline',
   'node_not_waiting',
 ] as const;
 const DELIVERY_REJECTIONS = ['run_not_found', 'delivery_timeout'] as const;
