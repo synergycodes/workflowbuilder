@@ -1,5 +1,7 @@
 import { getHandleId } from '@workflowbuilder/sdk';
 
+import type { DecisionDeadline } from '@workflow-builder/types/workflow-execution/decision-request';
+
 import { isPlainObject } from '../is-plain-object';
 
 export const EXPIRED_PORT = getHandleId({ handleType: 'source', innerId: 'expired' });
@@ -26,5 +28,6 @@ export function withDeadlineAfter(request: Record<string, unknown>, after: strin
   delete rest['deadline'];
   if (after.trim() === '') return rest;
   const deadline = deadlineOf(request);
-  return { ...rest, deadline: deadline ? { ...deadline, after } : { after, policy: 'route', port: EXPIRED_PORT } };
+  const routed: DecisionDeadline = { after, policy: 'route', port: EXPIRED_PORT };
+  return { ...rest, deadline: deadline ? { ...deadline, after } : routed };
 }
