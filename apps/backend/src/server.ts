@@ -13,6 +13,7 @@ import { isListingRefused, refuseListing } from './middleware/listing-guard';
 import { createRateLimitMiddleware } from './middleware/rate-limit';
 import { createSecurityHeadersMiddleware } from './middleware/security-headers';
 import type { BackendEnv } from './routes/backend-env';
+import { createDeadlineChangeRoutes } from './routes/deadline-change';
 import { createDecisionRoutes } from './routes/decision';
 import { createExecutionsRoutes } from './routes/executions';
 import { createVisualizeRoutes } from './routes/visualize';
@@ -90,6 +91,7 @@ if (isListingRefused(authPort, env.ENABLE_WB_LISTING)) {
 app.route('/api/workflows', createWorkflowsRoutes(assertAuthorized));
 app.route('/api/executions', createExecutionsRoutes(assertAuthorized));
 app.route('/api/executions', createDecisionRoutes(assertAuthorized));
+app.route('/api/executions', createDeadlineChangeRoutes(assertAuthorized));
 app.route('/api/visualize', createVisualizeRoutes(assertAuthorized));
 
 // a failure (DB still starting) exits the process; the container restart policy retries
