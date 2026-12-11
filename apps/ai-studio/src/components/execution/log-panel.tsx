@@ -54,7 +54,7 @@ function formatTime(isoTimestamp: string) {
   return new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
 }
 
-// The log's clock time, with the date when the due time falls on another day than the event.
+// "Another day" is relative to the event, not to now, so a replayed run reads the same.
 function formatDueTime(dueAt: string, eventTimestamp: string) {
   const due = new Date(dueAt);
   if (due.toDateString() === new Date(eventTimestamp).toDateString()) return formatTime(dueAt);
@@ -73,9 +73,9 @@ function eventMessage(event: ExecutionEvent, state: DiagramState): string {
       return dueAt === undefined ? message : `${message} — due ${formatDueTime(dueAt, event.timestamp)}`;
     }
     case 'node_deadline_changed': {
-      const { dueAt, previousDueAt } = event.payload;
-      const now = formatDueTime(dueAt, event.timestamp);
-      return `${message} — now ${now}, was ${formatDueTime(previousDueAt, event.timestamp)}`;
+      const newDue = formatDueTime(event.payload.dueAt, event.timestamp);
+      const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp);
+      return `${message} — now ${newDue}, was ${previousDue}`;
     }
     case 'branch_spawned': {
       const count = event.payload.childPathIds.length;
