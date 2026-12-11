@@ -636,6 +636,21 @@ describe('deadline on a parked node', () => {
     ]);
   }, 120_000);
 
+  it('a change once the run has closed answers run_not_found', async () => {
+    await run(
+      'deadline-change-closed-run',
+      deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await whenAnnounced(store, 'gate');
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      },
+    );
+
+    await expect(
+      engineFor('deadline-change-closed-run').changeDeadline('gate', iso(Date.now() + HOUR)),
+    ).resolves.toMatchObject({ error: { code: 'run_not_found' } });
+  }, 120_000);
+
   it('a node without a deadline refuses the change with deadline_missing', async () => {
     const { store } = await run('deadline-change-missing', SINGLE_GATE_GRAPH, async (handle, store) => {
       await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
@@ -705,7 +720,6 @@ describe('deadline on a parked node', () => {
     expect(events.slice(taskStarted + 1, accepted).some((event) => event.workflowTaskStartedEventAttributes)).toBe(
       false,
     );
-    // The extension re-arms the timer, and the node expires on the second one.
     expect(timersStarted(history)).toBe(2);
     expect(firedAtMs(history)[1]).toBeGreaterThanOrEqual(Date.parse(newDueAt));
   }, 120_000);
