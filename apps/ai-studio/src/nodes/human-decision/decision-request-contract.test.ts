@@ -24,7 +24,7 @@ describe('the decision requests AI Studio ships, against the backend contract', 
   it.each([
     ['the Human decision preset', defaultDecisionRequest],
     ['the Review preset', reviewDecisionRequest],
-  ])('%s with the deadline "Expires after" writes passes the publish rules', (_name, request) => {
+  ])('%s with a deadline written by "Expires after" passes the publish rules', (_name, request) => {
     const parsed = decisionRequestSchema.safeParse(withDeadlineAfter(request, '3d'));
 
     expect(parsed.success, JSON.stringify(parsed.success ? null : parsed.error.issues)).toBe(true);
