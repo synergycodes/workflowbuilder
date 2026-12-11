@@ -26,6 +26,7 @@ const EVENT_LOOK: Record<ExecutionEvent['type'], { tone: ExecutionStatusTone; me
   execution_started: { tone: 'info', message: 'Execution started' },
   node_started: { tone: 'info', message: 'Started' },
   node_waiting: { tone: 'waiting', message: 'Waiting for decision' },
+  node_deadline_changed: { tone: 'info', message: 'Due time changed' },
   node_completed: { tone: 'completed', message: 'Completed' },
   node_failed: { tone: 'failed', message: 'Failed' },
   node_skipped: { tone: 'skipped', message: 'Skipped' },

@@ -1,11 +1,19 @@
-// Client-side entry point: starting and cancelling runs, delivering verdicts. Split from
+// Client-side entry point: starting and cancelling runs, delivering verdicts and due-time changes. Split from
 // the root entry so a backend-only consumer never pulls in @temporalio/worker and its
 // native binary.
 import { Client, WorkflowNotFoundError } from '@temporalio/client';
 
-import { DEFAULT_TASK_QUEUE, RESOLVE_NODE_UPDATE_NAME, RUN_WORKFLOW_NAME, executionWorkflowId } from '../constants';
+import {
+  CHANGE_NODE_DEADLINE_UPDATE_NAME,
+  DEFAULT_TASK_QUEUE,
+  RESOLVE_NODE_UPDATE_NAME,
+  RUN_WORKFLOW_NAME,
+  executionWorkflowId,
+} from '../constants';
 import type {
   BaseNode,
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineResult,
   ResolveNodeInput,
   ResolveNodeResult,
   WorkflowEnginePort,
@@ -14,8 +22,13 @@ import type {
 // Type-only, so nothing from the workflow entry reaches this bundle at runtime — the
 // client must not load @temporalio/workflow. It is imported purely to type the start
 // and update calls below; see the note there.
-import type { ResolveNodeUpdateInput, runWorkflow } from '../workflow/run-workflow';
-import { mapResolveNodeError } from './resolve-node-result';
+import type {
+  ChangeNodeDeadlineUpdateInput,
+  ChangeNodeDeadlineUpdateResult,
+  ResolveNodeUpdateInput,
+  runWorkflow,
+} from '../workflow/run-workflow';
+import { mapChangeNodeDeadlineError, mapResolveNodeError } from './resolve-node-result';
 
 export { lazyClient } from './lazy-client';
 
@@ -30,7 +43,7 @@ export type TemporalWorkflowEngineOptions = {
   client: Client | (() => Promise<Client>);
   // Must match the queue the worker serves — default on both sides is DEFAULT_TASK_QUEUE.
   taskQueue?: string;
-  // How long resolveNode waits for the update to be accepted before answering delivery_timeout.
+  // How long resolveNode and changeNodeDeadline wait for their update before answering delivery_timeout.
   resolveTimeoutMs?: number;
 };
 
@@ -88,6 +101,22 @@ export class TemporalWorkflowEngine<TNode extends BaseNode = BaseNode> implement
       return {};
     } catch (error) {
       return mapResolveNodeError(error);
+    }
+  }
+
+  // A timed-out change may still land; resending the same dueAt is safe, since the same time changes nothing.
+  async changeNodeDeadline({ executionId, nodeId, dueAt }: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult> {
+    const client = await this.client();
+    const handle = client.workflow.getHandle(executionWorkflowId(executionId));
+    try {
+      return await client.withDeadline(Date.now() + this.resolveTimeoutMs, () =>
+        handle.executeUpdate<ChangeNodeDeadlineUpdateResult, [ChangeNodeDeadlineUpdateInput]>(
+          CHANGE_NODE_DEADLINE_UPDATE_NAME,
+          { args: [{ nodeId, dueAt }] },
+        ),
+      );
+    } catch (error) {
+      return mapChangeNodeDeadlineError(error);
     }
   }
 

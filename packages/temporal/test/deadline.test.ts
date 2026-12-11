@@ -10,6 +10,7 @@ import { Worker, bundleWorkflowCode } from '@temporalio/worker';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { TemporalWorkflowEngine } from '../src/client/index';
 import {
   type CompletedNodeExecution,
   RUN_WORKFLOW_NAME,
@@ -65,6 +66,24 @@ function whenCompleted(store: RecordingStore, nodeId: string): Promise<void> {
   );
 }
 
+function deadlineChanges(store: RecordingStore, nodeId: string) {
+  return store.events.filter((event) => event.type === 'node_deadline_changed' && event.nodeId === nodeId);
+}
+
+function dueAtMsOf(store: RecordingStore, nodeId: string): number {
+  return Date.parse(waitingPayload(store, nodeId)?.dueAt ?? '');
+}
+
+function iso(ms: number): string {
+  return new Date(ms).toISOString();
+}
+
+function firedAtMs(history: History): number[] {
+  return (history.events ?? [])
+    .filter((event) => event.timerFiredEventAttributes)
+    .map((event) => tsToMs(event.eventTime));
+}
+
 function ran(harness: PauseHarness, nodeId: string): number {
   return harness.executed.filter((id) => id === nodeId).length;
 }
@@ -117,6 +136,14 @@ describe('deadline on a parked node', () => {
       workflowId: executionWorkflowId(input.executionId),
       args: [input],
     });
+  }
+
+  function engineFor(taskQueue: string, testEnv = env, resolveTimeoutMs?: number) {
+    const engine = new TemporalWorkflowEngine<PauseTestNode>({ client: testEnv.client, taskQueue, resolveTimeoutMs });
+    return {
+      changeDeadline: (nodeId: string, dueAt: string) =>
+        engine.changeNodeDeadline({ executionId: `${taskQueue}-execution`, nodeId, dueAt }),
+    };
   }
 
   // Runs one graph to its end on a fresh worker; `drive` acts while the run is open.
@@ -405,5 +432,261 @@ describe('deadline on a parked node', () => {
     expect(statusAfterFirstExpiry).toBe('waiting');
     expect(ran(harness, 'a-after-expiry')).toBe(1);
     expect(ran(harness, 'b-after-expiry')).toBe(1);
+  }, 120_000);
+
+  it('an extension moves the expiry', async () => {
+    let newDueAtMs = 0;
+    let atTwoMinutes: History | undefined;
+    const { harness, history } = await run(
+      'deadline-extend',
+      deadlineGateGraph({ afterMs: MINUTE, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await whenAnnounced(store, 'gate');
+        newDueAtMs = dueAtMsOf(store, 'gate') + 4 * MINUTE;
+        await expect(engineFor('deadline-extend').changeDeadline('gate', iso(newDueAtMs))).resolves.toEqual({
+          dueAt: iso(newDueAtMs),
+        });
+        await env.sleep(2 * MINUTE);
+        atTwoMinutes = await handle.fetchHistory();
+      },
+    );
+
+    expect(timersFired(atTwoMinutes as History)).toBe(0);
+    expect(harness.executed).toEqual(['start', 'gate', 'after-expiry']);
+    const [firedMs] = firedAtMs(history);
+    expect(firedMs).toBeGreaterThanOrEqual(newDueAtMs);
+    expect(firedMs).toBeLessThan(newDueAtMs + MINUTE);
+  }, 120_000);
+
+  it('a shortening fires earlier', async () => {
+    let newDueAtMs = 0;
+    const { harness, history } = await run(
+      'deadline-shorten',
+      deadlineGateGraph({ afterMs: 5 * MINUTE, onExpiry: ROUTE_EXPIRY }),
+      async (_handle, store) => {
+        await whenAnnounced(store, 'gate');
+        newDueAtMs = dueAtMsOf(store, 'gate') - 4 * MINUTE;
+        await engineFor('deadline-shorten').changeDeadline('gate', iso(newDueAtMs));
+      },
+    );
+
+    expect(harness.executed).toEqual(['start', 'gate', 'after-expiry']);
+    expect(timersFired(history)).toBe(1);
+    const [firedMs] = firedAtMs(history);
+    expect(firedMs).toBeGreaterThanOrEqual(newDueAtMs);
+    expect(firedMs).toBeLessThan(newDueAtMs + MINUTE);
+  }, 120_000);
+
+  it('a shortening into the past expires at once', async () => {
+    const { store, harness, history } = await run(
+      'deadline-into-past',
+      deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (_handle, store) => {
+        await whenAnnounced(store, 'gate');
+        const pastMs = dueAtMsOf(store, 'gate') - 2 * HOUR;
+        await expect(engineFor('deadline-into-past').changeDeadline('gate', iso(pastMs))).resolves.toEqual({
+          dueAt: iso(pastMs),
+        });
+      },
+    );
+
+    expect(harness.executed).toEqual(['start', 'gate', 'after-expiry']);
+    expect(timersStarted(history)).toBe(1);
+    expect(timersFired(history)).toBe(0);
+    const gateEvents = store.events.filter((event) => event.nodeId === 'gate').map((event) => event.type);
+    expect(gateEvents).toEqual(['node_started', 'node_waiting', 'node_deadline_changed', 'node_completed']);
+  }, 120_000);
+
+  it('a change after expiry is refused with deadline_already_resolved', async () => {
+    const afterExpiry = await run(
+      'deadline-change-expired',
+      twoDeadlineGatesGraph({ afterMs: MINUTE, onExpiry: ROUTE_EXPIRY }, { afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await Promise.all([whenAnnounced(store, 'gate-a'), whenAnnounced(store, 'gate-b')]);
+        await env.sleep(MINUTE + 1000);
+        await whenCompleted(store, 'gate-a');
+        await expect(
+          engineFor('deadline-change-expired').changeDeadline('gate-a', iso(Date.now() + HOUR)),
+        ).resolves.toMatchObject({ error: { code: 'deadline_already_resolved' } });
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate-b', resolution: RESUMED }] });
+      },
+    );
+    expect(ran(afterExpiry.harness, 'a-after-expiry')).toBe(1);
+    expect(deadlineChanges(afterExpiry.store, 'gate-a')).toHaveLength(0);
+
+    const afterVerdict = await run(
+      'deadline-change-decided',
+      twoDeadlineGatesGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }, { afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await Promise.all([whenAnnounced(store, 'gate-a'), whenAnnounced(store, 'gate-b')]);
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate-a', resolution: RESUMED }] });
+        await expect(
+          engineFor('deadline-change-decided').changeDeadline('gate-a', iso(Date.now() + HOUR)),
+        ).resolves.toMatchObject({ error: { code: 'deadline_already_resolved' } });
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate-b', resolution: RESUMED }] });
+      },
+    );
+    expect(ran(afterVerdict.harness, 'a-after-resume')).toBe(1);
+    expect(deadlineChanges(afterVerdict.store, 'gate-a')).toHaveLength(0);
+  }, 120_000);
+
+  it('the same dueAt twice yields one node_deadline_changed', async () => {
+    const { store } = await run(
+      'deadline-same-twice',
+      deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await whenAnnounced(store, 'gate');
+        const engine = engineFor('deadline-same-twice');
+        const dueAt = iso(dueAtMsOf(store, 'gate') + 10 * MINUTE);
+        await expect(engine.changeDeadline('gate', dueAt)).resolves.toEqual({ dueAt });
+        await expect(engine.changeDeadline('gate', dueAt)).resolves.toEqual({ dueAt });
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      },
+    );
+
+    expect(deadlineChanges(store, 'gate')).toHaveLength(1);
+  }, 120_000);
+
+  it('a resend after a failed node_deadline_changed write records the change', async () => {
+    const taskQueue = 'deadline-change-write-failed';
+    const recording = createRecordingStore();
+    let writesFail = true;
+    const store: RecordingStore = {
+      ...recording,
+      async emitExecutionEvent(executionId, sequence, type, payload, nodeId) {
+        if (writesFail && type === 'node_deadline_changed') throw new Error('store unavailable');
+        await recording.emitExecutionEvent(executionId, sequence, type, payload, nodeId);
+      },
+    };
+    const handle = await startRun(taskQueue, deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }));
+    const worker = await createWorker(taskQueue, store, createPauseExecutors());
+    const engine = engineFor(taskQueue, env, 5 * MINUTE);
+    let previousDueAt = '';
+    let dueAt = '';
+    await worker.runUntil(async () => {
+      await whenAnnounced(recording, 'gate');
+      previousDueAt = waitingPayload(recording, 'gate')?.dueAt ?? '';
+      dueAt = iso(Date.parse(previousDueAt) - 10 * MINUTE);
+      const [failed] = await Promise.all([engine.changeDeadline('gate', dueAt), env.sleep(MINUTE)]);
+      expect(failed).toMatchObject({ error: { code: 'delivery_timeout' } });
+      writesFail = false;
+      await expect(engine.changeDeadline('gate', dueAt)).resolves.toEqual({ dueAt });
+      await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      await handle.result();
+    });
+
+    expect(deadlineChanges(recording, 'gate').map((event) => event.payload)).toEqual([{ dueAt, previousDueAt }]);
+  }, 120_000);
+
+  it('a node without a deadline refuses the change with deadline_missing', async () => {
+    const { store } = await run('deadline-change-missing', SINGLE_GATE_GRAPH, async (handle, store) => {
+      await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+      await expect(
+        engineFor('deadline-change-missing').changeDeadline('gate', iso(Date.now() + HOUR)),
+      ).resolves.toMatchObject({ error: { code: 'deadline_missing' } });
+      await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: { output: 'ok' } }] });
+    });
+
+    expect(deadlineChanges(store, 'gate')).toHaveLength(0);
+  }, 120_000);
+
+  it('node_deadline_changed carries dueAt and previousDueAt', async () => {
+    let previousDueAt = '';
+    let newDueAtMs = 0;
+    const { store } = await run(
+      'deadline-change-payload',
+      deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await whenAnnounced(store, 'gate');
+        previousDueAt = waitingPayload(store, 'gate')?.dueAt ?? '';
+        newDueAtMs = Date.parse(previousDueAt) + 30 * MINUTE;
+        // The same instant written at +01:00 comes back, and is recorded, in UTC.
+        const atPlusOne = iso(newDueAtMs + HOUR).replace('Z', '+01:00');
+        await expect(engineFor('deadline-change-payload').changeDeadline('gate', atPlusOne)).resolves.toEqual({
+          dueAt: iso(newDueAtMs),
+        });
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      },
+    );
+
+    const [changed] = deadlineChanges(store, 'gate');
+    expect(changed?.payload).toEqual({ dueAt: iso(newDueAtMs), previousDueAt });
+  }, 120_000);
+
+  it('a change and the timer in the same moment', async () => {
+    const taskQueue = 'deadline-change-same-task';
+    const store = createRecordingStore();
+    const harness = createPauseExecutors();
+    const handle = await startRun(taskQueue, deadlineGateGraph({ afterMs: 2000, onExpiry: ROUTE_EXPIRY }), localEnv);
+
+    // No worker past the due time: TimerFired waits in history, and the Update joins the same task.
+    const worker1 = await createWorker(taskQueue, store, harness, { maxCachedWorkflows: 0, testEnv: localEnv });
+    await worker1.runUntil(
+      waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status'),
+    );
+    await new Promise((resolve) => setTimeout(resolve, dueAtMsOf(store, 'gate') - Date.now() + 500));
+    // Far enough ahead that a slow second worker still finds the new due time in the future.
+    const newDueAt = iso(Date.now() + 10_000);
+    const change = engineFor(taskQueue, localEnv, 60_000).changeDeadline('gate', newDueAt);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    const worker2 = await createWorker(taskQueue, store, harness, { testEnv: localEnv });
+    await worker2.runUntil(handle.result());
+
+    await expect(change).resolves.toEqual({ dueAt: newDueAt });
+    expect(ran(harness, 'after-expiry')).toBe(1);
+    expect(ran(harness, 'after-resume')).toBe(0);
+    expect(deadlineChanges(store, 'gate')).toHaveLength(1);
+    const history = await handle.fetchHistory();
+    const events = history.events ?? [];
+    const fired = events.findIndex((event) => event.timerFiredEventAttributes);
+    const taskStarted = events.findIndex((event, index) => index > fired && event.workflowTaskStartedEventAttributes);
+    const accepted = events.findIndex((event) => event.workflowExecutionUpdateAcceptedEventAttributes);
+    expect(fired).toBeGreaterThan(-1);
+    expect(accepted).toBeGreaterThan(taskStarted);
+    expect(events.slice(taskStarted + 1, accepted).some((event) => event.workflowTaskStartedEventAttributes)).toBe(
+      false,
+    );
+    // The extension re-arms the timer, and the node expires on the second one.
+    expect(timersStarted(history)).toBe(2);
+    expect(firedAtMs(history)[1]).toBeGreaterThanOrEqual(Date.parse(newDueAt));
+  }, 120_000);
+
+  it('a change and the timer in the same moment: the timer first', async () => {
+    const taskQueue = 'deadline-change-timer-first';
+    const store = createRecordingStore();
+    const harness = createPauseExecutors();
+    const handle = await startRun(
+      taskQueue,
+      twoDeadlineGatesGraph({ afterMs: 2000, onExpiry: ROUTE_EXPIRY }, { afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      localEnv,
+    );
+
+    const worker1 = await createWorker(taskQueue, store, harness, { maxCachedWorkflows: 0, testEnv: localEnv });
+    await worker1.runUntil(
+      waitUntil(
+        () =>
+          store.events.filter((event) => event.type === 'node_waiting').length === 2 &&
+          store.statuses.some((entry) => entry.status === 'waiting'),
+        'both nodes waiting',
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, dueAtMsOf(store, 'gate-a') - Date.now() + 500));
+
+    // The timer's task runs alone before the change is sent, so the change meets a resolved node.
+    const worker2 = await createWorker(taskQueue, store, harness, { testEnv: localEnv });
+    await worker2.runUntil(async () => {
+      await whenCompleted(store, 'gate-a');
+      await expect(
+        engineFor(taskQueue, localEnv).changeDeadline('gate-a', iso(Date.now() + HOUR)),
+      ).resolves.toMatchObject({ error: { code: 'deadline_already_resolved' } });
+      await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate-b', resolution: RESUMED }] });
+      await handle.result();
+    });
+
+    expect(ran(harness, 'a-after-expiry')).toBe(1);
+    expect(ran(harness, 'a-after-resume')).toBe(0);
+    expect(deadlineChanges(store, 'gate-a')).toHaveLength(0);
+    expect(timersFired(await handle.fetchHistory())).toBe(1);
   }, 120_000);
 });
