@@ -1,10 +1,10 @@
 import { useChangesTrackerStore, useStore } from '@workflowbuilder/sdk';
-import type { WorkflowBuilderEdge, WorkflowBuilderNode } from '@workflowbuilder/sdk';
+import type { PaletteItem, WorkflowBuilderEdge, WorkflowBuilderNode } from '@workflowbuilder/sdk';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { humanDecisionNodeType, humanDecisionPaletteItem } from '.';
+import { humanDecisionPaletteItem } from '.';
 // SDK internals by path: the public API mounts these only inside a whole <WorkflowBuilder.Root>.
 import { registerCustomRenderers } from '../../../../../packages/sdk/src/features/json-form/extension-registry';
 import { NodeProperties } from '../../../../../packages/sdk/src/features/properties-bar/components/node-properties/node-properties';
@@ -17,7 +17,10 @@ import { decisionFieldsRenderer } from '../../components/human-decision/decision
 import { decisionFormRenderer } from '../../components/human-decision/decision-form/decision-form-control';
 import { resetExecution } from '../../stores/use-execution-store';
 import { EXPIRED_PORT } from '../../utils/human-decision/deadline';
+import { reviewPaletteItem } from '../review';
+import { reviewDecisionRequest } from '../review/default-properties-data';
 import { defaultDecisionRequest, defaultPropertiesData } from './default-properties-data';
+import type { HumanDecisionSchema } from './schema';
 
 vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@workflowbuilder/sdk')>();
@@ -27,18 +30,6 @@ vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
 registerCustomRenderers([decisionFormRenderer, decisionFieldsRenderer, decisionActionsRenderer, deadlineFieldRenderer]);
 
 const HUMAN = 'human-1';
-
-const human: WorkflowBuilderNode = {
-  id: HUMAN,
-  type: humanDecisionNodeType,
-  position: { x: 350, y: 0 },
-  data: {
-    segments: [],
-    properties: { ...defaultPropertiesData, label: 'Review Refund', description: 'Checks the refund' },
-    type: humanDecisionNodeType,
-    icon: 'UserCheck',
-  },
-};
 
 const edges: WorkflowBuilderEdge[] = [];
 
@@ -67,29 +58,34 @@ function commit(element: HTMLInputElement, text: string) {
   });
 }
 
-describe('the Human task properties panel', () => {
-  let container: HTMLDivElement;
+// Mounts the panel of one node, selected, around each test of the calling describe.
+function mountPanelPerTest(item: PaletteItem<HumanDecisionSchema>) {
+  const panel = { container: document.createElement('div'), trackedChanges: 0 };
   let root: ReturnType<typeof createRoot>;
-  let trackedChanges = 0;
   let unsubscribe: () => void;
 
   beforeEach(async () => {
     useStore.setState(useStore.getInitialState(), true);
     resetExecution();
-    trackedChanges = 0;
+    panel.trackedChanges = 0;
     unsubscribe = useChangesTrackerStore.subscribe(() => {
-      trackedChanges += 1;
+      panel.trackedChanges += 1;
     });
-    container = document.createElement('div');
-    document.body.append(container);
-    root = createRoot(container);
-    useStore.setState({
-      nodes: [human],
-      edges,
-      selectedNodesIds: [HUMAN],
-      selectedEdgesIds: [],
-      data: [humanDecisionPaletteItem],
-    });
+    panel.container = document.createElement('div');
+    document.body.append(panel.container);
+    root = createRoot(panel.container);
+    const node: WorkflowBuilderNode = {
+      id: HUMAN,
+      type: item.type,
+      position: { x: 350, y: 0 },
+      data: {
+        segments: [],
+        properties: { ...item.defaultPropertiesData, label: 'Review Refund', description: 'Checks the refund' },
+        type: item.type,
+        icon: item.icon,
+      },
+    };
+    useStore.setState({ nodes: [node], edges, selectedNodesIds: [HUMAN], selectedEdgesIds: [], data: [item] });
     act(() => root.render(<Host />));
     await settle();
   });
@@ -97,17 +93,24 @@ describe('the Human task properties panel', () => {
   afterEach(() => {
     unsubscribe();
     act(() => root.unmount());
-    container.remove();
+    panel.container.remove();
     useStore.setState(useStore.getInitialState(), true);
     resetExecution();
   });
 
-  const sectionHeaders = () => [...container.querySelectorAll('[aria-expanded]')].map((element) => element.textContent);
   const input = (placeholder: string) => {
-    const found = container.querySelector<HTMLInputElement>(`input[placeholder="${placeholder}"]`);
+    const found = panel.container.querySelector<HTMLInputElement>(`input[placeholder="${placeholder}"]`);
     if (!found) throw new Error(`no field with the placeholder ${placeholder}`);
     return found;
   };
+  const sectionHeaders = () =>
+    [...panel.container.querySelectorAll('[aria-expanded]')].map((element) => element.textContent);
+
+  return { panel, input, sectionHeaders };
+}
+
+describe('the Human task properties panel', () => {
+  const { panel, input, sectionHeaders } = mountPanelPerTest(humanDecisionPaletteItem);
 
   it('opens with General information, then the fields the decider sees, the decider actions and the deadline', () => {
     expect(sectionHeaders()).toEqual(['General information', 'Fields the decider sees', 'Decider actions', 'Deadline']);
@@ -116,7 +119,7 @@ describe('the Human task properties panel', () => {
   it("groups the node's title and description, and no Status field", () => {
     expect(input('Node Title...').value).toBe('Review Refund');
     expect(input('Type your description here...').value).toBe('Checks the refund');
-    expect(container.textContent).not.toContain('Status');
+    expect(panel.container.textContent).not.toContain('Status');
   });
 
   it('a description is stored on the node as one undo step, leaving the request alone', async () => {
@@ -125,9 +128,15 @@ describe('the Human task properties panel', () => {
 
     expect(storedProperties()?.['description']).toBe('A person approves the refund');
     expect(storedProperties()?.['decisionRequest']).toBe(defaultPropertiesData.decisionRequest);
-    expect(trackedChanges).toBe(1);
+    expect(panel.trackedChanges).toBe(1);
   });
+});
 
+describe.each([
+  { name: 'Human decision', item: humanDecisionPaletteItem, request: defaultDecisionRequest },
+  { name: 'Review', item: reviewPaletteItem, request: reviewDecisionRequest },
+])('the Deadline section of $name', ({ item, request }) => {
+  const { panel, input } = mountPanelPerTest(item);
   const expiresAfter = () => input(EXPIRES_AFTER_PLACEHOLDER);
 
   it('a node saved before deadlines opens with Expires after empty', () => {
@@ -140,8 +149,8 @@ describe('the Human task properties panel', () => {
     await settle();
 
     expect(storedRequest()?.['deadline']).toEqual({ after: '3d', policy: 'route', port: EXPIRED_PORT });
-    expect(storedRequest()?.['actions']).toEqual(defaultDecisionRequest.actions);
-    expect(trackedChanges).toBe(1);
+    expect(storedRequest()?.['actions']).toEqual(request.actions);
+    expect(panel.trackedChanges).toBe(1);
   });
 
   it('clearing the value removes the deadline, as one undo step', async () => {
@@ -150,15 +159,31 @@ describe('the Human task properties panel', () => {
     commit(expiresAfter(), '');
     await settle();
 
-    expect(storedRequest()).toEqual(defaultDecisionRequest);
-    expect(trackedChanges).toBe(2);
+    expect(storedRequest()).toEqual(request);
+    expect(panel.trackedChanges).toBe(2);
   });
 
   it('leaving the field unchanged records no undo step', async () => {
     commit(expiresAfter(), '');
     await settle();
 
-    expect(trackedChanges).toBe(0);
+    expect(panel.trackedChanges).toBe(0);
+  });
+
+  it('shows the stored period again when undo puts back an earlier request', async () => {
+    commit(expiresAfter(), '3d');
+    await settle();
+    act(() => {
+      useStore.setState((state) => ({
+        nodes: state.nodes.map((node) => ({
+          ...node,
+          data: { ...node.data, properties: { ...node.data.properties, decisionRequest: request } },
+        })),
+      }));
+    });
+    await settle();
+
+    expect(expiresAfter().value).toBe('');
   });
 
   it.each(['soon', '0s', '3 days', '{{ trigger.days }}d'])('marks %j, which publish would refuse', async (value) => {
