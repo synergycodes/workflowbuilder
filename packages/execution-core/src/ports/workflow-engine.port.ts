@@ -23,11 +23,22 @@ const VERDICT_REJECTIONS = [
   'verdict_after_deadline',
   'node_not_waiting',
 ] as const;
+const DEADLINE_CHANGE_REJECTIONS = [
+  'deadline_change_malformed',
+  'deadline_for_unknown_node',
+  'node_not_waiting',
+  'deadline_missing',
+  'deadline_already_resolved',
+  'deadline_out_of_range',
+] as const;
 const DELIVERY_REJECTIONS = ['run_not_found', 'delivery_timeout'] as const;
 export const RESOLVE_NODE_REJECTIONS = [...VERDICT_REJECTIONS, ...DELIVERY_REJECTIONS] as const;
+export const CHANGE_NODE_DEADLINE_REJECTIONS = [...DEADLINE_CHANGE_REJECTIONS, ...DELIVERY_REJECTIONS] as const;
 
 export type VerdictRejection = (typeof VERDICT_REJECTIONS)[number];
 export type ResolveNodeRejection = (typeof RESOLVE_NODE_REJECTIONS)[number];
+export type DeadlineChangeRejection = (typeof DEADLINE_CHANGE_REJECTIONS)[number];
+export type ChangeNodeDeadlineRejection = (typeof CHANGE_NODE_DEADLINE_REJECTIONS)[number];
 
 export type ResolveNodeResult = { error?: undefined } | { error: { code: ResolveNodeRejection; message: string } };
 
@@ -36,6 +47,17 @@ export type ResolveNodeInput = {
   nodeId: string;
   resolution: CompletedNodeExecution;
 };
+
+// `dueAt` is an absolute ISO 8601 time with a zone; the result carries it as the engine stored it.
+export type ChangeNodeDeadlineInput = {
+  executionId: string;
+  nodeId: string;
+  dueAt: string;
+};
+
+export type ChangeNodeDeadlineResult =
+  | { error?: undefined; dueAt: string }
+  | { error: { code: ChangeNodeDeadlineRejection; message: string } };
 
 // Backend calls this; concrete adapters (Temporal, in-memory, …) implement it.
 // TNode is opaque to the backend — only the worker narrows it to concrete types.
@@ -47,4 +69,6 @@ export interface WorkflowEnginePort<TNode extends BaseNode> {
   // Delivers the completion a parked node waits for. Refusals are results, not throws;
   // anything else that goes wrong is thrown.
   resolveNode(input: ResolveNodeInput): Promise<ResolveNodeResult>;
+  // Moves the due time of a node that waits with one. Optional, so a port written before it still compiles.
+  changeNodeDeadline?(input: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult>;
 }

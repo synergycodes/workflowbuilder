@@ -16,6 +16,10 @@ export { NodeExecutionError } from './errors';
 export type { ExecutionContext } from './execution-context';
 
 export type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,

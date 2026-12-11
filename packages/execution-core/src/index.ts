@@ -16,8 +16,12 @@ export type { NodeErrorClassification, NodeErrorEnvelope } from './errors';
 
 export type { ExecutionContext } from './execution-context';
 
-export { RESOLVE_NODE_REJECTIONS } from './ports/workflow-engine.port';
+export { CHANGE_NODE_DEADLINE_REJECTIONS, RESOLVE_NODE_REJECTIONS } from './ports/workflow-engine.port';
 export type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,
