@@ -33,7 +33,7 @@ function workedExample() {
     schema: refundForm,
     uiSchema: { type: 'VerticalLayout', elements: [] },
     proposalSourceNodeId: 'source-1',
-    deadline: { after: '3d', policy: 'reject' },
+    deadline: { after: '3d', policy: 'route', port: 'expired' },
   };
 }
 
@@ -136,7 +136,7 @@ describe('decisionRequestSchema', () => {
         },
       },
       uiSchema: { type: 'VerticalLayout', elements: [{ type: 'Control', scope: '#/properties/refundAmount' }] },
-      deadline: { after: '3d', policy: 'reject', warnAfter: '2d' },
+      deadline: { after: '3d', policy: 'route', port: 'expired', warnAfter: '2d' },
     };
 
     const parsed = decisionRequestSchema.parse(input);
@@ -161,9 +161,12 @@ describe('decisionRequestSchema', () => {
     expect(parsed.schema.properties['amount']).toEqual({ type: 'number', readOnly: false });
   });
 
-  it.each(['100ms', '30s', '10m', '1.5h', '24h', '3d', '7d', '3652500d'])('accepts a deadline of %s', (after) => {
-    expect(decisionRequestSchema.safeParse(request({ deadline: { after, policy: 'reject' } })).success).toBe(true);
-  });
+  it.each(['100ms', '30s', '10m', '1.5h', '24h', '3d', '7d', '3652500d', '{{trigger.settings.waitDays}}d'])(
+    'accepts a deadline of %s',
+    (after) => {
+      expect(decisionRequestSchema.safeParse(request({ deadline: { after, policy: 'reject' } })).success).toBe(true);
+    },
+  );
 
   it('accepts a request without deadline, uiSchema or proposalSourceNodeId', () => {
     const { version, actions, schema } = workedExample();
@@ -377,6 +380,12 @@ describe('decisionRequestSchema', () => {
     {
       name: 'a negative deadline',
       input: request({ deadline: { after: '-5m', policy: 'reject' } }),
+      path: 'deadline.after',
+      issue: { code: 'deadline_format' },
+    },
+    {
+      name: 'a deadline whose template reads an unknown namespace',
+      input: request({ deadline: { after: '{{foo.bar}}d', policy: 'reject' } }),
       path: 'deadline.after',
       issue: { code: 'deadline_format' },
     },

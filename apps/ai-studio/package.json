@@ -15,6 +15,7 @@
   "dependencies": {
     "@iconify-icons/ph": "catalog:",
     "@phosphor-icons/react": "^2.1.7",
+    "@workflow-builder/execution-core": "workspace:*",
     "@workflow-builder/types": "workspace:*",
     "@workflowbuilder/ui": "workspace:*",
     "@xyflow/react": "catalog:",

@@ -5,7 +5,7 @@ import { HumanDecisionNodeTemplate } from '../../components/human-decision/node-
 import { nodeTemplates } from '../../data/node-templates';
 import { aiStudioNodeTypes } from '../../data/node-types';
 import { humanDecisionNodeType, humanDecisionPaletteItem } from '../human-decision';
-import { decisionActionsElement, uischema } from '../human-decision/uischema';
+import { deadlineFieldElement, decisionActionsElement, uischema } from '../human-decision/uischema';
 import { defaultPropertiesData } from './default-properties-data';
 
 describe('reviewPaletteItem', () => {
@@ -25,6 +25,7 @@ describe('reviewPaletteItem', () => {
       elements: uischema.elements.filter((element) => element !== decisionActionsElement),
     });
     expect(uischema.elements).toContain(decisionActionsElement);
+    expect(uischema.elements).toContain(deadlineFieldElement);
     expect(reviewPaletteItem.outputSchema).toBe(humanDecisionPaletteItem.outputSchema);
     expect(reviewPaletteItem.defaultPropertiesData).toBe(defaultPropertiesData);
     expect(reviewPaletteItem.label).toBe('Review');

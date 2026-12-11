@@ -10,7 +10,7 @@ import type {
 
 import { NodeExecutionError, PermanentNodeExecutionError } from './errors';
 import { runGraph } from './graph-runner';
-import type { ActivityRunnerPort, CompletedNodeExecution } from './ports/activity-runner.port';
+import type { ActivityRunnerPort, CompletedNodeExecution, WaitingDeadline } from './ports/activity-runner.port';
 import type { EventEmitterPort } from './ports/event-emitter.port';
 import type { PatchId, VersioningPort } from './ports/versioning.port';
 import type { WorkflowExecutionInput } from './ports/workflow-engine.port';
@@ -30,6 +30,7 @@ type NodeBehavior = {
   throws?: string;
   waits?: true;
   yields?: true;
+  deadline?: WaitingDeadline;
   holds?: true;
 };
 
@@ -56,7 +57,7 @@ function makeRunner(behaviors: Record<string, NodeBehavior> = {}): {
           });
         }
         if (b?.throws) throw new Error(b.throws);
-        if (b?.waits) return { waiting: true, ...(b.yields && { yieldsToFailure: true }) };
+        if (b?.waits) return { waiting: true, deadline: b.deadline, ...(b.yields && { yieldsToFailure: true }) };
         return { output: b?.output ?? `out-${node.id}`, nextPort: b?.nextPort, outcome: b?.outcome };
       },
     },
@@ -75,7 +76,11 @@ type PendingWait = { resolve: (completion: CompletedNodeExecution) => void; reje
 // deliver verdicts via `resolveGate`. Registers synchronously, as the port requires.
 function makeGatedRunner(
   behaviors: Record<string, NodeBehavior> = {},
-  { keepsResolved = [], withoutAbandon }: { keepsResolved?: string[]; withoutAbandon?: true } = {},
+  {
+    dueAt,
+    keepsResolved = [],
+    withoutAbandon,
+  }: { dueAt?: string; keepsResolved?: string[]; withoutAbandon?: true } = {},
 ): {
   port: ActivityRunnerPort<TestNode>;
   awaitCalls: unknown[][];
@@ -104,8 +109,8 @@ function makeGatedRunner(
     abandoned,
     port: {
       executeNode: base.port.executeNode,
-      awaitResolution(nodeId) {
-        awaitCalls.push([nodeId]);
+      awaitResolution(nodeId, deadline) {
+        awaitCalls.push([nodeId, deadline]);
         const resolution = new Promise<CompletedNodeExecution>((resolve, reject) => {
           pending.set(nodeId, { resolve, reject });
           for (const watcher of watchers) {
@@ -115,14 +120,14 @@ function makeGatedRunner(
             }
           }
         });
-        if (withoutAbandon) return { resolution };
+        if (withoutAbandon) return { dueAt, resolution };
         const abandon = (): boolean => {
           abandonCalls.push(nodeId);
           if (keepsResolved.includes(nodeId) || !pending.delete(nodeId)) return false;
           abandoned.push(nodeId);
           return true;
         };
-        return { resolution, abandon };
+        return { dueAt, resolution, abandon };
       },
     },
     parkedIds: () => [...pending.keys()],
@@ -2056,6 +2061,32 @@ describe('runGraph — waiting results', () => {
     expect(events.statuses).toEqual([{ status: 'running' }, { status: 'failed', errorMessage: message }]);
   });
 
+  it('passes the executor deadline to awaitResolution', async () => {
+    const deadline = { afterMs: 5000, onExpiry: { output: 'x', nextPort: 'expired' } };
+    const runner = makeGatedRunner({ A: { waits: true, deadline } });
+    const run = runGraph(makeInput([start('A')], []), runner.port, makeEvents().port);
+    await runner.whenParked(1);
+
+    expect(runner.awaitCalls).toEqual([['A', deadline]]);
+
+    runner.resolveGate('A', { output: 'approved' });
+    await run;
+  });
+
+  it('puts dueAt from awaitResolution in the node_waiting payload', async () => {
+    const runner = makeGatedRunner({ A: { waits: true } }, { dueAt: '2026-11-03T12:00:00.000Z' });
+    const events = makeEvents();
+    const run = runGraph(makeInput([start('A')], []), runner.port, events.port);
+    await runner.whenParked(1);
+
+    expect(events.events.find((event) => event.type === 'node_waiting')?.payload).toEqual({
+      dueAt: '2026-11-03T12:00:00.000Z',
+    });
+
+    runner.resolveGate('A', { output: 'approved' });
+    await run;
+  });
+
   it('emits node_waiting with no payload when there is no deadline', async () => {
     const runner = makeGatedRunner({ A: { waits: true } });
     const events = makeEvents();
@@ -2752,6 +2783,22 @@ describe('runGraph: the event scheduler gate', () => {
     runner.resolveGate('B', { output: 'approved' });
     expect(await run).toEqual({ status: 'completed' });
     expect(runner.callOrder).toEqual(['A', 'B', 'C', 'D', 'E']);
+  });
+
+  it('a run recorded without the event scheduler ignores a deadline: the wait hook gets none, node_waiting carries no due time', async () => {
+    const deadline = { afterMs: 5000, onExpiry: { output: 'x', nextPort: 'expired' } };
+    const runner = makeGatedRunner({ A: { waits: true, deadline } }, { dueAt: '2026-11-03T12:00:00.000Z' });
+    const events = makeEvents();
+    const recordedBefore: VersioningPort = { isPatched: (patchId) => patchId !== 'wb-event-scheduler' };
+
+    const run = runGraph(makeInput([start('A')], []), runner.port, events.port, recordedBefore);
+    await runner.whenParked(1);
+
+    expect(runner.awaitCalls).toEqual([['A', undefined]]);
+    expect(events.events.find((event) => event.type === 'node_waiting')?.payload).toBeUndefined();
+
+    runner.resolveGate('A', { output: 'approved' });
+    await run;
   });
 
   it('a new run asks once, before its first event, and takes the event scheduler', async () => {

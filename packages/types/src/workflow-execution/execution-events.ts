@@ -30,6 +30,7 @@ export type ExecutionEventType =
   | 'execution_started'
   | 'node_started'
   | 'node_waiting'
+  | 'node_deadline_changed'
   | 'node_completed'
   | 'node_failed'
   | 'node_skipped'
@@ -43,6 +44,14 @@ export type ExecutionStartedPayload = {
 
 export type NodeWaitingPayload = {
   waitingForNodeIds?: string[];
+  /** ISO 8601, present when the node has a deadline. */
+  dueAt?: string;
+};
+
+/** Both ISO 8601. */
+export type NodeDeadlineChangedPayload = {
+  dueAt: string;
+  previousDueAt: string;
 };
 
 export type BranchSpawnedPayload = {
@@ -92,7 +101,7 @@ export type ExecutionErrorPayload = {
 };
 
 // A business result a node's completion declares for the run. Open strings, not enums:
-// `rejected` and `human` are the values written today, `timer` once a deadline can decide.
+// `rejected`, `human` and `timer` are the values written today.
 export type ExecutionOutcome = {
   value: string;
   resolvedBy: string;
@@ -146,6 +155,11 @@ export type NodeWaitingEvent = NodeEvent & {
   payload?: NodeWaitingPayload;
 };
 
+export type NodeDeadlineChangedEvent = NodeEvent & {
+  type: 'node_deadline_changed';
+  payload: NodeDeadlineChangedPayload;
+};
+
 export type NodeCompletedEvent = NodeEvent & {
   type: 'node_completed';
   payload: NodeCompletedPayload;
@@ -195,6 +209,7 @@ export type ExecutionEvent =
   | ExecutionStartedEvent
   | NodeStartedEvent
   | NodeWaitingEvent
+  | NodeDeadlineChangedEvent
   | NodeCompletedEvent
   | NodeFailedEvent
   | NodeSkippedEvent

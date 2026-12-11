@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultDecisionRequest } from '../../../nodes/human-decision/default-properties-data';
 import { applyEvent, applySnapshot, resetExecution, useExecutionStore } from '../../../stores/use-execution-store';
 import { nodeEvent, snapshotFrame } from '../../../test/execution-history';
+import { EXPIRED_PORT, withDeadlineAfter } from '../../../utils/human-decision/deadline';
 import { HumanDecisionNodeTemplate } from './human-decision-template';
 
 // The slots are observed through marker elements; the real ones render their children unchanged.
@@ -116,6 +117,83 @@ describe('HumanDecisionNodeTemplate', () => {
     }
     expect(container.textContent).not.toContain('Ask again');
     expect(container.textContent).not.toContain('Approve');
+  });
+
+  it('draws the Expired handle after the action handles while the node has a deadline, and drops it once cleared', () => {
+    const withDeadline = withDeadlineAfter(defaultDecisionRequest, '3d');
+    const renderWith = (decisionRequest: unknown) =>
+      render(
+        <HumanDecisionNodeTemplate
+          id="human-1"
+          icon="UserCheck"
+          label="Human decision"
+          description=""
+          data={{ ...data, properties: { ...data.properties, decisionRequest } }}
+        />,
+      );
+
+    renderWith(withDeadline);
+
+    expect(handles(container, 'source').map((handle) => handle.dataset['handleid'])).toEqual([
+      'source:inner:approved',
+      'source:inner:rejected',
+      EXPIRED_PORT,
+    ]);
+    expect(container.textContent).toContain('Expired');
+
+    renderWith(withDeadlineAfter(withDeadline, ''));
+
+    expect(handles(container, 'source').map((handle) => handle.dataset['handleid'])).toEqual([
+      'source:inner:approved',
+      'source:inner:rejected',
+    ]);
+    expect(container.textContent).not.toContain('Expired');
+  });
+
+  it('draws no second handle for a deadline that routes on an action port, which publish refuses', () => {
+    render(
+      <HumanDecisionNodeTemplate
+        id="human-1"
+        icon="UserCheck"
+        label="Human decision"
+        description=""
+        data={{
+          ...data,
+          properties: {
+            ...data.properties,
+            decisionRequest: {
+              ...defaultDecisionRequest,
+              deadline: { after: '3d', policy: 'route', port: 'source:inner:approved' },
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(handles(container, 'source').map((handle) => handle.dataset['handleid'])).toEqual([
+      'source:inner:approved',
+      'source:inner:rejected',
+    ]);
+  });
+
+  it('draws no Expired handle for a deadline that rejects instead of routing', () => {
+    render(
+      <HumanDecisionNodeTemplate
+        id="human-1"
+        icon="UserCheck"
+        label="Human decision"
+        description=""
+        data={{
+          ...data,
+          properties: {
+            ...data.properties,
+            decisionRequest: { ...defaultDecisionRequest, deadline: { after: '3d', policy: 'reject' } },
+          },
+        }}
+      />,
+    );
+
+    expect(handles(container, 'source')).toHaveLength(2);
   });
 
   it.each([

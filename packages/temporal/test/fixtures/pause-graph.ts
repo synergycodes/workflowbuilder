@@ -1,9 +1,17 @@
 // Gate fixtures for the durable-pause tests. Executors record every invocation so
 // the restart scenario can assert "downstream runs exactly once" across workers.
-import type { BaseNode, NodeExecutorRegistry, WorkflowDefinition } from '../../src/index';
+import type { BaseNode, NodeExecutor, NodeExecutorRegistry, WorkflowDefinition } from '../../src/index';
+import type { WaitingDeadline } from '../../src/workflow/core-contract';
 import type { RecordingStore } from './recording-store';
 
-export type PauseTestNode = (BaseNode & { type: 'test/step' }) | (BaseNode & { type: 'test/gate' });
+type DeadlineGateNode = BaseNode & { type: 'test/deadline-gate'; config: WaitingDeadline };
+
+export type PauseTestNode = (BaseNode & { type: 'test/step' }) | (BaseNode & { type: 'test/gate' }) | DeadlineGateNode;
+
+export const deadlineGateExecutor: NodeExecutor<DeadlineGateNode> = (node) => ({
+  waiting: true,
+  deadline: { afterMs: node.config.afterMs, onExpiry: node.config.onExpiry },
+});
 
 // start ─▶ gate ─▶ after
 export const SINGLE_GATE_GRAPH: WorkflowDefinition<PauseTestNode> = {
@@ -54,6 +62,46 @@ export const TWO_GATES_GRAPH: WorkflowDefinition<PauseTestNode> = {
   ],
 };
 
+// start ─▶ gate ─(resumed)─▶ after-resume
+//               └(expired)─▶ after-expiry
+export function deadlineGateGraph(deadline: WaitingDeadline): WorkflowDefinition<PauseTestNode> {
+  return {
+    workflowId: 'deadline-gate-workflow',
+    nodes: [{ id: 'start', type: 'test/step', role: 'start', config: {} }, ...deadlineGate('gate', '', deadline)],
+    edges: deadlineGateEdges('gate', ''),
+  };
+}
+
+// start ─┬─▶ gate-a ─(resumed)─▶ a-after-resume, ─(expired)─▶ a-after-expiry
+//        └─▶ gate-b ─(resumed)─▶ b-after-resume, ─(expired)─▶ b-after-expiry
+export function twoDeadlineGatesGraph(a: WaitingDeadline, b: WaitingDeadline): WorkflowDefinition<PauseTestNode> {
+  return {
+    workflowId: 'two-deadline-gates-workflow',
+    nodes: [
+      { id: 'start', type: 'test/step', role: 'start', config: {} },
+      ...deadlineGate('gate-a', 'a-', a),
+      ...deadlineGate('gate-b', 'b-', b),
+    ],
+    edges: [...deadlineGateEdges('gate-a', 'a-'), ...deadlineGateEdges('gate-b', 'b-')],
+  };
+}
+
+function deadlineGate(id: string, prefix: string, deadline: WaitingDeadline): PauseTestNode[] {
+  return [
+    { id, type: 'test/deadline-gate', config: deadline },
+    { id: `${prefix}after-resume`, type: 'test/step', config: {} },
+    { id: `${prefix}after-expiry`, type: 'test/step', config: {} },
+  ];
+}
+
+function deadlineGateEdges(id: string, prefix: string): WorkflowDefinition<PauseTestNode>['edges'] {
+  return [
+    { id: `e-start-${id}`, sourceNodeId: 'start', targetNodeId: id },
+    { id: `e-${id}-resume`, sourceNodeId: id, targetNodeId: `${prefix}after-resume`, sourceHandle: 'resumed' },
+    { id: `e-${id}-expiry`, sourceNodeId: id, targetNodeId: `${prefix}after-expiry`, sourceHandle: 'expired' },
+  ];
+}
+
 function noop(): void {}
 
 export type PauseHarness = {
@@ -88,6 +136,10 @@ export function createPauseExecutors(options: { holdWaiting?: boolean } = {}): P
         executed.push(node.id);
         await held;
         return { waiting: true };
+      },
+      'test/deadline-gate': (node, context) => {
+        executed.push(node.id);
+        return deadlineGateExecutor(node, context);
       },
     },
   };

@@ -6,6 +6,8 @@
 
 export type { BaseNode, NodeErrorPolicy } from '@workflow-builder/types/workflow-execution/execution-model';
 
+export { MAX_DURATION_MS, MIN_DURATION_MS, parseDuration } from './duration';
+
 export { runGraph } from './graph-runner';
 export type { RunGraphOutcome } from './graph-runner';
 
@@ -14,6 +16,10 @@ export { NodeExecutionError } from './errors';
 export type { ExecutionContext } from './execution-context';
 
 export type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,
@@ -26,6 +32,7 @@ export type {
   CompletedNodeExecution,
   NodeExecutionResult,
   ParkedNode,
+  WaitingDeadline,
   WaitingNodeExecution,
 } from './ports/activity-runner.port';
 export type { EventEmitterPort } from './ports/event-emitter.port';

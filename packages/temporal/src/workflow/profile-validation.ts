@@ -2,28 +2,14 @@
 // deliberately does not check is in activity-profiles.md under "What the profile check covers".
 // (follow-up: temporal-profile-wire-validation)
 import type { ActivityProfile, DurationString, NodeActivityProfiles } from './activity-profiles';
-
-// Temporal parses decimals ('1.5h' is 90 minutes).
-const DURATION_PATTERN = /^(\d+(?:\.\d+)?)(ms|s|m|h|d)$/;
-const UNIT_MS = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
-
-// The range a protobuf Duration carries. Under one nanosecond it rounds to zero, which
-// the server treats as unset and refuses; over the ceiling `parseFloat` reaches Infinity.
-const MIN_DURATION_MS = 0.000_001;
-const MAX_DURATION_MS = 315_576_000_000 * UNIT_MS.s;
+import { MIN_DURATION_MS, parseDuration } from './core-contract';
 
 // The proto field is int32 and wraps above this. 4294967296 arrives as 0, which
 // Temporal reads as unlimited retries.
 const MAX_RETRY_ATTEMPTS = 2_147_483_647;
 
 function isDurationString(value: unknown): value is DurationString {
-  if (typeof value !== 'string') return false;
-  const match = DURATION_PATTERN.exec(value);
-  if (match === null) return false;
-
-  const milliseconds = Number.parseFloat(match[1]) * UNIT_MS[match[2] as keyof typeof UNIT_MS];
-  // Written so NaN and Infinity fall outside rather than through.
-  return milliseconds >= MIN_DURATION_MS && milliseconds <= MAX_DURATION_MS;
+  return typeof value === 'string' && (parseDuration(value) ?? 0) >= MIN_DURATION_MS;
 }
 
 function assertActivityProfile(nodeType: string, profile: ActivityProfile | undefined): void {

@@ -82,6 +82,35 @@ describe('connectExecutionStream: when the stream cannot be read', () => {
   });
 });
 
+describe('connectExecutionStream: a due time', () => {
+  it('passes the due time of a waiting step and each change of it to the store, and the run stays waiting', () => {
+    const stream = connectWaitingRun();
+    const waiting = {
+      executionId: 'exec-1',
+      sequence: 1,
+      timestamp: '2026-09-15T12:00:00.000Z',
+      type: 'node_waiting',
+      nodeId: 'human-1',
+      payload: { dueAt: '2026-09-15T12:30:00.000Z' },
+    };
+    const changed = {
+      executionId: 'exec-1',
+      sequence: 2,
+      timestamp: '2026-09-15T12:05:00.000Z',
+      type: 'node_deadline_changed',
+      nodeId: 'human-1',
+      payload: { dueAt: '2026-09-15T13:30:00.000Z', previousDueAt: '2026-09-15T12:30:00.000Z' },
+    };
+
+    stream.emit(waiting);
+    stream.emit(changed);
+
+    expect(useExecutionStore.getState().events).toEqual([waiting, changed]);
+    expect(useExecutionStore.getState().nodeStates['human-1']).toEqual({ status: 'waiting' });
+    expect(runStatus()).toBe('waiting');
+  });
+});
+
 // The server ends the response right after a terminal frame. A source left open reconnects every few seconds,
 // is answered with the same frame, and the answer resets the retry count, so nothing ever stops it.
 describe('connectExecutionStream: when the run is over', () => {

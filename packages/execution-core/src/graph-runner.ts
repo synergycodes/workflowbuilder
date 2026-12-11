@@ -20,6 +20,7 @@ import type {
   ActivityRunnerPort,
   CompletedNodeExecution,
   ParkedNode,
+  WaitingDeadline,
   WaitingNodeExecution,
 } from './ports/activity-runner.port';
 import type { EventEmitterPort } from './ports/event-emitter.port';
@@ -443,15 +444,16 @@ async function runNode<TNode extends BaseNode>(
 // `parked` is a counter, not a flag: with two nodes parked, the first verdict
 // must not flip the run back to 'running'.
 async function parkUntilResolved(
-  awaitResolution: (nodeId: string) => ParkedNode,
+  awaitResolution: (nodeId: string, deadline?: WaitingDeadline) => ParkedNode,
   nodeId: string,
-  { yieldsToFailure }: WaitingNodeExecution,
+  { deadline, yieldsToFailure }: WaitingNodeExecution,
   events: EventEmitterPort,
   executionId: string,
   { parked, yielding, failing }: StepShared,
 ): Promise<CompletedNodeExecution | 'stopped'> {
   // Registered before it is announced, so a verdict sent on seeing node_waiting is never early.
-  const entry = awaitResolution(nodeId);
+  const entry = awaitResolution(nodeId, deadline);
+  const { dueAt } = entry;
   const yields = yieldsToFailure === true;
   // Only a wait that yields is wrapped: the wrapper settles a tick later, which would reorder any other wait.
   const stoppable = yields ? stoppableWait(entry, yielding) : undefined;
@@ -461,7 +463,7 @@ async function parkUntilResolved(
   // A failure that landed meanwhile stopped the wait, unless its resolution came first: it settles either way.
   const yielded = (): boolean => yields && failing();
   try {
-    await events.emitEvent(executionId, 'node_waiting', undefined, nodeId);
+    await events.emitEvent(executionId, 'node_waiting', dueAt === undefined ? undefined : { dueAt }, nodeId);
   } catch (error) {
     stoppable?.leave();
     // A wait whose adapter answers false already took its verdict: the step completes with it.
@@ -474,7 +476,7 @@ async function parkUntilResolved(
     if (parked.count === 1) {
       await setAdvisoryStatus(events, executionId, 'waiting');
     }
-    // Awaited here, so the step stays in flight until its verdict or, if it yields, a fatal failure.
+    // Awaited here, so the step stays in flight until its verdict, its deadline or, if it yields, a fatal failure.
     return await outcome;
   } finally {
     // On rejection too: a failure absorbed by 'continue' must not strand the run in 'waiting'.

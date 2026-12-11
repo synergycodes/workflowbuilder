@@ -9,6 +9,8 @@ import type {
 } from '../../execution-core/src/ports/activity-runner.port';
 import type { EventEmitterPort as CoreEventEmitterPort } from '../../execution-core/src/ports/event-emitter.port';
 import type {
+  ChangeNodeDeadlineInput as CoreChangeNodeDeadlineInput,
+  ChangeNodeDeadlineResult as CoreChangeNodeDeadlineResult,
   ResolveNodeInput as CoreResolveNodeInput,
   WorkflowEnginePort as CoreWorkflowEnginePort,
   WorkflowExecutionInput as CoreWorkflowExecutionInput,
@@ -19,6 +21,8 @@ import type {
 } from '../../execution-core/src/registry/node-executor-registry';
 import type {
   BaseNode,
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineResult,
   CompletedNodeExecution,
   NodeExecutionResult,
   NodeExecutor,
@@ -72,11 +76,13 @@ const enginePortParamsMatchCore: MutuallyAssignable<
     Parameters<WorkflowEnginePort<BaseNode>['submit']>,
     Parameters<WorkflowEnginePort<BaseNode>['cancel']>,
     Parameters<WorkflowEnginePort<BaseNode>['resolveNode']>,
+    Parameters<NonNullable<WorkflowEnginePort<BaseNode>['changeNodeDeadline']>>,
   ],
   [
     Parameters<CoreWorkflowEnginePort<BaseNode>['submit']>,
     Parameters<CoreWorkflowEnginePort<BaseNode>['cancel']>,
     Parameters<CoreWorkflowEnginePort<BaseNode>['resolveNode']>,
+    Parameters<NonNullable<CoreWorkflowEnginePort<BaseNode>['changeNodeDeadline']>>,
   ]
 > = true;
 const executorParamsMatchCore: MutuallyAssignable<
@@ -89,12 +95,19 @@ const inputKeysMatchCore: MutuallyAssignable<
 > = true;
 const waitingKeysMatchCore: MutuallyAssignable<keyof WaitingNodeExecution, keyof CoreWaitingNodeExecution> = true;
 const resolveInputKeysMatchCore: MutuallyAssignable<keyof ResolveNodeInput, keyof CoreResolveNodeInput> = true;
+const deadlineChangeInputMatchesCore: MutuallyAssignable<ChangeNodeDeadlineInput, CoreChangeNodeDeadlineInput> = true;
+const deadlineChangeResultMatchesCore: MutuallyAssignable<ChangeNodeDeadlineResult, CoreChangeNodeDeadlineResult> =
+  true;
 
 // The `keyof` pin catches an optional field present on one side only, which the object pin misses.
 const completionMatchesCore: MutuallyAssignable<CompletedNodeExecution, CoreCompletedNodeExecution> = true;
 const completionKeysMatchCore: MutuallyAssignable<keyof CompletedNodeExecution, keyof CoreCompletedNodeExecution> =
   true;
 const waitingMatchesCore: MutuallyAssignable<WaitingNodeExecution, CoreWaitingNodeExecution> = true;
+const deadlineKeysMatchCore: MutuallyAssignable<
+  keyof NonNullable<WaitingNodeExecution['deadline']>,
+  keyof NonNullable<CoreWaitingNodeExecution['deadline']>
+> = true;
 const resultMatchesCore: MutuallyAssignable<NodeExecutionResult, CoreNodeExecutionResult> = true;
 
 describe('published contract vs execution-core', () => {
@@ -117,9 +130,12 @@ describe('published contract vs execution-core', () => {
         inputKeysMatchCore &&
         waitingKeysMatchCore &&
         resolveInputKeysMatchCore &&
+        deadlineChangeInputMatchesCore &&
+        deadlineChangeResultMatchesCore &&
         completionMatchesCore &&
         completionKeysMatchCore &&
         waitingMatchesCore &&
+        deadlineKeysMatchCore &&
         resultMatchesCore,
     ).toBe(true);
   });

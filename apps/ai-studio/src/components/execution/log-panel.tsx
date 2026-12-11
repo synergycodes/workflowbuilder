@@ -26,6 +26,7 @@ const EVENT_LOOK: Record<ExecutionEvent['type'], { tone: ExecutionStatusTone; me
   execution_started: { tone: 'info', message: 'Execution started' },
   node_started: { tone: 'info', message: 'Started' },
   node_waiting: { tone: 'waiting', message: 'Waiting for decision' },
+  node_deadline_changed: { tone: 'info', message: 'Due time changed' },
   node_completed: { tone: 'completed', message: 'Completed' },
   node_failed: { tone: 'failed', message: 'Failed' },
   node_skipped: { tone: 'skipped', message: 'Skipped' },
@@ -47,12 +48,34 @@ function nodeLabel(state: DiagramState, nodeId: string) {
   return typeof label === 'string' && label ? label : nodeId;
 }
 
+const TIME_FORMAT = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
+
+function formatTime(isoTimestamp: string) {
+  return new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
+}
+
+// "Another day" is relative to the event, not to now, so a replayed run reads the same.
+function formatDueTime(dueAt: string, eventTimestamp: string) {
+  const due = new Date(dueAt);
+  if (due.toDateString() === new Date(eventTimestamp).toDateString()) return formatTime(dueAt);
+  return due.toLocaleString([], { day: 'numeric', month: 'short', ...TIME_FORMAT });
+}
+
 // Branch names and join counts come from the diagram until the events carry them (follow-up: execution-log-branch-payloads).
 function eventMessage(event: ExecutionEvent, state: DiagramState): string {
   const { message } = EVENT_LOOK[event.type];
   switch (event.type) {
     case 'node_skipped': {
       return `${message} — ${SKIP_REASON_LABEL[event.payload.reason]}`;
+    }
+    case 'node_waiting': {
+      const dueAt = event.payload?.dueAt;
+      return dueAt === undefined ? message : `${message} — due ${formatDueTime(dueAt, event.timestamp)}`;
+    }
+    case 'node_deadline_changed': {
+      const newDue = formatDueTime(event.payload.dueAt, event.timestamp);
+      const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp);
+      return `${message} — now ${newDue}, was ${previousDue}`;
     }
     case 'branch_spawned': {
       const count = event.payload.childPathIds.length;
@@ -100,10 +123,6 @@ const RESIZE_KEY_STEP_PX = 16;
 function clampBodyHeight(height: number) {
   const max = Math.max(MIN_BODY_HEIGHT_PX, window.innerHeight * MAX_BODY_HEIGHT_RATIO);
   return Math.round(Math.min(Math.max(height, MIN_BODY_HEIGHT_PX), max));
-}
-
-function formatTime(isoTimestamp: string) {
-  return new Date(isoTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function eventDetail(event: ExecutionEvent): string | undefined {

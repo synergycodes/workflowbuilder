@@ -104,8 +104,19 @@ Each judgment is made at the throw site that owns the error. The runner and the 
 | AI Agent, Decision: template reference malformed or unresolved | permanent | `template_malformed`, `template_unresolved` |
 | Decision: no branch matched                                    | permanent | `no_branch_matched`                         |
 | Human decision or Review: node carries no decision request     | permanent | `decision_request_missing`                  |
+| Human decision or Review: the deadline cannot be applied       | permanent | `deadline_invalid`                          |
 
 The provider's own error is attached as `cause`, and `node_failed` reports the deepest non-empty cause's text, so the provider's message reaches the UI as it did before classification. A refused connection is the exception: the SDK reports it as `Cannot connect to API:` with nothing after the colon, because the reason sits in an `AggregateError` it wraps — one entry per address tried. Only messages survive the activity boundary, so the classifier attaches the first entry (`connect ECONNREFUSED ::1:11434`) as the cause instead of the SDK error. The classifier's own message, which names the HTTP status, is one level up and visible only in Temporal's failure record. 409 is permanent on purpose, unlike the AI SDK's own retry default: no chat provider is known to answer 409 for a condition a retry would clear. Two kinds of SDK error stay unclassified and keep the profile's uniform retry: a response the SDK could not parse (a 2xx with a non-JSON body, typically a proxy answering with HTML) and errors raised without any provider response (a malformed tool call from the model, no output generated), which describe model behaviour a retry can change. Marking a failure transient does not buy extra attempts — the node profile still caps them.
+
+## A deadline on a decision step
+
+`ai-studio/human-decision` and `ai-studio/review` share one executor, `src/executors/human-decision.ts`, and it does nothing but park: it returns `{ waiting: true }`, and the decision arrives through the backend's decision route. When the node's `decisionRequest` carries a `deadline`, the executor also returns `deadline: { afterMs, onExpiry }`, which `@workflowbuilder/temporal` turns into a timer named with the node's label:
+
+- `afterMs` is the deadline's `after`, resolved through `resolveTemplate` when the node starts to wait and parsed with `parseDuration` from `@workflow-builder/execution-core`. A literal such as `5d` is read as it stands; `{{trigger.settings.waitDays}}d` takes the run's value, so the period is known only at this point. `0s` expires the node as soon as it waits.
+- With `policy: 'route'`, `onExpiry` completes the node with `{ expired: true, resolvedBy: 'timer' }` on the deadline's `port`.
+- With `policy: 'reject'`, it completes the node as the reject action would, with `resolvedBy: 'timer'`, on the reject action's port, and declares the run's outcome `rejected` by `timer`.
+
+The backend refuses a deadline its rules do not allow before a run starts, so the executor's own checks guard a graph that reached the worker another way. A period that resolves to no duration (a sign, an exponent, more than 3652500 days, or a template whose value is empty), a `route` deadline without a port, a `reject` deadline without a reject action and an unknown policy fail the node permanently with `deadline_invalid`; a template whose value the run lacks fails with `template_unresolved`, as in any other field. Tests: `src/executors/human-decision.test.ts`, "a deadline on a %s node".
 
 ## Template references
 
