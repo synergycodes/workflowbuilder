@@ -1,3 +1,5 @@
+import { fill } from '../fill-message';
+
 // Every message the decision-request validation can produce. `{value}` is the one
 // interpolation slot. Structural failures (wrong type, missing key) keep zod's wording.
 export const DECISION_ISSUE_MESSAGES = {
@@ -44,11 +46,6 @@ export const SUBMITTED_DECISION_ERRORS = {
 } as const;
 
 export type SubmittedDecisionErrorCode = keyof typeof SUBMITTED_DECISION_ERRORS;
-
-export function fill(template: string, value: string | undefined): string {
-  // A function replacer, so a value containing `$&` or `$1` lands verbatim.
-  return template.replace('{value}', () => value ?? '');
-}
 
 export function decisionIssueMessage(code: DecisionIssueCode, value?: string): string {
   return fill(DECISION_ISSUE_MESSAGES[code], value);
