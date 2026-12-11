@@ -65,11 +65,6 @@ export type WaitingNodeExecution = {
   yieldsToFailure?: true;
 };
 
-export type ParkedNode = {
-  resolution: Promise<CompletedNodeExecution>;
-  abandon?: () => boolean;
-};
-
 export type NodeExecutionResult = CompletedNodeExecution | WaitingNodeExecution;
 
 // Restated for the same reason: `resolution` is the completion restated above.

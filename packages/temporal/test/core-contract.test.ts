@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type {
   CompletedNodeExecution as CoreCompletedNodeExecution,
   NodeExecutionResult as CoreNodeExecutionResult,
-  ParkedNode as CoreParkedNode,
   WaitingNodeExecution as CoreWaitingNodeExecution,
 } from '../../execution-core/src/ports/activity-runner.port';
 import type { EventEmitterPort as CoreEventEmitterPort } from '../../execution-core/src/ports/event-emitter.port';
@@ -24,7 +23,6 @@ import type {
   NodeExecutionResult,
   NodeExecutor,
   NodeExecutorRegistry,
-  ParkedNode,
   ResolveNodeInput,
   WaitingNodeExecution,
   WorkflowEnginePort,
@@ -97,8 +95,6 @@ const completionMatchesCore: MutuallyAssignable<CompletedNodeExecution, CoreComp
 const completionKeysMatchCore: MutuallyAssignable<keyof CompletedNodeExecution, keyof CoreCompletedNodeExecution> =
   true;
 const waitingMatchesCore: MutuallyAssignable<WaitingNodeExecution, CoreWaitingNodeExecution> = true;
-const parkedMatchesCore: MutuallyAssignable<ParkedNode, CoreParkedNode> = true;
-const parkedKeysMatchCore: MutuallyAssignable<keyof ParkedNode, keyof CoreParkedNode> = true;
 const resultMatchesCore: MutuallyAssignable<NodeExecutionResult, CoreNodeExecutionResult> = true;
 
 describe('published contract vs execution-core', () => {
@@ -124,8 +120,6 @@ describe('published contract vs execution-core', () => {
         completionMatchesCore &&
         completionKeysMatchCore &&
         waitingMatchesCore &&
-        parkedMatchesCore &&
-        parkedKeysMatchCore &&
         resultMatchesCore,
     ).toBe(true);
   });
