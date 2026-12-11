@@ -250,10 +250,10 @@ describe('replay', () => {
     const failed: string[] = [];
     for await (const result of Worker.runReplayHistories({ workflowBundle: misrouted }, beforeScheduler)) {
       if (result.error) {
-        failed.push(result.workflowId);
+        failed.push(`${result.workflowId}: ${result.error.name}`);
       }
     }
 
-    expect(failed.length).toBeGreaterThan(0);
+    expect(failed).toEqual(['0.4.0-branch-beside-park.json: DeterminismViolationError']);
   }, 300_000);
 });
