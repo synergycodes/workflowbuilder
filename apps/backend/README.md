@@ -56,7 +56,7 @@ The route stamps `resolvedBy: 'human'` on the decision; a body naming an initiat
 | 409    | `execution_not_waiting`     | Terminal or cancelling run, or the engine no longer has it                                                                            |
 | 409    | `node_not_waiting`          | No request on the node, never parked, or not waiting now. Final                                                                       |
 | 409    | `decision_already_made`     | The first decision won, whoever sent it, or the deadline closed the wait first                                                        |
-| 409    | `decision_attempt_mismatch` | Body carries the current `attempt`                                                                                                    |
+| 409    | `decision_attempt_mismatch` | The answer carries the current `attempt`                                                                                              |
 | 501    | `effect_not_supported`      | `rerun-source`, until the engine can re-run a source                                                                                  |
 | 503    | `decision_delivery_timeout` | No worker accepted it in time. It may still land: resend (`Retry-After`); `decision_already_made` then names the wait, not the sender |
 
@@ -73,7 +73,7 @@ A caller with `executions:decide` moves the due time of a node that waits with a
 | 404    | `node_not_found`                   | Not in the run's snapshot                                                                                   |
 | 409    | `execution_not_waiting`            | Terminal or cancelling run, or the engine no longer has it                                                  |
 | 409    | `node_not_waiting`                 | Never parked, or not waiting now                                                                            |
-| 409    | `deadline_attempt_mismatch`        | Body carries the current `attempt`                                                                          |
+| 409    | `deadline_attempt_mismatch`        | The answer carries the current `attempt`                                                                    |
 | 409    | `deadline_missing`                 | The node waits without a deadline                                                                           |
 | 409    | `deadline_already_resolved`        | A decision or the deadline already closed the wait                                                          |
 | 503    | `deadline_change_delivery_timeout` | Not confirmed in time; it may have landed. Send the same `dueAt` again (`Retry-After`): it is recorded once |
