@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code (at tag)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0 # full history so changesets can read CHANGELOG context
@@ -40,7 +40,7 @@ jobs:
         # bundled npm, and only npm 11.x (Node 24) does it natively when no token is
         # configured. release-sdk.yml was bumped for exactly this reason after the
         # publish failed on authorization; do not lower it.
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 24
 
@@ -128,7 +128,7 @@ jobs:
         run: pnpm --filter @workflowbuilder/ui publish --no-git-checks --access public --provenance
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
