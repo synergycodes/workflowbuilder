@@ -693,8 +693,7 @@ describe('POST /api/executions/:id/decision - delivery', () => {
     expect(await codeOf(response)).toBe('internal_error');
   });
 
-  // Publish and execute refuse a deadline now; a run started before that still carries one.
-  it('a run stored with a deadline stays decidable, so the publish refusal strands no parked run', async () => {
+  it('a run whose decision request carries a deadline takes the decision', async () => {
     const storedSnapshot = structuredClone(snapshot);
     const review = storedSnapshot.nodes.find((node) => node.id === 'review-1')?.data.properties as {
       decisionRequest: Record<string, unknown>;
