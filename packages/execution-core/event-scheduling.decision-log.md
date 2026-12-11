@@ -96,7 +96,7 @@ Shipped without a gate, the change could go out only with no run open, which by 
   - Runs open at the upgrade finish on the runner they started on; no drain.
 - **Cons**
   - A template that reads a step in a parallel branch now fails with `template_unresolved` on a new run, or in an optional form (`?`, `| default:`) silently gives `''` or its default. The release notes mark it **Breaking.**
-  - When steps with no path between them both declare an outcome, a new run keeps the one of the step earliest in `definition.nodes`, not the one declared first (difference 6). An app may store or branch on that value, so the release notes mark it **Breaking.** too (11.12.2026).
+  - When steps with no path between them both declare an outcome, a new run keeps the one of the step earliest in `definition.nodes`; the wave runner kept the one from the earliest wave, and within a wave the first in edge order (difference 6). An app may store or branch on that value, so the release notes mark it **Breaking.** too (11.12.2026).
   - Two runners live in the workflow bundle until the next major.
   - In a run that fails, timing decides which error is reported and how far the other branches got.
   - A run that failed beside a step waiting for a person stays open until the step's verdict, possibly for days; its `failed` status comes only then. A wait that yields to the failure does not hold it.
