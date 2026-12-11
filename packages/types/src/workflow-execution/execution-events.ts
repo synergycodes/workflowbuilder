@@ -30,6 +30,7 @@ export type ExecutionEventType =
   | 'execution_started'
   | 'node_started'
   | 'node_waiting'
+  | 'node_deadline_changed'
   | 'node_completed'
   | 'node_failed'
   | 'node_skipped'
@@ -45,6 +46,12 @@ export type NodeWaitingPayload = {
   waitingForNodeIds?: string[];
   /** ISO 8601, present when the node has a deadline. */
   dueAt?: string;
+};
+
+/** Both ISO 8601. */
+export type NodeDeadlineChangedPayload = {
+  dueAt: string;
+  previousDueAt: string;
 };
 
 export type BranchSpawnedPayload = {
@@ -148,6 +155,11 @@ export type NodeWaitingEvent = NodeEvent & {
   payload?: NodeWaitingPayload;
 };
 
+export type NodeDeadlineChangedEvent = NodeEvent & {
+  type: 'node_deadline_changed';
+  payload: NodeDeadlineChangedPayload;
+};
+
 export type NodeCompletedEvent = NodeEvent & {
   type: 'node_completed';
   payload: NodeCompletedPayload;
@@ -197,6 +209,7 @@ export type ExecutionEvent =
   | ExecutionStartedEvent
   | NodeStartedEvent
   | NodeWaitingEvent
+  | NodeDeadlineChangedEvent
   | NodeCompletedEvent
   | NodeFailedEvent
   | NodeSkippedEvent
