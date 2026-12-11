@@ -693,6 +693,22 @@ describe('POST /api/executions/:id/decision - delivery', () => {
     expect(await codeOf(response)).toBe('internal_error');
   });
 
+  // Publish accepted this shape before the deadline rules existed, so a stored run can carry it.
+  it("a run stored with a 'reject' deadline and no reject action stays decidable", async () => {
+    const storedSnapshot = structuredClone(snapshot);
+    const review = storedSnapshot.nodes.find((node) => node.id === 'review-1')?.data.properties as {
+      decisionRequest: { actions: { effect: string }[] } & Record<string, unknown>;
+    };
+    review.decisionRequest.actions = review.decisionRequest.actions.filter((action) => action.effect !== 'reject');
+    review.decisionRequest.deadline = { after: '3d', policy: 'reject' };
+    program({ ...waitingExecution, workflowSnapshotJson: storedSnapshot });
+
+    const response = await decide(buildApp(allowAll()), approveBody);
+
+    expect(response.status).toBe(200);
+    expect(engineMock.resolveNode).toHaveBeenCalledTimes(1);
+  });
+
   it('a run whose decision request carries a deadline takes the decision', async () => {
     const storedSnapshot = structuredClone(snapshot);
     const review = storedSnapshot.nodes.find((node) => node.id === 'review-1')?.data.properties as {
