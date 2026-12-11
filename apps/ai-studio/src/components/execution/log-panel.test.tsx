@@ -194,7 +194,8 @@ describe('ExecutionLogPanel', () => {
   });
 
   describe('due times', () => {
-    // The fixture's events happen at 2026-09-15T12:00:00Z.
+    // The fixture's events happen at 2026-09-15T12:00:00Z; same-day due times stay within 30 minutes of it,
+    // so no time zone puts them on another day.
     it('shows the due time of a waiting step that has one, as the log writes its times', () => {
       renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:30:00.000Z' } }));
 
@@ -220,18 +221,18 @@ describe('ExecutionLogPanel', () => {
 
     it('gives each change of a due time a line with the new time and the previous one', () => {
       renderAfter(
-        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:30:00.000Z' } }),
+        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
         event({
           type: 'node_deadline_changed',
           nodeId: 'card-1',
-          payload: { dueAt: '2026-09-15T13:30:00.000Z', previousDueAt: '2026-09-15T12:30:00.000Z' },
+          payload: { dueAt: '2026-09-15T12:30:00.000Z', previousDueAt: '2026-09-15T12:20:00.000Z' },
         }),
       );
 
       const rows = [...container.querySelectorAll('[data-node-id="card-1"]')].map((row) => row.textContent);
       expect(rows).toHaveLength(2);
       expect(rows[1]).toContain(
-        `Due time changed — now ${clock('2026-09-15T13:30:00.000Z')}, was ${clock('2026-09-15T12:30:00.000Z')}`,
+        `Due time changed — now ${clock('2026-09-15T12:30:00.000Z')}, was ${clock('2026-09-15T12:20:00.000Z')}`,
       );
     });
   });
