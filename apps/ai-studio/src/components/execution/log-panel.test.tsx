@@ -34,6 +34,17 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const observers = new Map<Element, () => void>();
 
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const dated = (iso: string) =>
+  new Date(iso).toLocaleString([], {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
 const snackbarOffset = () =>
   document.head
     .querySelector('style[data-ai-studio-snackbar-offset]')
@@ -180,6 +191,49 @@ describe('ExecutionLogPanel', () => {
     renderAfter(event({ type: 'node_skipped', nodeId: 'card-1', payload: { reason: 'branch_not_taken' } }));
 
     expect(nodeRow('card-1')?.textContent).toContain('Skipped — branch not taken');
+  });
+
+  describe('due times', () => {
+    // The fixture's events happen at 2026-09-15T12:00:00Z.
+    it('shows the due time of a waiting step that has one, as the log writes its times', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:30:00.000Z' } }));
+
+      expect(nodeRow('card-1')?.textContent).toContain(
+        `Waiting for decision — due ${clock('2026-09-15T12:30:00.000Z')}`,
+      );
+    });
+
+    it('adds the date to a due time on another day', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-18T12:00:00.000Z' } }));
+
+      expect(nodeRow('card-1')?.textContent).toContain(
+        `Waiting for decision — due ${dated('2026-09-18T12:00:00.000Z')}`,
+      );
+    });
+
+    it('reads a waiting step without a deadline as before', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1' }));
+
+      expect(nodeRow('card-1')?.textContent).toContain('Waiting for decision');
+      expect(nodeRow('card-1')?.textContent).not.toContain('due');
+    });
+
+    it('gives each change of a due time a line with the new time and the previous one', () => {
+      renderAfter(
+        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:30:00.000Z' } }),
+        event({
+          type: 'node_deadline_changed',
+          nodeId: 'card-1',
+          payload: { dueAt: '2026-09-15T13:30:00.000Z', previousDueAt: '2026-09-15T12:30:00.000Z' },
+        }),
+      );
+
+      const rows = [...container.querySelectorAll('[data-node-id="card-1"]')].map((row) => row.textContent);
+      expect(rows).toHaveLength(2);
+      expect(rows[1]).toContain(
+        `Due time changed — now ${clock('2026-09-15T13:30:00.000Z')}, was ${clock('2026-09-15T12:30:00.000Z')}`,
+      );
+    });
   });
 
   it('names the step and the output with no connection on an incomplete run', () => {
