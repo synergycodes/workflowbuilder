@@ -324,6 +324,7 @@ The event scheduler, which starts each node as soon as it is ready, sits behind 
 - A run started before the upgrade has no marker and keeps the wave runner it started on, so it replays unchanged. Runs open across the upgrade need no drain.
 - A run started on 0.5.0 or later records the marker first and runs on the event scheduler. A worker below 0.5.0 cannot replay it, so from the first such run the release rolls forward only while runs started on it are open: fix it with a newer release, not by deploying the previous image.
 - The wave runner is frozen: it takes no fixes and none of the event scheduler's behaviour. It leaves at the next major, whose release notes will ask to drain the runs started before 0.5.0.
+- **Breaking.** On a run started on 0.5.0 or later, a node reads only the outputs of the nodes with a path to it. A template that names a node in a parallel branch fails with `template_unresolved`, and its optional forms (`?`, `| default:`) give `''` or the default without an error. Point such a reference at a node that leads to this one.
 
 Why the gate, and what a new run does differently: [event-scheduling.decision-log.md](https://github.com/synergycodes/workflowbuilder/blob/main/packages/execution-core/event-scheduling.decision-log.md).
 
