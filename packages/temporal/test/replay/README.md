@@ -64,8 +64,9 @@ recorded from the 0.4.0 tag after that release, it is a wave-runner run whose co
 the scheduler. Its driver sent the verdict once `gate` had written `waiting` and `side` had
 completed, since on that runner `beyond` waits for the verdict. `a history recorded before the
 event scheduler fails when the gate sends it there` replays every set without the marker on a
-bundle whose gate always answers yes, and expects a failure. `fatal-beside-park` has no released
-set until the release that ships the scheduler records one.
+bundle whose gate always answers yes, and expects exactly that file to fail with a nondeterminism
+error. `fatal-beside-park` has no released set until the release that ships the scheduler records
+one.
 
 The cancel scenario parks its executor until the driver has cancelled the run, so the
 recording always catches the activity open. The late completion then meets a closed run,
