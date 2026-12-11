@@ -70,6 +70,12 @@ const OUTER_TEMPLATE_REGEX = /\{\{\s*\w+\.(?:[^}]|\}(?!\}))*\}\}/g;
 const PARSE_REGEX =
   /^\{\{(?<namespace>\w+)\.(?<path>[\w-]+(?:\.[\w-]+)*)(?:(?<safe>\?)|\s*\|\s*default\s*:\s*'(?<default>[^']*)')?\}\}$/;
 
+/** Whether `token` is one whole reference `resolveTemplate` parses, in a namespace it resolves. */
+export function isTemplateReference(token: string): boolean {
+  const namespace = PARSE_REGEX.exec(token)?.groups?.['namespace'];
+  return namespace !== undefined && isNamespace(namespace);
+}
+
 export function resolveTemplate(template: string, context: ExecutionContext): string {
   return template.replaceAll(OUTER_TEMPLATE_REGEX, (match) => {
     const { namespace, path, fallback } = parseReference(match);

@@ -1,5 +1,8 @@
 export type { BaseNode, NodeErrorPolicy } from '@workflow-builder/types/workflow-execution/execution-model';
 
+export { MAX_DURATION_MS, MIN_DURATION_MS, parseDuration } from './duration';
+export { isDeadlineAfter } from './deadline-after';
+
 export { runGraph } from './graph-runner';
 export type { RunGraphOutcome } from './graph-runner';
 
@@ -39,7 +42,7 @@ export type { ConsoleLoggerOptions } from './console-logger';
 export type { NodeExecutor, NodeExecutorRegistry } from './registry/node-executor-registry';
 export { resolveExecutor } from './registry/node-executor-registry';
 
-export { resolveTemplate } from './templates/resolve-template';
+export { isTemplateReference, resolveTemplate } from './templates/resolve-template';
 
 export { compareDateTime } from './compare-date-time';
 export type { DateTimeComparisonOperator } from './compare-date-time';
