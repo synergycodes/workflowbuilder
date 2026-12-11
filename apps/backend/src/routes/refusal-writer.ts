@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
-import { fill } from '../domain/decision/decision-issues';
+import { fill } from '../domain/fill-message';
 
 type RefusalEntry<TCode extends string> = { code: TCode; message: string; headers?: Record<string, string> };
 
