@@ -27,8 +27,8 @@ worker         ──▶  runGraph<TNode>(input, ActivityRunnerPort<TNode>, Even
 }
 ```
 
-- `@workflow-builder/execution-core` — full surface: `runGraph`, ports, registry, `resolveExecutor`, template resolver, the `NodeExecutionError` family. Use from activities, tests, backend adapters.
-- `@workflow-builder/execution-core/workflow` — sandbox-safe subset: `runGraph`, context type, ports only. Use from code running inside Temporal's V8 sandbox (`workflows/*.ts`).
+- `@workflow-builder/execution-core` — full surface: `runGraph`, ports, registry, `resolveExecutor`, template resolver, the period grammar, the `NodeExecutionError` family. Use from activities, tests, backend adapters, and from AI Studio's editor, which checks a deadline's period with `isDeadlineAfter`.
+- `@workflow-builder/execution-core/workflow` — sandbox-safe subset: `runGraph`, `parseDuration`, context type, ports only. Use from code running inside Temporal's V8 sandbox (`workflows/*.ts`).
 
 The split exists because Temporal workflows run in a V8 sandbox that lacks `TransformStream`, `fetch`, and other Web APIs pulled in transitively by I/O-heavy executor code. Importing the root barrel from a workflow file would break the sandbox bundle.
 
@@ -58,12 +58,14 @@ src/
 ├── resolve-start-node.ts    # Entry-shape rule: exactly one `role: 'start'` node, no orphans
 ├── execution-context.ts     # Readonly context passed to every node executor
 ├── ports/
-│   ├── workflow-engine.port.ts   # submit(), cancel(), resolveNode() — implemented by adapters (TemporalWorkflowEngine, …)
+│   ├── workflow-engine.port.ts   # submit(), cancel(), resolveNode(), optional changeNodeDeadline() — implemented by adapters (TemporalWorkflowEngine, …)
 │   ├── activity-runner.port.ts   # executeNode() via proxyActivities; optional awaitResolution() inside the workflow
 │   ├── event-emitter.port.ts     # emitEvent(), updateStatus() — implemented by worker via proxyActivities
 │   └── versioning.port.ts        # isPatched() — implemented by the Temporal adapter via patched()
 ├── registry/                # NodeExecutorRegistry<TNode> mapped type + resolveExecutor<TNode>
 ├── templates/               # Variable/expression interpolation (`{{nodes.x.output}}`)
+├── duration.ts              # The period grammar: `parseDuration`, `MIN_DURATION_MS`, `MAX_DURATION_MS`
+├── deadline-after.ts        # `isDeadlineAfter`: a deadline's period, literal or one template reference plus its unit
 └── compare-date-time.ts     # One rule for isBefore / isAfter / isEqual / isNotEqual on date and time strings
 ```
 
@@ -251,6 +253,12 @@ Both failures are thrown as `PermanentNodeExecutionError` (codes `template_malfo
 
 Authors typing references in the workflow builder UI: see the [variable picker guide](https://www.workflowbuilder.io/docs/guides/use-variable-picker/).
 
+## Periods
+
+A deadline's period, and any other period a node waits for, is written as a number followed by its unit: `ms`, `s`, `m`, `h` or `d`, such as `30s`, `90m`, `1.5h` or `3d`. The number may have a fractional part; a sign, an exponent, a space or a missing unit is refused. `parseDuration(text)` (in `src/duration.ts`) answers the period in milliseconds, or `undefined` for text it refuses and for a period above `MAX_DURATION_MS`, the ceiling of a protobuf Duration (3652500 days). `0s` parses; a caller that needs a period above zero compares with `MIN_DURATION_MS`, one nanosecond, below which the Temporal server reads a timer as unset.
+
+`isDeadlineAfter(text)` (in `src/deadline-after.ts`) is the rule for a deadline's `after` where a graph is accepted: a period above zero, or exactly one template reference followed by its unit, such as `{{trigger.settings.waitDays}}d`, whose value is only known once the run reaches the step. The reference must be one `resolveTemplate` parses, in a namespace it knows; text around it, a second reference or a reference without a unit is refused. The executor resolves the reference when the step starts to wait and parses the result with `parseDuration`. The backend's publish check and AI Studio's "Expires after" field both call `isDeadlineAfter`, so the editor and the server refuse the same text.
+
 ## Date and time comparison
 
 `compareDateTime(left, right, operator)` (in `src/compare-date-time.ts`) is the one rule for `isBefore`, `isAfter`, `isEqual` and `isNotEqual` on date and time strings, so every executor that compares them (the decision executor in `apps/execution-worker`, an API step in a fork) orders them the same way. It never calls `new Date(text)`:
@@ -264,7 +272,7 @@ Known limitation: a bare time that arrives with a zone (`09:00:00+02:00`) is com
 
 ## Adding a new workflow engine
 
-1. Implement `WorkflowEnginePort<TNode>` (`submit`, `cancel`, `resolveNode`). To run nodes that park, give the `ActivityRunnerPort` an `awaitResolution(nodeId)` that records the wait and returns `{ resolution, abandon? }` synchronously, before any `await`. `abandon` drops the wait when its `node_waiting` write fails, or at the run's first fatal failure when the waiting result carries `yieldsToFailure: true`, and returns `false` if the wait already resolved. Without `awaitResolution` a waiting result fails the run with `waiting_unsupported`.
+1. Implement `WorkflowEnginePort<TNode>` (`submit`, `cancel`, `resolveNode`, and optionally `changeNodeDeadline`, which moves a waiting node's due time). To run nodes that park, give the `ActivityRunnerPort` an `awaitResolution(nodeId, deadline?)` that records the wait and returns `{ resolution, abandon?, dueAt? }` synchronously, before any `await`. When the waiting result carries `deadline: { afterMs, onExpiry }`, the engine resolves the node with `onExpiry` once `afterMs` has passed with no verdict, and returns the due time as `dueAt`, which `runGraph` puts in the `node_waiting` payload. `abandon` drops the wait when its `node_waiting` write fails, or at the run's first fatal failure when the waiting result carries `yieldsToFailure: true`, and returns `false` if the wait already resolved. Without `awaitResolution` a waiting result fails the run with `waiting_unsupported`.
 2. Wire it up in `apps/backend/src/engine/index.ts` (swap `TemporalWorkflowEngine` for the new adapter).
 3. Make sure your engine wires `runGraph` (or equivalent traversal) to its activity primitives.
 4. Translate a `{ status: 'failed' }` outcome from `runGraph` into your engine's own failure vocabulary. `runGraph` never throws for node failures — it reports them by return value — so an adapter that ignores the outcome will close failed runs as successful. See `run-workflow.ts` for the Temporal case, which raises `ApplicationFailure.nonRetryable` (only a `TemporalFailure` fails a Workflow Execution; anything else fails the workflow _task_ and retries it forever).
