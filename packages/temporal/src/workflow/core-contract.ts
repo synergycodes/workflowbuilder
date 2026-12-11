@@ -12,7 +12,13 @@ import type { BaseNode, WorkflowDefinition } from '../../../types/src/workflow-e
 // Temporal's V8 sandbox: this file may only pull from the core's sandbox-safe entry
 // (execution-core/src/workflow.ts), never from its root, which also exports code that
 // needs Node.
-export { MIN_DURATION_MS, parseDuration, runGraph } from '../../../execution-core/src/workflow';
+export {
+  MAX_DURATION_MS,
+  MIN_DURATION_MS,
+  NodeExecutionError,
+  parseDuration,
+  runGraph,
+} from '../../../execution-core/src/workflow';
 
 export type {
   ActivityRunnerPort,
@@ -60,8 +66,11 @@ export type CompletedNodeExecution = {
   waiting?: never;
 };
 
+export type WaitingDeadline = { afterMs: number; onExpiry: CompletedNodeExecution };
+
 export type WaitingNodeExecution = {
   waiting: true;
+  deadline?: WaitingDeadline;
   yieldsToFailure?: true;
 };
 

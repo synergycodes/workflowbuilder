@@ -30,6 +30,7 @@ export type {
   CompletedNodeExecution,
   NodeExecutionResult,
   ParkedNode,
+  WaitingDeadline,
   WaitingNodeExecution,
 } from './ports/activity-runner.port';
 export type { EventEmitterPort } from './ports/event-emitter.port';

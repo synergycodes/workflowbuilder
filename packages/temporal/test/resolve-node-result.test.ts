@@ -26,14 +26,17 @@ function thrownBy(run: () => unknown): unknown {
 }
 
 describe('mapResolveNodeError', () => {
-  it.each(['verdict_malformed', 'verdict_for_unknown_node', 'verdict_already_delivered', 'node_not_waiting'])(
-    'answers the validator rejection %s as a result carrying its message',
-    (code) => {
-      const error = updateFailed(rejection(code, `because ${code}`));
+  it.each([
+    'verdict_malformed',
+    'verdict_for_unknown_node',
+    'verdict_already_delivered',
+    'verdict_after_deadline',
+    'node_not_waiting',
+  ])('answers the validator rejection %s as a result carrying its message', (code) => {
+    const error = updateFailed(rejection(code, `because ${code}`));
 
-      expect(mapResolveNodeError(error)).toEqual({ error: { code, message: `because ${code}` } });
-    },
-  );
+    expect(mapResolveNodeError(error)).toEqual({ error: { code, message: `because ${code}` } });
+  });
 
   it('answers a run the server no longer has as run_not_found', () => {
     const error = new WorkflowNotFoundError('workflow execution already completed', 'execution-1', undefined);

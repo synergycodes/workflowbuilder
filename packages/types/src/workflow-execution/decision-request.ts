@@ -59,12 +59,14 @@ export type DecisionAction = ResumeDecisionAction | RejectDecisionAction | Rerun
 /** Time limit on a node waiting for the decision. */
 export type DecisionDeadline = {
   /**
-   * Counted from the moment the node parks. A number followed by `ms`, `s`, `m`, `h` or `d`,
-   * such as `'30s'` or `'3d'`.
+   * Counted from the moment the node parks. A duration, a number followed by `ms`, `s`, `m`, `h`
+   * or `d` such as `'30s'` or `'3d'`, or a template resolved when the node parks.
    */
   after: string;
-  /** What happens when `after` elapses. Typed open for future policies; only `'reject'` is accepted today. */
+  /** What happens when `after` elapses. Typed open for future policies; `'reject'` and `'route'` are accepted. */
   policy: string;
+  /** The port the run continues on. Required with `route`, refused with `reject`. */
+  port?: string;
 };
 
 /**
@@ -84,6 +86,12 @@ export type Decision = {
   reason?: string;
   comment?: string;
   resolvedBy: string;
+};
+
+/** A waiting node's output when a `route` deadline resolved it: no action was chosen. */
+export type DeadlineExpiry = {
+  expired: true;
+  resolvedBy: 'timer';
 };
 
 /**
@@ -114,8 +122,8 @@ export type DecisionRequest = {
    */
   proposalSourceNodeId?: string;
   /**
-   * Absent means the node waits forever. Nothing enforces it yet: the engine arms no timer, so the node waits
-   * for a verdict either way (follow-up: decision-deadline-timer).
+   * Absent means the node waits forever. Otherwise the engine arms a timer, and when it fires
+   * first the node resolves by `policy`.
    */
   deadline?: DecisionDeadline;
 };

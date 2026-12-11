@@ -67,6 +67,7 @@ export const LOOKUP_REFUSALS = {
 export const ENGINE_REFUSALS = {
   node_not_waiting: 'node_not_waiting',
   verdict_already_delivered: 'decision_already_made',
+  verdict_after_deadline: 'decision_already_made',
   run_not_found: 'run_gone',
   verdict_for_unknown_node: 'fault',
   verdict_malformed: 'fault',

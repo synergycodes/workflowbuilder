@@ -5,11 +5,14 @@ import {
   PermanentNodeExecutionError,
   type WorkflowDefinition,
 } from '../../src/index';
+import type { WaitingDeadline } from '../../src/workflow/core-contract';
+import { deadlineGateExecutor } from './pause-graph';
 
 export type ParallelTestNode =
   | (BaseNode & { type: 'test/step' })
   | (BaseNode & { type: 'test/gate' })
-  | (BaseNode & { type: 'test/yielding-gate' })
+  | (BaseNode & { type: 'test/deadline-gate'; config: WaitingDeadline })
+  | (BaseNode & { type: 'test/yielding-gate'; config: WaitingDeadline })
   | (BaseNode & { type: 'test/hold' })
   | (BaseNode & { type: 'test/hold-fail' });
 
@@ -34,14 +37,14 @@ export const BRANCH_BESIDE_GATE: WorkflowDefinition<ParallelTestNode> = {
   ],
 };
 
-// start ─┬─▶ gate
+// start ─┬─▶ gate (one-hour deadline)
 //        ├─▶ fail
 //        └─▶ held
 export const FAILURE_BESIDE_GATE: WorkflowDefinition<ParallelTestNode> = {
   workflowId: 'failure-beside-gate-workflow',
   nodes: [
     { id: 'start', type: 'test/step', role: 'start', config: {} },
-    { id: 'gate', type: 'test/gate', config: {} },
+    { id: 'gate', type: 'test/deadline-gate', config: { afterMs: 60 * 60_000, onExpiry: { output: 'expired' } } },
     { id: 'fail', type: 'test/hold-fail', config: {} },
     { id: 'held', type: 'test/hold', config: {} },
   ],
@@ -57,7 +60,7 @@ export const FAILURE_BESIDE_YIELDING_GATE: WorkflowDefinition<ParallelTestNode> 
   ...FAILURE_BESIDE_GATE,
   workflowId: 'failure-beside-yielding-gate-workflow',
   nodes: FAILURE_BESIDE_GATE.nodes.map((node) =>
-    node.type === 'test/gate' ? { ...node, type: 'test/yielding-gate' } : node,
+    node.type === 'test/deadline-gate' ? { ...node, type: 'test/yielding-gate' } : node,
   ),
 };
 
@@ -98,7 +101,8 @@ export function createParallelExecutors(): ParallelHarness {
     executors: {
       'test/step': (node) => ({ output: { visited: node.id } }),
       'test/gate': () => ({ waiting: true }),
-      'test/yielding-gate': () => ({ waiting: true, yieldsToFailure: true }),
+      'test/deadline-gate': deadlineGateExecutor,
+      'test/yielding-gate': (node) => ({ waiting: true, yieldsToFailure: true, deadline: node.config }),
       'test/hold': async (node) => {
         await held;
         return { output: { visited: node.id } };

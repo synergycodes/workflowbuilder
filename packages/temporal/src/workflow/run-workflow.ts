@@ -23,12 +23,14 @@ import {
   type ActivityRunnerPort,
   type BaseNode,
   type CompletedNodeExecution,
+  MAX_DURATION_MS,
+  NodeExecutionError,
   type RunGraphOutcome,
   type WorkflowExecutionInput,
   runGraph,
 } from './core-contract';
-import { abandonWait } from './deadline-wait';
-import { resolveFromValidatedProfiles } from './node-activity-options';
+import { abandonWait, waitForVerdictOrDeadline } from './deadline-wait';
+import { resolveFromValidatedProfiles, summaryOf } from './node-activity-options';
 import { freezeNodeActivityProfiles } from './profile-validation';
 import { createSequencedEventEmitter } from './sequenced-event-emitter';
 import { type NodeWaitState, validateVerdict } from './verdict-validation';
@@ -79,16 +81,43 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
         );
         return nodeActivities.executeNode(node, context);
       },
-      awaitResolution: (nodeId) => {
-        waits.set(nodeId, { status: 'waiting' });
-        return { resolution: untilResolved(nodeId), abandon: () => abandonWait(waits, nodeId) };
+      awaitResolution: (nodeId, deadline) => {
+        // Comes from any executor; past the protobuf Duration range the server refuses the timer.
+        const afterMs = deadline?.afterMs;
+        if (deadline !== undefined && !(typeof afterMs === 'number' && afterMs >= 0 && afterMs <= MAX_DURATION_MS)) {
+          throw new NodeExecutionError(
+            'deadline_invalid',
+            `Node '${nodeId}' has an invalid deadline: ${String(afterMs)} ms is outside 0 to ${MAX_DURATION_MS}`,
+          );
+        }
+        const abandon = () => abandonWait(waits, nodeId);
+        if (deadline === undefined) {
+          waits.set(nodeId, { status: 'waiting' });
+          return { resolution: untilResolved(nodeId), abandon };
+        }
+        const dueAtMs = Date.now() + deadline.afterMs;
+        waits.set(nodeId, { status: 'waiting', dueAtMs });
+        const node = input.definition.nodes.find((candidate) => candidate.id === nodeId);
+        const summary = node === undefined ? undefined : summaryOf(node);
+        const clock = {
+          now: () => Date.now(),
+          // Named with the step's label in Event History, as its activity is.
+          condition: (fn: () => boolean, timeoutMs: number) =>
+            summary === undefined ? condition(fn, timeoutMs) : condition(fn, timeoutMs, { summary }),
+        };
+        return {
+          dueAt: new Date(dueAtMs).toISOString(),
+          resolution: untilResolved(nodeId, () => waitForVerdictOrDeadline(nodeId, waits, deadline.onExpiry, clock)),
+          abandon,
+        };
       },
     };
 
-    // Matches by node id: safe only while a step runs once.
-    function untilResolved(nodeId: string): Promise<CompletedNodeExecution> {
+    // Matches by node id, as the deadline wait does: safe only while a step runs once.
+    function untilResolved(nodeId: string, deadlineWait?: () => Promise<void>): Promise<CompletedNodeExecution> {
       return (async () => {
         try {
+          await deadlineWait?.();
           await condition(() => waits.get(nodeId)?.status === 'resolved');
           // The condition above only unblocks on 'resolved'.
           return (waits.get(nodeId) as Extract<NodeWaitState, { status: 'resolved' }>).resolution;

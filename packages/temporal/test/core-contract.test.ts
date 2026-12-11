@@ -95,6 +95,10 @@ const completionMatchesCore: MutuallyAssignable<CompletedNodeExecution, CoreComp
 const completionKeysMatchCore: MutuallyAssignable<keyof CompletedNodeExecution, keyof CoreCompletedNodeExecution> =
   true;
 const waitingMatchesCore: MutuallyAssignable<WaitingNodeExecution, CoreWaitingNodeExecution> = true;
+const deadlineKeysMatchCore: MutuallyAssignable<
+  keyof NonNullable<WaitingNodeExecution['deadline']>,
+  keyof NonNullable<CoreWaitingNodeExecution['deadline']>
+> = true;
 const resultMatchesCore: MutuallyAssignable<NodeExecutionResult, CoreNodeExecutionResult> = true;
 
 describe('published contract vs execution-core', () => {
@@ -120,6 +124,7 @@ describe('published contract vs execution-core', () => {
         completionMatchesCore &&
         completionKeysMatchCore &&
         waitingMatchesCore &&
+        deadlineKeysMatchCore &&
         resultMatchesCore,
     ).toBe(true);
   });
