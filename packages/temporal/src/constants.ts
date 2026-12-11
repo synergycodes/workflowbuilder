@@ -12,6 +12,9 @@ export const RUN_WORKFLOW_NAME = 'runWorkflow';
 // same test.
 export const RESOLVE_NODE_UPDATE_NAME = 'resolveNode';
 
+// The update that moves a waiting node's due time; addressed by name for the same reason.
+export const CHANGE_NODE_DEADLINE_UPDATE_NAME = 'changeNodeDeadline';
+
 // One Temporal Workflow Execution per Workflow Builder execution row. Deterministic,
 // so cancel can address a run knowing only the execution id.
 export function executionWorkflowId(executionId: string): string {

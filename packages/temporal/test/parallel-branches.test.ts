@@ -12,7 +12,7 @@ import {
   type WorkflowExecutionInput,
   executionWorkflowId,
 } from '../src/index';
-import { resolveNodeUpdate } from '../src/workflow/index';
+import { changeNodeDeadlineUpdate, resolveNodeUpdate } from '../src/workflow/index';
 import { acceptedUpdateIds, expectRejected, patchIds, waitUntil } from './fixtures/helpers';
 import {
   BRANCH_BESIDE_GATE,
@@ -119,7 +119,7 @@ describe('parallel branches beside a parked gate', () => {
     expect(patchIds(await handle.fetchHistory())).toEqual(['wb-event-scheduler', 'wb-running-status-at-start']);
   }, 120_000);
 
-  it('a fatal failure beside a parked gate: the gate still takes its verdict, then the run fails', async () => {
+  it('a fatal failure beside a parked gate: the gate still takes Updates and its verdict, then the run fails', async () => {
     const taskQueue = 'parallel-failure-beside-gate';
     const store = createRecordingStore();
     const harness = createParallelExecutors();
@@ -135,6 +135,9 @@ describe('parallel branches beside a parked gate', () => {
         harness.releaseHeld();
         await whenFailed(store);
 
+        await handle.executeUpdate(changeNodeDeadlineUpdate, {
+          args: [{ nodeId: 'gate', dueAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString() }],
+        });
         await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: { output: 'late' } }] });
       } finally {
         harness.releaseFail();
@@ -149,12 +152,17 @@ describe('parallel branches beside a parked gate', () => {
     expect(failure).toBeInstanceOf(WorkflowFailedError);
     expect((failure as WorkflowFailedError).cause?.message).toBe(FAILURE_MESSAGE);
     expect(eventTypes(store, 'held')).toContain('node_completed');
-    expect(eventTypes(store, 'gate')).toEqual(['node_started', 'node_waiting', 'node_completed']);
+    expect(eventTypes(store, 'gate')).toEqual([
+      'node_started',
+      'node_waiting',
+      'node_deadline_changed',
+      'node_completed',
+    ]);
     expect(store.events.at(-1)?.type).toBe('execution_failed');
-    expect(acceptedUpdateIds(await handle.fetchHistory())).toHaveLength(1);
+    expect(acceptedUpdateIds(await handle.fetchHistory())).toHaveLength(2);
   }, 120_000);
 
-  it('a fatal failure beside a gate that yields: the wait and its deadline timer are dropped, a late verdict meets node_not_waiting', async () => {
+  it('a fatal failure beside a gate that yields: the wait and its deadline timer are dropped, late Updates meet node_not_waiting', async () => {
     const taskQueue = 'parallel-failure-beside-yielding-gate';
     const store = createRecordingStore();
     const harness = createParallelExecutors();
@@ -172,6 +180,12 @@ describe('parallel branches beside a parked gate', () => {
 
         await expectRejected(
           handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: { output: 'late' } }] }),
+          'node_not_waiting',
+        );
+        await expectRejected(
+          handle.executeUpdate(changeNodeDeadlineUpdate, {
+            args: [{ nodeId: 'gate', dueAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString() }],
+          }),
           'node_not_waiting',
         );
       } finally {

@@ -14,6 +14,7 @@ import * as workflowEntry from '../src/workflow/index';
 describe('public API surface', () => {
   it('the root entry exports exactly this', () => {
     expect(Object.keys(rootEntry).sort()).toEqual([
+      'CHANGE_NODE_DEADLINE_UPDATE_NAME',
       'DEFAULT_DATABASE_ACTIVITY_PROFILE',
       'DEFAULT_NODE_ACTIVITY_PROFILE',
       'DEFAULT_TASK_QUEUE',
@@ -38,6 +39,7 @@ describe('public API surface', () => {
       'DEFAULT_DATABASE_ACTIVITY_PROFILE',
       'DEFAULT_NODE_ACTIVITY_PROFILE',
       'assertNodeActivityProfiles',
+      'changeNodeDeadlineUpdate',
       'createRunWorkflow',
       'createSequencedEventEmitter',
       'resolveNodeActivityOptions',
@@ -53,11 +55,13 @@ describe('public API surface', () => {
     expect(rootEntry.RUN_WORKFLOW_NAME).toBe('runWorkflow');
   });
 
-  it('names the update the client sends after the one the sandbox handles', () => {
+  it('names the updates the client sends after the ones the sandbox handles', () => {
     // Same failure mode as the workflow name: a verdict addressed to an update no
     // workflow defines is rejected by the server, and every parked run stays parked.
     expect(workflowEntry.resolveNodeUpdate.name).toBe(rootEntry.RESOLVE_NODE_UPDATE_NAME);
     expect(rootEntry.RESOLVE_NODE_UPDATE_NAME).toBe('resolveNode');
+    expect(workflowEntry.changeNodeDeadlineUpdate.name).toBe(rootEntry.CHANGE_NODE_DEADLINE_UPDATE_NAME);
+    expect(rootEntry.CHANGE_NODE_DEADLINE_UPDATE_NAME).toBe('changeNodeDeadline');
   });
 });
 
