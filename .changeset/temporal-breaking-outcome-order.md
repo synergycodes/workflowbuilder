@@ -1,0 +1,5 @@
+---
+'@workflowbuilder/temporal': minor
+---
+
+**Breaking.** On new runs, when nodes with no path between them both declare an outcome, the run keeps the outcome of the node earliest in the definition, not the one declared first. Put the node whose outcome should win first in `definition.nodes`.
