@@ -26,6 +26,9 @@ export {
 } from './core-contract';
 export type {
   BaseNode,
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
   CompletedNodeExecution,
   ExecutionContext,
   ExecutionEventType,

@@ -4,7 +4,7 @@ import type { CompletedNodeExecution, VerdictRejection } from './core-contract';
 
 // A node's wait lifecycle; no entry means the node is not waiting.
 export type NodeWaitState =
-  | { status: 'waiting'; dueAtMs?: number }
+  | { status: 'waiting'; dueAtMs?: number; announcedDueAtMs?: number }
   | { status: 'resolved'; resolution: CompletedNodeExecution; byDeadline?: true };
 
 // Every way a verdict is refused before acceptance: the port's code and the one message

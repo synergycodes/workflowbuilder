@@ -1,4 +1,8 @@
-import type { ResolveNodeResult } from '../../../execution-core/src/workflow';
+import type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineResult,
+  ResolveNodeResult,
+} from '../../../execution-core/src/workflow';
 import type {
   ExecutionEventType,
   ExecutionOutcome,
@@ -22,6 +26,10 @@ export {
 
 export type {
   ActivityRunnerPort,
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ExecutionContext,
   ResolveNodeRejection,
   ResolveNodeResult,
@@ -88,6 +96,7 @@ export interface WorkflowEnginePort<TNode extends BaseNode> {
   submit(input: WorkflowExecutionInput<TNode>): Promise<void>;
   cancel(executionId: string): Promise<void>;
   resolveNode(input: ResolveNodeInput): Promise<ResolveNodeResult>;
+  changeNodeDeadline?(input: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult>;
 }
 
 // Restated for the same reason as WorkflowExecutionInput: the core's port module
