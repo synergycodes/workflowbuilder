@@ -57,7 +57,7 @@ const executors: NodeExecutorRegistry<ReplayScenarioNode> = {
   },
   'test/route': () => ({ output: null, nextPort: UNWIRED_PORT }),
   'test/block': () => {
-    throw new Error('test/block is staged by the cancel-mid-run scenario only');
+    throw new Error('test/block is staged by the scenario that uses it');
   },
   'test/gate': () => ({ waiting: true }),
 };
@@ -72,6 +72,118 @@ async function settle(handle: WorkflowHandle): Promise<void> {
     if (!(error instanceof WorkflowFailedError)) throw error;
   }
 }
+
+const PARKED_NODE_EVENTS = {
+  start: ['node_started', 'node_completed'],
+  gate: ['node_started', 'node_waiting', 'node_completed'],
+  after: ['node_started', 'node_completed'],
+};
+
+async function deliverVerdict(handle: WorkflowHandle, store: RecordingStore): Promise<void> {
+  // The status is written after the workflow accepts verdicts for the node, so a
+  // verdict sent now cannot arrive too early.
+  await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+  await handle.executeUpdate(resolveNodeUpdate, {
+    args: [{ nodeId: 'gate', resolution: { output: 'approved' } }],
+  });
+  await settle(handle);
+}
+
+const BRANCH_BESIDE_PARK: ReplayScenario = {
+  // start ─┬─▶ gate ─▶ after   side and beyond run beside gate; the verdict comes only
+  //        └─▶ side ─▶ beyond  once beyond has completed.
+  name: 'branch-beside-park',
+  graph: {
+    workflowId: 'replay-branch-beside-park',
+    nodes: [
+      { id: 'start', type: 'test/step', role: 'start', config: {} },
+      { id: 'gate', type: 'test/gate', config: {} },
+      { id: 'after', type: 'test/step', config: {} },
+      { id: 'side', type: 'test/step', config: {} },
+      { id: 'beyond', type: 'test/step', config: {} },
+    ],
+    edges: [
+      { id: 'e-start-gate', sourceNodeId: 'start', targetNodeId: 'gate' },
+      { id: 'e-gate-after', sourceNodeId: 'gate', targetNodeId: 'after' },
+      { id: 'e-start-side', sourceNodeId: 'start', targetNodeId: 'side' },
+      { id: 'e-side-beyond', sourceNodeId: 'side', targetNodeId: 'beyond' },
+    ],
+  },
+  terminalEvent: 'execution_completed',
+  statuses: ['running', 'waiting', 'running', 'completed'],
+  closeAttributes: 'workflowExecutionCompletedEventAttributes',
+  expectedActivities: { executeNode: 5, emitEvent: 13, updateStatus: 4 },
+  nodeEvents: {
+    ...PARKED_NODE_EVENTS,
+    side: ['node_started', 'node_completed'],
+    beyond: ['node_started', 'node_completed'],
+  },
+  stage: () => ({
+    executors,
+    drive: async (handle, store) => {
+      await waitUntil(
+        () => store.events.some((event) => event.type === 'node_completed' && event.nodeId === 'beyond'),
+        'beyond completed',
+      );
+      await deliverVerdict(handle, store);
+    },
+  }),
+};
+
+const FATAL_BESIDE_PARK: ReplayScenario = {
+  // start ─┬─▶ gate   gate parks; fail is held until then and throws: gate still takes
+  //        └─▶ fail   its verdict, nothing propagates, and the run fails.
+  name: 'fatal-beside-park',
+  graph: {
+    workflowId: 'replay-fatal-beside-park',
+    nodes: [
+      { id: 'start', type: 'test/step', role: 'start', config: {} },
+      { id: 'gate', type: 'test/gate', config: {} },
+      { id: 'fail', type: 'test/block', config: {} },
+    ],
+    edges: [
+      { id: 'e-start-gate', sourceNodeId: 'start', targetNodeId: 'gate' },
+      { id: 'e-start-fail', sourceNodeId: 'start', targetNodeId: 'fail' },
+    ],
+  },
+  terminalEvent: 'execution_failed',
+  statuses: ['running', 'waiting', 'running', 'failed'],
+  terminalErrorMessage: 'fails on purpose',
+  closeAttributes: 'workflowExecutionFailedEventAttributes',
+  expectedActivities: { executeNode: 3, emitEvent: 9, updateStatus: 4 },
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    gate: ['node_started', 'node_waiting', 'node_completed'],
+    fail: ['node_started', 'node_failed'],
+  },
+  stage: () => {
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+
+    return {
+      executors: {
+        ...executors,
+        'test/block': async () => {
+          await released;
+          throw new PermanentNodeExecutionError('replay_fixture_failure', 'fails on purpose');
+        },
+      },
+      drive: async (handle, store) => {
+        // Released in any case: worker shutdown waits for the held activity.
+        try {
+          await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+        } finally {
+          release();
+        }
+        await waitUntil(
+          () => store.events.some((event) => event.type === 'node_failed' && event.nodeId === 'fail'),
+          'fail failed',
+        );
+        await deliverVerdict(handle, store);
+      },
+    };
+  },
+};
 
 export const REPLAY_SCENARIOS: ReplayScenario[] = [
   {
@@ -220,23 +332,8 @@ export const REPLAY_SCENARIOS: ReplayScenario[] = [
     closeAttributes: 'workflowExecutionCompletedEventAttributes',
     // The usual pair per node plus one node_waiting; one status write per transition.
     expectedActivities: { executeNode: 3, emitEvent: 9, updateStatus: 4 },
-    nodeEvents: {
-      start: ['node_started', 'node_completed'],
-      gate: ['node_started', 'node_waiting', 'node_completed'],
-      after: ['node_started', 'node_completed'],
-    },
-    stage: () => ({
-      executors,
-      drive: async (handle, store) => {
-        // The status is written after the workflow accepts verdicts for the node, so a
-        // verdict sent now cannot arrive too early.
-        await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
-        await handle.executeUpdate(resolveNodeUpdate, {
-          args: [{ nodeId: 'gate', resolution: { output: 'approved' } }],
-        });
-        await settle(handle);
-      },
-    }),
+    nodeEvents: PARKED_NODE_EVENTS,
+    stage: () => ({ executors, drive: deliverVerdict }),
   },
   {
     // start ─┬─▶ gate-a ─┬─▶ join   Both nodes park in one wave and take their verdicts one after the
@@ -275,4 +372,6 @@ export const REPLAY_SCENARIOS: ReplayScenario[] = [
       },
     }),
   },
+  FATAL_BESIDE_PARK,
+  BRANCH_BESIDE_PARK,
 ];
