@@ -1,9 +1,7 @@
-import type { Context } from 'hono';
-
 import type { ResolveNodeRejection } from '@workflow-builder/execution-core/workflow';
 
-import { fill } from '../domain/decision/decision-issues';
 import type { FindDecisionRequestError } from '../domain/decision/find-decision-request';
+import { refusalWriter } from './refusal-writer';
 
 // Every code the decision endpoint refuses with, and its status. The one place a code is spelled out.
 export const DECISION_REFUSAL_STATUS = {
@@ -74,16 +72,4 @@ export const ENGINE_REFUSALS = {
   delivery_timeout: 'delivery_timeout',
 } as const satisfies Record<ResolveNodeRejection, DecisionRefusal | 'fault'>;
 
-export function refuse(
-  c: Context,
-  refusal: DecisionRefusal,
-  { value, extra }: { value?: string; extra?: Record<string, unknown> } = {},
-) {
-  const entry = DECISION_REFUSALS[refusal];
-  const headers = 'headers' in entry ? entry.headers : undefined;
-  return c.json(
-    { code: entry.code, message: fill(entry.message, value), ...extra },
-    DECISION_REFUSAL_STATUS[entry.code],
-    headers,
-  );
-}
+export const refuse = refusalWriter(DECISION_REFUSALS, DECISION_REFUSAL_STATUS);
