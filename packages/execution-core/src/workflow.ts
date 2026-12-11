@@ -6,6 +6,8 @@
 
 export type { BaseNode, NodeErrorPolicy } from '@workflow-builder/types/workflow-execution/execution-model';
 
+export { MAX_DURATION_MS, MIN_DURATION_MS, parseDuration } from './duration';
+
 export { runGraph } from './graph-runner';
 export type { RunGraphOutcome } from './graph-runner';
 
