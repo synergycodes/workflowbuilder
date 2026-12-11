@@ -152,7 +152,7 @@ function routedPorts(request: DecisionRequestShape): Set<string> {
 }
 
 // Publish and execute only, never in the shape: a stored run is read back with the shape, and publish once
-// accepted a 'reject' deadline beside no reject action (decision-request.decision-log.md, decision 27).
+// accepted a 'reject' deadline beside no reject action (decision-request.decision-log.md, decision 35).
 export function deadlineIssues(request: DecisionRequestShape, path: PropertyKey[]) {
   const { deadline } = request;
   const issues: ReturnType<typeof decisionIssue>[] = [];
