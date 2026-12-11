@@ -2,7 +2,7 @@
 
 ### Proposed by: Piotr Błaszczyk
 
-### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (one due-time change at a time per step)
+### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (the deadline under the gate, one due-time change at a time per step)
 
 Context: a node executor can return `{ waiting: true }`; the graph runner parks that
 step on `ActivityRunnerPort.awaitResolution` and resumes with the completion the
@@ -95,8 +95,8 @@ absolute `dueAtMs` (workflow time) in the step's wait state, puts it in `node_wa
 `a verdict before the deadline wins and the timer never fires`, `expires after a worker restart`,
 `cancel during a pending deadline`, `two gates, two deadlines`.
 
-- **No patch of its own.** Only an executor result that carries a deadline can start a timer,
-  and only the event scheduler passes one to `awaitResolution`: the frozen wave runner, which
+- **No patch of its own** (11.12.2026; an earlier design read a `decision-deadline` patch per
+  wait). Only an executor result that carries a deadline can start a timer, and only the event scheduler passes one to `awaitResolution`: the frozen wave runner, which
   finishes every run recorded before `wb-event-scheduler`, passes none, so such a run waits
   without a timer and `node_waiting` carries no `dueAt` (test:
   `a run recorded without the event scheduler ignores a deadline: the wait hook gets none, node_waiting carries no due time`).
@@ -133,7 +133,7 @@ absolute `dueAtMs` (workflow time) in the step's wait state, puts it in `node_wa
   History names the step it closes. Test: `the deadline timer carries the step's label as its summary`.
 - **A late verdict.** Expiry writes the same `resolved` state a verdict does, marked
   `byDeadline`, so a verdict after it gets `verdict_after_deadline`: a caller can tell the timer
-  from another decider (revised 05.11.2026; it was `verdict_already_delivered`). Tests:
+  from another decider. Tests:
   `reads a node its deadline resolved as resolved after the deadline`,
   `a verdict after expiry is refused with verdict_after_deadline`.
 
@@ -168,12 +168,10 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
 - **The handler waits for the event write.** An emit nobody awaits would surface a failed write
   as an unhandled rejection in the sandbox; awaited, it fails only the Update. The due time is
   stored before the write, so a failed write still leaves the change in effect: the client
-  answers it as `delivery_timeout`, and a resend records it (05.11.2026, below). The write sits
-  behind the run's other pending writes, so a status write that is being retried can hold the
-  answer past `resolveTimeoutMs`; the caller then hears `delivery_timeout` for a change that
-  landed, and a resend answers it. A write cancelled because the run was cancelled answers
-  `run_not_found`. Tests: `answers a failed node_deadline_changed write as delivery_timeout`,
-  `answers an update the run closed on a cancel as run_not_found`,
+  answers it as `delivery_timeout`, and a resend records it (05.11.2026, below). A write
+  cancelled because the run was cancelled answers `run_not_found`. Tests:
+  `a resend after a failed node_deadline_changed write records the change`, and for the client's
+  mapping `answers a failed node_deadline_changed write as delivery_timeout`,
   `answers a write cancelled while it ran as run_not_found`.
 - **Refusal order.** Shape and date first (`deadline_change_malformed`), then unknown step
   (`deadline_for_unknown_node`), no wait state (`node_not_waiting`), resolved
@@ -190,7 +188,8 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
   step, and the change is refused. Tests: `a change and the timer in the same moment`,
   `a change and the timer in the same moment: the timer first`.
 - **Optional on the port.** `changeNodeDeadline?` on `WorkflowEnginePort`: a required method
-  would break every port an upstream user wrote. The Temporal engine always has it.
+  would break every port an upstream user wrote. The Temporal engine always has it. Test:
+  `states the same input, engine port, executor registry and completion shapes as the core`.
 - **No patch of its own.** Every command the handler adds (the cancelled timer, the emit, the
   new timer) appears only in a history that holds the accepted Update, and no history recorded
   before this change holds one. Registering the handler adds nothing. `v0-deadline-changed`
@@ -209,8 +208,8 @@ but not recorded, and records the change, with the last recorded time as `previo
 write was still being retried, and that resend recorded the change a second time if the first
 write landed too. Changes to one step now run one after another: each waits for the one before
 it to settle, then validates again against the state it left, since the step may have closed in
-between. A resend behind a write that lands is then a no-op, and a different time sent behind
-it names that change's time as `previousDueAt`. Tests: `a resend while the first write still retries records the change once`,
+between. A resend that waited for a write that landed is then a no-op. A different time that waited
+for it records that change's time as its `previousDueAt`. Tests: `a resend while the first write still retries records the change once`,
 `a change sent while the previous one's write still retries names that change as its previous due time`.
 
 ## 13.11.2026: dropping a wait the runner abandons
@@ -253,7 +252,8 @@ A fatal failure beside a waiting step does not end its wait: the step still take
 completes with `node_completed`, and the run fails after it. The failure is for whoever runs the
 system to fix, the waiting task belongs to a person, and a verdict refused because something
 else failed would leave that person with nothing to act on. Nothing changes on this side: the
-entry stays `waiting`, both validators answer as before, and its deadline still runs. Test:
+entry stays `waiting`, both validators answer as before, and its deadline still runs: the
+`fatal-beside-park` recording cancels the timer only when the verdict comes. Test:
 `a fatal failure beside a parked gate: the gate still takes Updates and its verdict, then the run fails`.
 
 - **A wait that yields to the failure is dropped.** A waiting result may carry
