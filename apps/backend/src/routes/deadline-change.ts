@@ -56,6 +56,7 @@ export function createDeadlineChangeRoutes(assertAuthorized: AssertAuthorized): 
           attributes: { workflowId: execution.workflowId, tenantId: execution.tenantId, status: execution.status },
         }
       : { kind: 'execution', executionId };
+    // Who may decide may also move the due time: no action of its own.
     await assertAuthorized(c, 'executions:decide', resource);
 
     if (!execution) return refuse(c, 'execution_not_found');
@@ -82,7 +83,8 @@ export function createDeadlineChangeRoutes(assertAuthorized: AssertAuthorized): 
       return refuse(c, 'node_not_found', { value: nodeId });
     }
 
-    // The engine keys its waits by node id alone, so the attempt is checked here, as for a decision.
+    // Checked here, not atomic with delivery, as for a decision: the engine keys its waits by node id
+    // alone (follow-up: decision-attempt-in-engine).
     const waits = await countNodeWaits(resolvedId, nodeId);
     if (waits === 0) return refuse(c, 'node_never_parked', { value: nodeId });
     if (waits !== attempt) return refuse(c, 'attempt_mismatch', { extra: { attempt: waits } });
