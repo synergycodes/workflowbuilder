@@ -8,7 +8,7 @@ import {
   PermanentNodeExecutionError,
   type WorkflowDefinition,
 } from '../../src/index';
-import { resolveNodeUpdate } from '../../src/workflow/index';
+import { changeNodeDeadlineUpdate, resolveNodeUpdate } from '../../src/workflow/index';
 import { waitUntil } from './helpers';
 import {
   type PauseTestNode,
@@ -141,6 +141,31 @@ const DEADLINE_VERDICT_FIRST: ReplayScenario = {
       await handle.executeUpdate(resolveNodeUpdate, {
         args: [{ nodeId: 'gate', resolution: { output: 'resumed', nextPort: 'resumed' } }],
       });
+      await settle(handle);
+    },
+  }),
+};
+
+const DEADLINE_CHANGED: ReplayScenario = {
+  // start ─▶ gate ─(resumed)─▶ after-resume   The 2 s deadline is moved 1 s later while the node
+  //               └(expired)─▶ after-expiry   waits: the first timer is cancelled and the second fires.
+  ...DEADLINE_SCENARIO,
+  name: 'deadline-changed',
+  graph: deadlineGateGraph({ afterMs: 2000, onExpiry: ROUTE_EXPIRY }),
+  expectedActivities: { ...DEADLINE_SCENARIO.expectedActivities, emitEvent: 11 },
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    gate: ['node_started', 'node_waiting', 'node_deadline_changed', 'node_completed'],
+    'after-resume': ['node_skipped'],
+    'after-expiry': ['node_started', 'node_completed'],
+  },
+  stage: () => ({
+    executors,
+    drive: async (handle, store) => {
+      await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+      const waiting = store.events.find((event) => event.type === 'node_waiting')?.payload as { dueAt: string };
+      const dueAt = new Date(Date.parse(waiting.dueAt) + 1000).toISOString();
+      await handle.executeUpdate(changeNodeDeadlineUpdate, { args: [{ nodeId: 'gate', dueAt }] });
       await settle(handle);
     },
   }),
@@ -431,6 +456,7 @@ export const REPLAY_SCENARIOS: ReplayScenario[] = [
   },
   DEADLINE_EXPIRED,
   DEADLINE_VERDICT_FIRST,
+  DEADLINE_CHANGED,
   FATAL_BESIDE_PARK,
   BRANCH_BESIDE_PARK,
 ];
