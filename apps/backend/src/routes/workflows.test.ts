@@ -418,13 +418,7 @@ const portlessResumeSnapshot = snapshotWithDecisionActions([{ name: 'approve', l
 const reject = { name: 'reject', label: 'Reject', effect: 'reject', port: 'rejected' };
 const routeDeadline = { after: '3d', policy: 'route', port: 'expired' };
 const rejectDeadline = { after: '3d', policy: 'reject' };
-const rejectDeadlineSnapshot = snapshotWithDecisionActions(
-  [approve, reject],
-  {},
-  {
-    deadline: { after: '3d', policy: 'reject' },
-  },
-);
+const rejectDeadlineSnapshot = snapshotWithDecisionActions([approve, reject], {}, { deadline: rejectDeadline });
 const routeDeadlineSnapshot = snapshotWithDecisionActions([approve], {}, { deadline: routeDeadline });
 const invalidDeadlineSnapshot = snapshotWithDecisionActions(
   [approve],
@@ -532,7 +526,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     {
       domainCode: 'deadline_reject_action_missing',
       actions: [approve],
-      deadline: { after: '3d', policy: 'reject' },
+      deadline: rejectDeadline,
       at: 'policy',
     },
     {
@@ -550,7 +544,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     {
       domainCode: 'deadline_port_not_allowed',
       actions: [approve, reject],
-      deadline: { after: '3d', policy: 'reject', port: 'expired' },
+      deadline: { ...rejectDeadline, port: 'expired' },
       at: 'port',
     },
     { domainCode: 'deadline_format', actions: [approve], deadline: { ...routeDeadline, after: '0s' }, at: 'after' },
