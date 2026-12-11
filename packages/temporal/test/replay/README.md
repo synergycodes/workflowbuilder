@@ -51,13 +51,20 @@ move the commands on another, so every scenario replays on every run.
 | `<version>-parked-decision.json`    | `start → gate → after`                  | A node that parks the run and a verdict that resumes it: the accepted `resolveNode` update, the `node_waiting` emit, the `waiting`/`running` status writes and the resume. The other scenarios stay green when a command moves on this path. |
 | `<version>-parked-pair.json`        | `start → (gate-a, gate-b) → join`       | Two nodes park side by side and take their verdicts one after the other. The first verdict completes its node while the other still waits, so the run writes one `waiting`/`running` pair and the join runs once.                            |
 | `<version>-fatal-beside-park.json`  | `start → (gate, fail)`                  | A fatal failure while a node waits: `fail` throws after `gate` has parked, `gate` still takes its verdict and completes, then `execution_failed` closes the run. Recorded from the event scheduler on.                                       |
-| `<version>-branch-beside-park.json` | `start → (gate → after, side → beyond)` | A branch beside a waiting node runs to its end before the verdict: `side` and `beyond` complete while `gate` waits, then the verdict resumes `after`. Recorded from the event scheduler on.                                                  |
+| `<version>-branch-beside-park.json` | `start → (gate → after, side → beyond)` | A branch beside a waiting node runs to its end before the verdict: `side` and `beyond` complete while `gate` waits, then the verdict resumes `after`. Recorded on 0.4.0 after its release, and from the event scheduler on.                  |
 
 Which runner a set replays on follows from the `wb-event-scheduler` marker in it. The released
 sets, 0.1.0 to 0.4.0, carry none and replay on the frozen wave runner in
 `execution-core/src/wave-runner.ts`; the `v0-` set carries it and replays on the event scheduler,
-as does every set from the release that ships the scheduler on. The two scenarios added with the
-event scheduler have no released set until that release records one.
+as does every set from the release that ships the scheduler on.
+
+Most scenarios issue the same commands on both runners, so the released sets alone would still
+replay if the gate sent them to the scheduler. `0.4.0-branch-beside-park.json` is the exception:
+recorded from the 0.4.0 tag after that release, it is a wave-runner run whose commands differ on
+the scheduler. `a history recorded before the event scheduler fails when the gate sends it there`
+replays every set without the marker on a bundle whose gate always answers yes, and expects a
+failure. `fatal-beside-park` has no released set until the release that ships the scheduler
+records one.
 
 The cancel scenario parks its executor until the driver has cancelled the run, so the
 recording always catches the activity open. The late completion then meets a closed run,

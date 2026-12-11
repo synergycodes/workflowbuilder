@@ -15,7 +15,7 @@ import {
   type WorkflowExecutionInput,
   executionWorkflowId,
 } from '../../src/index';
-import { countScheduledActivities } from '../fixtures/helpers';
+import { countScheduledActivities, patchIds } from '../fixtures/helpers';
 import { type RecordingStore, createRecordingStore } from '../fixtures/recording-store';
 import { REPLAY_SCENARIOS, type ReplayScenario, type ReplayScenarioNode } from '../fixtures/replay-scenarios';
 
@@ -221,4 +221,39 @@ describe('replay', () => {
 
     expect(failures).toEqual([]);
   }, 120_000);
+
+  it('a history recorded before the event scheduler fails when the gate sends it there', async () => {
+    const misrouted = await bundleWorkflowCode({
+      workflowsPath: fileURLToPath(new URL('../fixtures/workflows.ts', import.meta.url)),
+      webpackConfigHook: (config) => ({
+        ...config,
+        resolve: {
+          ...config.resolve,
+          alias: {
+            ...(config.resolve?.alias as Record<string, string> | undefined),
+            '@temporalio/workflow$': fileURLToPath(new URL('../fixtures/gate-forced-to-scheduler.ts', import.meta.url)),
+          },
+        },
+      }),
+    });
+    const entries = await readdir(HISTORIES_DIR);
+    const histories = await Promise.all(
+      entries
+        .filter((file) => file.endsWith('.json'))
+        .map(async (file) => ({ workflowId: file, text: await readFile(new URL(file, HISTORIES_DIR), 'utf8') })),
+    );
+    const beforeScheduler = histories
+      .filter(({ text }) => !patchIds(text).includes('wb-event-scheduler'))
+      .map(({ workflowId, text }) => ({ workflowId, history: JSON.parse(text) as unknown }));
+    expect(beforeScheduler.length).toBeGreaterThan(0);
+
+    const failed: string[] = [];
+    for await (const result of Worker.runReplayHistories({ workflowBundle: misrouted }, beforeScheduler)) {
+      if (result.error) {
+        failed.push(result.workflowId);
+      }
+    }
+
+    expect(failed.length).toBeGreaterThan(0);
+  }, 300_000);
 });
