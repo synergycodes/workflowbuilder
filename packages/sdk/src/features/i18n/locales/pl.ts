@@ -197,6 +197,7 @@ export const pl = {
     totalNumber_one: '1 warunek',
     totalNumber_zero: 'Brak warunków',
     dependencies: 'Zależności',
+    operatorDoesNotFitType: 'Ten operator nie pasuje do typu zmiennej. Wybierz inny.',
     compare: {
       or: 'lub',
       and: 'i',

@@ -504,6 +504,12 @@ contains `error`), or `bySourceHandle.<handleId>`. Variable references keep thei
 rewritten. See
 [Use Variable Picker](/guides/use-variable-picker/) for the full format.
 
+The conditions dialog offers operators by the type of the variable on the left, and the output
+schema now gives each variable a type. A saved condition whose operator does not fit that type,
+such as `contains` on a number, opens with the operator marked and a message, and Confirm stays
+blocked until you pick another operator. A variable whose type the editor cannot resolve, such as
+a `{{trigger.…}}` field, is not checked.
+
 ### Node spacing, width and stroke
 
 Built-in node templates and `NodePanel` draw nodes 258px wide instead of 241px,

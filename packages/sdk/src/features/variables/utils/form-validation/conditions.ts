@@ -1,7 +1,13 @@
+import type { VariableTypePrimitive } from '@workflow-builder/types/variables/variables';
+
 import type { DynamicCondition } from '../../../../types/controls';
+import { getIsStringNumber } from '../../../../utils/validation/get-is-string-number';
+import { getSingleVariableTypeIfPossible } from '../../actions/get-single-variable-type-if-possible';
 import { getStringVariableTypeIfPossible } from '../../actions/get-string-variable-type-if-possible';
-import { numberComparisonsOperators } from '../../constants';
+import { comparisonOperatorsByPrimitiveType } from '../../constants';
 import { getIsWrongTypeButAcceptable } from '../get-is-wrong-type-but-acceptable';
+import { getVariableTypeIfPrimitive } from '../guards/get-variable-type-if-primitive';
+import { getIsStringVariableReference } from '../keys/get-is-string-variable-reference';
 
 export function conditionsToDependencies(conditions: DynamicCondition[]): string[] {
   return conditions.reduce((stack: string[], condition) => {
@@ -15,6 +21,19 @@ export function conditionsToDependencies(conditions: DynamicCondition[]): string
 
     return stack;
   }, []);
+}
+
+function getKnownTypeIfPossible(value: string | undefined): VariableTypePrimitive | undefined {
+  if (getIsStringNumber(value)) {
+    return 'number';
+  }
+
+  const singleType = getSingleVariableTypeIfPossible(value);
+  if (singleType) {
+    return getVariableTypeIfPrimitive(singleType);
+  }
+
+  return getIsStringVariableReference(value) ? undefined : 'string';
 }
 
 export type ConditionErrors = {
@@ -44,11 +63,16 @@ export function getConditionErrors(condition: Partial<DynamicCondition>): Condit
     }
   }
 
-  if (xType === 'number') {
-    const isNumberComparison =
-      condition.comparisonOperator && numberComparisonsOperators.includes(condition.comparisonOperator);
+  const xKnownType = getKnownTypeIfPossible(condition.x);
 
-    if (!isNumberComparison) {
+  if (xKnownType) {
+    const { comparisonOperator } = condition;
+    const doesOperatorFit =
+      comparisonOperator === undefined
+        ? xKnownType !== 'number'
+        : comparisonOperatorsByPrimitiveType[xKnownType].includes(comparisonOperator);
+
+    if (!doesOperatorFit) {
       validity.comparisonOperator = true;
     }
   }
