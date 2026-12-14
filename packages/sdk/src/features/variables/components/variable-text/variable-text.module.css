@@ -255,6 +255,10 @@
   overflow-y: auto;
 }
 
+.multiLine .input.input--rows {
+  min-height: auto;
+}
+
 .multiLine .highlighter {
   white-space: pre-wrap;
   word-wrap: break-word;

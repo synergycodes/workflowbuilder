@@ -15,7 +15,7 @@ import { ControlWrapper } from '../control-wrapper';
 
 function VariableTextAreaControl(props: VariableTextAreaControlProps) {
   const { data, handleChange, path, errors, enabled, uischema, schema } = props;
-  const { placeholder, variablesTypes, disabled, spaceAfterVariable } = uischema;
+  const { placeholder, minRows, variablesTypes, disabled, spaceAfterVariable } = uischema;
   const { type } = schema;
   const selection = useSingleSelectedElement();
   const { suggestionGroups, variablesKey } = useNodeVariables(selection?.node?.id, {
@@ -48,7 +48,7 @@ function VariableTextAreaControl(props: VariableTextAreaControlProps) {
         variant="text-area"
         suggestionGroups={suggestionGroups}
         hasError={errors.length > 0}
-        mentionsInputProps={{ disabled: isDisabled, placeholder }}
+        mentionsInputProps={{ disabled: isDisabled, placeholder, rows: minRows }}
         mentionProps={{ appendSpaceOnAdd: spaceAfterVariable }}
       />
     </ControlWrapper>

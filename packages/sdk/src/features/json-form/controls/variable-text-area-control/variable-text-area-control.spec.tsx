@@ -16,7 +16,7 @@ vi.mock('../../../variables/hooks/use-node-variables', () => ({
 
 type Middleware = NonNullable<ComponentProps<typeof JsonForms>['middleware']>;
 
-function renderField(initial: string, spaceAfterVariable?: boolean) {
+function renderField(initial: string, options: { spaceAfterVariable?: boolean; minRows?: number } = {}) {
   const form: { data?: unknown } = {};
   const track: Middleware = (state, action, reduce) => {
     const next = reduce(state, action);
@@ -26,7 +26,7 @@ function renderField(initial: string, spaceAfterVariable?: boolean) {
   render(
     <JsonForms
       schema={{ type: 'object', properties: { field: { type: 'string' } } }}
-      uischema={{ type: 'VariableTextArea', scope: '#/properties/field', spaceAfterVariable } as never}
+      uischema={{ type: 'VariableTextArea', scope: '#/properties/field', ...options } as never}
       data={{ field: initial }}
       renderers={[variableTextAreaControlRenderer]}
       middleware={track}
@@ -64,11 +64,21 @@ describe('VariableTextAreaControl', () => {
   ])(
     'with spaceAfterVariable %s, picking a variable into "%s" at %i stores "%s"',
     async (option, initial, at, stored) => {
-      const { input, form } = renderField(initial, option);
+      const { input, form } = renderField(initial, { spaceAfterVariable: option });
 
       await pickVariableAt(input, at);
 
       expect(form.data).toEqual({ field: stored });
     },
   );
+
+  it.each([
+    [4, '4', true],
+    [undefined, null, false],
+  ])('with minRows %s gives the textarea rows %s, lifting the CSS min-height: %s', (minRows, rows, lifted) => {
+    const { input } = renderField('', { minRows });
+
+    expect(input.getAttribute('rows')).toBe(rows);
+    expect(input.className.includes('input--rows')).toBe(lifted);
+  });
 });

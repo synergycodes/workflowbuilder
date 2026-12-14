@@ -279,6 +279,8 @@ export function VariableText({
     ...restMentionProps
   } = mentionProps ?? {};
 
+  const hasRows = mentionsInputProps?.rows !== undefined;
+
   const classNames = useMemo(() => {
     const base = singleLine ? singleLineClassNames : multiLineClassNames;
 
@@ -293,8 +295,9 @@ export function VariableText({
     return {
       ...base,
       control,
+      input: hasRows ? `${base.input} ${styles['input--rows']}` : base.input,
     };
-  }, [className, hasError, singleLine]);
+  }, [className, hasError, hasRows, singleLine]);
 
   return (
     <MentionsInput
