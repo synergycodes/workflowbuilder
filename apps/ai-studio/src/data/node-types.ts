@@ -2,6 +2,7 @@ import type { PaletteItemOrGroup } from '@workflowbuilder/sdk';
 
 import { aiAgentPaletteItem } from '../nodes/ai-agent';
 import { decisionPaletteItem } from '../nodes/decision';
+import { delayPaletteItem } from '../nodes/delay';
 import { humanDecisionPaletteItem } from '../nodes/human-decision';
 import { reviewPaletteItem } from '../nodes/review';
 import { triggerPaletteItem } from '../nodes/trigger';
@@ -17,6 +18,7 @@ export const aiStudioNodeTypes: PaletteItemOrGroup[] = [
       decisionPaletteItem,
       humanDecisionPaletteItem,
       reviewPaletteItem,
+      delayPaletteItem,
       visualizePaletteItem,
     ],
   },

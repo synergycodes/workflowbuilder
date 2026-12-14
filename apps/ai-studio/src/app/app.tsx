@@ -9,6 +9,7 @@ import logoDark from '../assets/workflow-builder-logo-white.svg';
 import logoLight from '../assets/workflow-builder-logo.svg';
 import { responseControlRenderer } from '../components/ai-agent/response-control';
 import { AiStudioControls } from '../components/controls/ai-studio-controls';
+import { delayPeriodRenderer } from '../components/delay/delay-period-control';
 import { DisclaimerModal } from '../components/disclaimer/disclaimer-modal';
 import { ExecutionLogPanel } from '../components/execution/log-panel';
 import { deadlineFieldRenderer } from '../components/human-decision/deadline-field/deadline-field-control';
@@ -34,6 +35,7 @@ const jsonForm = {
     decisionFieldsRenderer,
     decisionActionsRenderer,
     deadlineFieldRenderer,
+    delayPeriodRenderer,
   ],
 };
 
