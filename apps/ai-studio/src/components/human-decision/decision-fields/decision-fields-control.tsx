@@ -26,12 +26,16 @@ import { predecessorsOf, resolveProposalSource } from '../../../utils/human-deci
 import { Hint, type HintVariant } from '../hint/hint';
 import { FieldModeRow } from './field-mode-row';
 
-// The backend refuses a Human task with no predecessor, so `unconnected` may say Run won't start;
+// The backend refuses a Human task with nothing to judge, so `unconnected` and `unconnectedDelay` may say Run won't start;
 // nothing refuses an empty form yet, so `noFields` promises nothing about Run.
 export const SOURCE_HINTS = {
   unconnected: {
     variant: 'neutral',
     text: "Nothing leads into this block yet. Connect a block before it - its output fields will appear here (e.g. the AI step). Run won't start until this block has an incoming connection.",
+  },
+  unconnectedDelay: {
+    variant: 'neutral',
+    text: "Nothing leads into the Delay in front of this block yet. Connect a block before the Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
   },
   ambiguous: {
     variant: 'neutral',

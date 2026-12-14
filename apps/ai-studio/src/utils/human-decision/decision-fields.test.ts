@@ -96,7 +96,7 @@ describe('sourceHintOf', () => {
       [storedOnly],
       'ambiguous',
     ],
-    ['a Delay in front with nothing in front of it', { error: 'no_predecessor' }, 1, [storedOnly], undefined],
+    ['a Delay in front with nothing in front of it', { error: 'no_predecessor' }, 1, [storedOnly], 'unconnectedDelay'],
     [
       'several predecessors, none declared the source',
       { error: 'ambiguous_predecessor' },

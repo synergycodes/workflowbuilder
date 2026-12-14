@@ -32,8 +32,8 @@ export function fieldRows(outputSchema: unknown, schema: unknown): FieldRow[] {
   ];
 }
 
-/** Why no source supplies the list: nothing connected, several blocks in front with none declared (also behind a Delay), or no field the form can show. */
-export type SourceHint = 'unconnected' | 'ambiguous' | 'noFields';
+/** Why no source supplies the list: nothing connected, nothing in front of the Delay before it, several blocks in front with none declared (also behind a Delay), or no field the form can show. */
+export type SourceHint = 'unconnected' | 'unconnectedDelay' | 'ambiguous' | 'noFields';
 
 export function sourceHintOf(
   resolution: ProposalSourceResolution,
@@ -44,7 +44,10 @@ export function sourceHintOf(
     if (predecessorCount === 0) {
       return 'unconnected';
     }
-    return resolution.error === 'ambiguous_predecessor' || predecessorCount > 1 ? 'ambiguous' : undefined;
+    if (resolution.error === 'ambiguous_predecessor' || predecessorCount > 1) {
+      return 'ambiguous';
+    }
+    return resolution.error === 'no_predecessor' ? 'unconnectedDelay' : undefined;
   }
   return rows.some((row) => row.declaration !== undefined) ? undefined : 'noFields';
 }

@@ -428,6 +428,23 @@ describe('the decision fields control in the real properties panel', () => {
       expect(rowKeys()).toEqual(['refundAmount', 'orderDate', 'replyDraft', 'internalReasoning']);
     });
 
+    it('with nothing leading into the Delay, a neutral hint says to connect a block before the Delay', async () => {
+      await renderPanel([agent('draft-1', refundOutput), delay('wait-1'), human(stored)], [edge('wait-1')]);
+
+      expect(hints()).toEqual([SOURCE_HINTS.unconnectedDelay]);
+      expect(SOURCE_HINTS.unconnectedDelay.variant).toBe('neutral');
+      expect(rowLabels()).toEqual(['Reply draft (not in the source)']);
+    });
+
+    it('with nothing leading into the Delay, Run does not start, as the hint says: the backend refuses the snapshot', async () => {
+      await renderPanel([agent('draft-1', refundOutput), delay('wait-1'), human(stored)], [edge('wait-1')]);
+
+      const { nodes, edges } = useStore.getState();
+      const parsed = workflowSnapshotSchema.safeParse(structuredClone({ nodes, edges }));
+      expect(parsed.success).toBe(false);
+      expect(JSON.stringify(parsed.error?.issues)).toContain('source_missing');
+    });
+
     it('with several blocks leading into the Delay, the hint says several blocks lead in', async () => {
       await renderPanel(
         [agent('draft-1', refundOutput), agent('draft-2', refundOutput), delay('wait-1'), human(stored)],
