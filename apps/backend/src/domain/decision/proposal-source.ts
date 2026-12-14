@@ -4,7 +4,7 @@ import type { BaseNode, WorkflowEdgeDefinition } from '@workflow-builder/types/w
 
 import { DELAY_NODE_TYPE } from '../delay/delay-node';
 
-type GraphNode = Pick<BaseNode, 'id' | 'decisionRequest'> & { type?: string };
+type GraphNode = Pick<BaseNode, 'id' | 'type' | 'decisionRequest'>;
 type GraphEdge = Pick<WorkflowEdgeDefinition, 'sourceNodeId' | 'targetNodeId'>;
 
 export type UnresolvedSourceReason =
