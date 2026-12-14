@@ -8,13 +8,11 @@ import { humanDecisionPaletteItem } from '.';
 // SDK internals by path: the public API mounts these only inside a whole <WorkflowBuilder.Root>.
 import { registerCustomRenderers } from '../../../../../packages/sdk/src/features/json-form/extension-registry';
 import { NodeProperties } from '../../../../../packages/sdk/src/features/properties-bar/components/node-properties/node-properties';
-import {
-  EXPIRES_AFTER_PLACEHOLDER,
-  deadlineFieldRenderer,
-} from '../../components/human-decision/deadline-field/deadline-field-control';
+import { deadlineFieldRenderer } from '../../components/human-decision/deadline-field/deadline-field-control';
 import { decisionActionsRenderer } from '../../components/human-decision/decision-actions/decision-actions-control';
 import { decisionFieldsRenderer } from '../../components/human-decision/decision-fields/decision-fields-control';
 import { decisionFormRenderer } from '../../components/human-decision/decision-form/decision-form-control';
+import { PERIOD_PLACEHOLDER } from '../../components/period-input/period-input';
 import { resetExecution } from '../../stores/use-execution-store';
 import { EXPIRED_PORT } from '../../utils/human-decision/deadline';
 import { reviewPaletteItem } from '../review';
@@ -137,7 +135,7 @@ describe.each([
   { name: 'Review', item: reviewPaletteItem, request: reviewDecisionRequest },
 ])('the Deadline section of $name', ({ item, request }) => {
   const { panel, input } = mountPanelPerTest(item);
-  const expiresAfter = () => input(EXPIRES_AFTER_PLACEHOLDER);
+  const expiresAfter = () => input(PERIOD_PLACEHOLDER);
   const warning = () => panel.container.querySelector('[data-deadline-unwired]')?.textContent;
 
   it('a node saved before deadlines opens with Expires after empty', () => {
