@@ -47,6 +47,7 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
     .superRefine((snapshot, context) => {
       const nodes = snapshot.nodes.map((node) => ({
         id: node.id,
+        type: node.data.type,
         decisionRequest: node.data.properties?.decisionRequest,
       }));
       const edges = snapshot.edges.map((edge) => ({ sourceNodeId: edge.source, targetNodeId: edge.target }));
