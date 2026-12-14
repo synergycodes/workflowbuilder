@@ -151,6 +151,28 @@ describe('HumanDecisionNodeTemplate', () => {
     expect(container.textContent).not.toContain('Expired');
   });
 
+  it('shows the period after the Expired label, the whole of it on hover when it is cut short', () => {
+    const after = '{{trigger.settings.waitDays}}d';
+    render(
+      <HumanDecisionNodeTemplate
+        id="human-1"
+        icon="UserCheck"
+        label="Human decision"
+        description=""
+        data={{
+          ...data,
+          properties: { ...data.properties, decisionRequest: withDeadlineAfter(defaultDecisionRequest, after) },
+        }}
+      />,
+    );
+
+    const expiredRow = handles(container, 'source').at(-1)!.parentElement!;
+    const texts = [...expiredRow.querySelectorAll('span')].map((span) => span.textContent);
+
+    expect(texts).toEqual(['Expired', after]);
+    expect(expiredRow.querySelector(`[title="${after}"]`)).not.toBeNull();
+  });
+
   it('draws no second handle for a deadline that routes on an action port, which publish refuses', () => {
     render(
       <HumanDecisionNodeTemplate

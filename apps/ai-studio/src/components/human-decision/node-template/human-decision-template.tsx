@@ -16,12 +16,12 @@ import { memo, useMemo } from 'react';
 import styles from './human-decision-template.module.css';
 
 import type { HumanDecisionSchema } from '../../../nodes/human-decision/schema';
-import { deadlinePortOf } from '../../../utils/human-decision/deadline';
+import { deadlineAfterOf, deadlinePortOf } from '../../../utils/human-decision/deadline';
 import { DecisionWaitingFooter } from './decision-waiting-footer';
 
 type HumanDecisionProperties = NodeDataProperties<HumanDecisionSchema>;
 
-type RoutedOutput = { label: string; port: string };
+type RoutedOutput = { label: string; port: string; detail?: string };
 
 // One handle per action with a port, so the port a decision routes on is written once, in the request.
 function routedActions(decisionRequest: unknown): RoutedOutput[] {
@@ -43,7 +43,7 @@ function routedOutputs(decisionRequest: unknown): RoutedOutput[] {
   const actions = routedActions(decisionRequest);
   const expiredPort = deadlinePortOf(decisionRequest);
   if (expiredPort === undefined || actions.some(({ port }) => port === expiredPort)) return actions;
-  return [...actions, { label: 'Expired', port: expiredPort }];
+  return [...actions, { label: 'Expired', port: expiredPort, detail: deadlineAfterOf(decisionRequest) }];
 }
 
 export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionProperties>(
@@ -79,9 +79,14 @@ export const HumanDecisionNodeTemplate = defineNodeTemplate<HumanDecisionPropert
             <OptionalNodeContent nodeId={id}>
               {outputs.length > 0 && (
                 <div className={clsx(styles['actions'], { [styles['actions--vertical']]: isHorizontal })}>
-                  {outputs.map(({ label: outputLabel, port }) => (
+                  {outputs.map(({ label: outputLabel, port, detail }) => (
                     <div key={port} className={styles['action']}>
                       <span className={styles['action-label']}>{outputLabel}</span>
+                      {detail && (
+                        <span className={styles['action-detail']} title={detail}>
+                          {detail}
+                        </span>
+                      )}
                       <Handle id={port} type="source" position={isHorizontal ? Position.Right : Position.Bottom} />
                     </div>
                   ))}
