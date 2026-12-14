@@ -364,8 +364,6 @@ describe('workflowSnapshotSchema: decision requests', () => {
     expect(sourceIssues).toEqual([{ path, message: decisionIssueMessage(issue.code, issue.value) }]);
   });
 
-  // a ─┬─▶ wait (Delay) ─▶ review
-  // b ─┘
   function throughJoin(proposalSourceNodeId?: string) {
     return {
       nodes: [
