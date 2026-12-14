@@ -16,6 +16,7 @@ import { useSnackbarOffset } from '../../hooks/use-snackbar-offset';
 import { isDelayNode } from '../../nodes/delay';
 import { type RunStatus, toggleLog, useExecutionStore, waitingNodeIds } from '../../stores/use-execution-store';
 import { extractOutputText } from '../../utils/extract-output-text';
+import { formatDueTime } from '../../utils/format-due-time';
 import { ExecutionStatusIcon, type ExecutionStatusTone } from './execution-status-icon';
 
 const SKIP_REASON_LABEL: Record<NodeSkipReason, string> = {
@@ -56,14 +57,6 @@ function formatTime(isoTimestamp: string) {
   return new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
 }
 
-// "Another day" is relative to the event, not to now, so a replayed run reads the same.
-function formatDueTime(dueAt: string, eventTimestamp: string) {
-  const due = new Date(dueAt);
-  if (due.toDateString() === new Date(eventTimestamp).toDateString()) return formatTime(dueAt);
-  const year = due.getFullYear() === new Date(eventTimestamp).getFullYear() ? {} : { year: 'numeric' as const };
-  return due.toLocaleString([], { day: 'numeric', month: 'short', ...year, ...TIME_FORMAT });
-}
-
 // Branch names and join counts come from the diagram until the events carry them (follow-up: execution-log-branch-payloads).
 function eventMessage(event: ExecutionEvent, state: DiagramState): string {
   const { message } = EVENT_LOOK[event.type];
@@ -74,13 +67,13 @@ function eventMessage(event: ExecutionEvent, state: DiagramState): string {
     case 'node_waiting': {
       const dueAt = event.payload?.dueAt;
       if (isDelayNode(state.nodes, event.nodeId)) {
-        return dueAt === undefined ? 'Waiting' : `Waiting until ${formatDueTime(dueAt, event.timestamp)}`;
+        return dueAt === undefined ? 'Waiting' : `Waiting until ${formatDueTime(dueAt, event.timestamp, TIME_FORMAT)}`;
       }
-      return dueAt === undefined ? message : `${message} — due ${formatDueTime(dueAt, event.timestamp)}`;
+      return dueAt === undefined ? message : `${message} — due ${formatDueTime(dueAt, event.timestamp, TIME_FORMAT)}`;
     }
     case 'node_deadline_changed': {
-      const newDue = formatDueTime(event.payload.dueAt, event.timestamp);
-      const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp);
+      const newDue = formatDueTime(event.payload.dueAt, event.timestamp, TIME_FORMAT);
+      const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp, TIME_FORMAT);
       const by = event.payload.changedBy === undefined ? '' : ` · by ${event.payload.changedBy}`;
       return `${message} — now ${newDue}, was ${previousDue}${by}`;
     }
