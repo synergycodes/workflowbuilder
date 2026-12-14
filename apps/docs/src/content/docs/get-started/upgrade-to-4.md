@@ -847,6 +847,10 @@ the theme controlled: the editor shows that value and does not store its own. Ad
 
 Without `onThemeChange`, the theme is fixed at the value you pass.
 
+A host that draws its own screens outside the Root, such as a loading screen or an error
+boundary, has no editor element to read the theme from. Control the theme with `theme` and
+`onThemeChange`, so the value is yours to use there.
+
 ### Removed and renamed tokens, and `<html lang>`
 
 Chip color tokens now come in `bg` / `fg` pairs. A `var()` of an old name

@@ -264,15 +264,17 @@ This renders, left to right: `ReadOnlySwitch`, `ShareButton`, the rebuilt `Theme
 Every `…Content` component accepts an optional `place`, `'before'` by default (as in every example above) or `'after'`. `place="after"` renders past the area's whole built-in group. In `EditorHeaderControlsContent` the after-content still stands ahead of the ⋮ menu that a narrow editor header shows. In the sidebar headers it becomes a second full-width row at the end of the header, under the tabs when the properties panel shows them. Either way, content lands before or after the whole built-in group as one block; it can never land between two built-in controls.
 
 ```tsx
+import { ArrowClockwise, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { EditorHeaderToolsContent } from '@workflowbuilder/sdk';
+import { NavButton } from '@workflowbuilder/ui';
 
 <EditorHeaderToolsContent place="after">
-  <UndoButton />
-  <RedoButton />
+  <NavButton size="s" tooltip="Undo" prefixIcon={<ArrowCounterClockwise />} onClick={undo} />
+  <NavButton size="s" tooltip="Redo" prefixIcon={<ArrowClockwise />} onClick={redo} />
 </EditorHeaderToolsContent>;
 ```
 
-With the built-in Save button visible, this renders the editor header's tools group as `[Save][Undo][Redo]`.
+With the built-in Save button visible, this renders the editor header's tools group as `[Save][Undo][Redo]`. The buttons are `size="s"`, as the built-in Save button is; the default `m` is 4px taller.
 
 ### A plugin that adds UI
 
