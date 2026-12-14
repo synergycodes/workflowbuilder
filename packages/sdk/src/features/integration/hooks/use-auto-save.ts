@@ -19,6 +19,15 @@ export function useAutoSave() {
 
   const { onSave } = useContext(IntegrationContext);
 
+  useEffect(
+    () => () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     // For example nodeDragStart
     const shouldSkipAutoSave = SKIP_AUTO_SAVE_CHECK_FOR_EVENTS.includes(lastChangeName);

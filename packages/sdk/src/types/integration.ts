@@ -51,8 +51,9 @@ export type OnSaveParams = { isAutoSave?: boolean };
 
 /**
  * Resolution of a save attempt — three documented values: `'success'`
- * (committed), `'error'` (failed), `'alreadyStarted'` (a save was
- * already in flight and the new request was coalesced).
+ * (committed), `'error'` (failed), `'alreadyStarted'` (an automatic save
+ * found a save already in flight and was coalesced into it). `save()` waits
+ * for the save in flight, then saves; do not call it from `onDataSave`.
  *
  * Today's runtime treats every non-empty resolution as "the save
  * finished" and surfaces the success-style snackbar — so all three

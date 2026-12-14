@@ -1,10 +1,11 @@
 import { render } from '@testing-library/react';
 import { act, useContext } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { OnSave } from '../../../../../types/integration';
+import type { DidSaveStatus, OnSave } from '../../../../../types/integration';
 import { trackFutureChange } from '../../../../changes-tracker/stores/use-changes-tracker-store';
 import {
+  getStoreDataSnapshot,
   getStoreSavingStatus,
   hasUnsavedChanges,
   setStoreSavedData,
@@ -149,15 +150,107 @@ describe('IntegrationContextWrapper', () => {
     expect(vi.mocked(trackFutureChange)).not.toHaveBeenCalled();
   });
 
-  it('returns alreadyStarted without calling onSave when already saving', async () => {
-    vi.mocked(getStoreSavingStatus).mockReturnValue('saving');
-    const mockOnSave = vi.fn();
-    const onSave = renderAndGetOnSave(mockOnSave);
+  describe('a save in flight', () => {
+    let snapshot: string;
+    let settleFirst!: (status: DidSaveStatus) => void;
+    let rejectFirst!: (error: Error) => void;
+    let mockOnSave: Mock<OnSave>;
 
-    const result = await act(() => onSave());
+    beforeEach(() => {
+      let status: ReturnType<typeof getStoreSavingStatus> = 'waiting';
+      vi.mocked(getStoreSavingStatus).mockImplementation(() => status);
+      vi.mocked(setStoreSavingStatus).mockImplementation((next) => {
+        status = next;
+      });
+      snapshot = 'v1';
+      vi.mocked(getStoreDataSnapshot).mockImplementation(() => snapshot);
+      mockOnSave = vi
+        .fn<OnSave>()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              settleFirst = resolve;
+              rejectFirst = reject;
+            }),
+        )
+        .mockResolvedValue('success');
+    });
 
-    expect(result).toBe('alreadyStarted');
-    expect(mockOnSave).not.toHaveBeenCalled();
+    afterEach(() => {
+      vi.mocked(getStoreSavingStatus).mockReset();
+      vi.mocked(setStoreSavingStatus).mockReset();
+      vi.mocked(getStoreDataSnapshot).mockReset();
+    });
+
+    function renderWithSaveInFlight() {
+      let onSave!: OnSave;
+      function Consumer() {
+        onSave = useContext(IntegrationContext).onSave;
+        return null;
+      }
+      const view = render(
+        <IntegrationContextWrapper onSave={mockOnSave} autoSave>
+          <Consumer />
+        </IntegrationContextWrapper>,
+      );
+      const first = onSave({ isAutoSave: true });
+
+      return { view, onSave, first };
+    }
+
+    it('a manual save during a save in flight waits, then saves the canvas as it is then', async () => {
+      const { onSave, first } = renderWithSaveInFlight();
+      snapshot = 'v2';
+
+      const second = onSave();
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+      settleFirst('success');
+
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(setStoreSavedData)).toHaveBeenLastCalledWith('v2');
+      expect(await first).toBe('success');
+    });
+
+    it('an automatic save during a save in flight resolves alreadyStarted without calling onSave', async () => {
+      const { onSave } = renderWithSaveInFlight();
+
+      expect(await onSave({ isAutoSave: true })).toBe('alreadyStarted');
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a manual save waiting on a save in flight resolves error without calling onSave once the wrapper unmounts', async () => {
+      const { view, onSave } = renderWithSaveInFlight();
+
+      const second = onSave();
+      view.unmount();
+      settleFirst('success');
+
+      expect(await second).toBe('error');
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a manual save waiting on a failed save in flight still saves and returns its own result', async () => {
+      const { onSave } = renderWithSaveInFlight();
+
+      const second = onSave();
+      settleFirst('error');
+
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
+    });
+
+    it('a manual save waiting on a save in flight that throws resolves without calling onSave again', async () => {
+      const { onSave, first } = renderWithSaveInFlight();
+      first.catch(() => {});
+      mockOnSave.mockClear();
+
+      const second = onSave();
+      rejectFirst(new Error('integration threw'));
+
+      expect(await second).toBe('alreadyStarted');
+      expect(mockOnSave).not.toHaveBeenCalled();
+    });
   });
 
   it('sets status to saving before calling onSave', async () => {
