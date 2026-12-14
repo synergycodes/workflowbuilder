@@ -80,14 +80,35 @@ describe('sourceHintOf', () => {
   const storedOnly: FieldRow = { key: 'replyDraft', title: 'Reply draft', declaration: undefined };
 
   it.each([
-    ['nothing connected', undefined, 0, [storedOnly], 'unconnected'],
-    ['one predecessor, not resolved as the source', undefined, 1, [storedOnly], undefined],
-    ['several predecessors, none declared the source', undefined, 2, [storedOnly], 'ambiguous'],
-    ['a source that declares fields', 'draft-1', 1, [declared, storedOnly], undefined],
-    ['a source that declares none', 'draft-1', 1, [storedOnly], 'noFields'],
-    ['a source that declares none, nothing stored', 'draft-1', 1, [], 'noFields'],
-  ] as const)('%s', (_case, sourceId, predecessorCount, rows, hint) => {
-    expect(sourceHintOf(sourceId, predecessorCount, rows)).toBe(hint);
+    ['nothing connected', { error: 'no_predecessor' }, 0, [storedOnly], 'unconnected'],
+    [
+      'a named source that is not in front, nothing connected',
+      { error: 'explicit_source_not_a_predecessor' },
+      0,
+      [storedOnly],
+      'unconnected',
+    ],
+    ['a named source that is not in front', { error: 'explicit_source_not_a_predecessor' }, 1, [storedOnly], undefined],
+    ['a Delay in front with nothing in front of it', { error: 'no_predecessor' }, 1, [storedOnly], undefined],
+    [
+      'several predecessors, none declared the source',
+      { error: 'ambiguous_predecessor' },
+      2,
+      [storedOnly],
+      'ambiguous',
+    ],
+    [
+      'a Delay in front with several blocks in front of it',
+      { error: 'ambiguous_predecessor' },
+      1,
+      [storedOnly],
+      'ambiguous',
+    ],
+    ['a source that declares fields', { sourceNodeId: 'draft-1' }, 1, [declared, storedOnly], undefined],
+    ['a source that declares none', { sourceNodeId: 'draft-1' }, 1, [storedOnly], 'noFields'],
+    ['a source that declares none, nothing stored', { sourceNodeId: 'draft-1' }, 1, [], 'noFields'],
+  ] as const)('%s', (_case, resolution, predecessorCount, rows, hint) => {
+    expect(sourceHintOf(resolution, predecessorCount, rows)).toBe(hint);
   });
 
   it('a source that declares only fields the form cannot show', () => {
@@ -96,7 +117,7 @@ describe('sourceHintOf', () => {
       properties: { lines: { type: 'array', items: { type: 'string' } }, quantity: { type: ['integer', 'null'] } },
     };
 
-    expect(sourceHintOf('draft-1', 1, fieldRows(unshowable, empty))).toBe('noFields');
+    expect(sourceHintOf({ sourceNodeId: 'draft-1' }, 1, fieldRows(unshowable, empty))).toBe('noFields');
   });
 });
 
