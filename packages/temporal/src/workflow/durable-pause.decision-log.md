@@ -2,7 +2,7 @@
 
 ### Proposed by: Piotr Błaszczyk
 
-### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (the deadline under the gate, one due-time change at a time per step)
+### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (the deadline under the gate, one due-time change at a time per step), 14.12.2026 (the server's 100-year timer cap)
 
 Context: a node executor can return `{ waiting: true }`; the graph runner parks that
 step on `ActivityRunnerPort.awaitResolution` and resumes with the completion the
@@ -113,6 +113,10 @@ absolute `dueAtMs` (workflow time) in the step's wait state, puts it in `node_wa
   from 0 to `MAX_DURATION_MS`, the protobuf Duration ceiling, since it comes from any executor and
   the server refuses a longer timer. Otherwise the step fails with `deadline_invalid` and emits no
   `node_waiting`. Test: `an afterMs %s fails the node before it parks`.
+- **The server caps a timer at 100 years (14.12.2026).** A timer longer than 36500 days is
+  recorded as `3153600000s` (seen on server 1.29.3, for a deadline and for a moved due time), so
+  the step expires then while `dueAt` still names the later time. Both checks keep the protobuf
+  ceiling: no step waits a century, and a second limit would buy nothing. No test covers it.
 - **The wait is a loop, and the state decides.** Each turn re-reads `dueAtMs` from the wait
   state: a state no longer `waiting` stops the loop, a due time already reached writes the
   expiry, and otherwise `condition()` waits for a verdict or a changed due time, at most until
@@ -176,8 +180,8 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
 - **Refusal order.** Shape and date first (`deadline_change_malformed`), then unknown step
   (`deadline_for_unknown_node`), no wait state (`node_not_waiting`), resolved
   (`deadline_already_resolved`, by a verdict or by the timer), no due time (`deadline_missing`:
-  a wait without a deadline), and last `deadline_out_of_range`, further ahead than a Temporal
-  timer can wait (`MAX_DURATION_MS`). A closed run fails at the server, which the client answers
+  a wait without a deadline), and last `deadline_out_of_range`, further ahead than the protobuf
+  Duration ceiling (`MAX_DURATION_MS`). A closed run fails at the server, which the client answers
   `run_not_found`. Tests: `checks in the declared order`,
   `refuses a due time further ahead than Temporal allows with deadline_out_of_range`,
   `a change after expiry is refused with deadline_already_resolved`,
