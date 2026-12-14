@@ -119,6 +119,8 @@ export type VariableTextControlElement = Override<
   {
     type: 'VariableText';
     variablesTypes?: VariableType[];
+    /** Insert a space after a variable picked from the suggestions. Affects insertion only. Default: `true`. */
+    spaceAfterVariable?: boolean;
   } & Pick<InputProps, 'placeholder'>
 >;
 export type VariableTextControlProps = WBControlProps<string, VariableTextControlElement>;
@@ -128,6 +130,8 @@ export type VariableTextAreaControlElement = Override<
   {
     type: 'VariableTextArea';
     variablesTypes?: VariableType[];
+    /** Insert a space after a variable picked from the suggestions. Affects insertion only. Default: `true`. */
+    spaceAfterVariable?: boolean;
   } & Pick<TextAreaProps, 'placeholder' | 'minRows'>
 >;
 export type VariableTextAreaControlProps = WBControlProps<string, VariableTextAreaControlElement>;
