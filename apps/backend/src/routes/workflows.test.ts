@@ -426,6 +426,18 @@ const invalidDeadlineSnapshot = snapshotWithDecisionActions(
   { deadline: { ...routeDeadline, after: '0s' } },
 );
 
+function delaySnapshot(properties: Record<string, unknown>) {
+  return {
+    nodes: [
+      { id: 'src', data: { type: 'product/any' } },
+      { id: 'wait', data: { type: 'ai-studio/delay', properties } },
+    ],
+    edges: [{ id: 'e1', source: 'src', target: 'wait' }],
+  };
+}
+
+const wrongPeriodDelaySnapshot = delaySnapshot({ after: 'soon' });
+
 type InvalidSnapshotBody = {
   code: string;
   details: { path: (string | number)[]; code?: string; domainCode?: string; params?: Record<string, string> }[];
@@ -566,6 +578,45 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     expect(databaseMock.update).not.toHaveBeenCalled();
   });
 
+  it('publishes and executes a Delay with a valid period', async () => {
+    const draftJson = delaySnapshot({ after: '2d' });
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
+    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, publishedJson: draftJson }]));
+    captureExecuteInsert();
+
+    const publishResponse = await publish(allowAllApp());
+    const executeResponse = await jsonRequest(allowAllApp(), '/api/workflows/w-1/execute', 'POST', {
+      sourceVersion: 'draft',
+    });
+
+    expect(publishResponse.status).toBe(200);
+    expect(executeResponse.status).toBe(202);
+  });
+
+  it.each([
+    { domainCode: 'deadline_format', properties: { after: 'soon' }, at: ['after'] },
+    {
+      domainCode: 'delay_with_decision_request',
+      properties: {
+        after: '2d',
+        decisionRequest: { version: 1, actions: [approve], schema: { type: 'object', properties: {} } },
+      },
+      at: ['decisionRequest'],
+    },
+  ])('refuses a Delay with $domainCode and writes nothing', async ({ domainCode, properties, at }) => {
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson: delaySnapshot(properties) }]));
+
+    const response = await publish(allowAllApp());
+    const body = (await response.json()) as InvalidSnapshotBody;
+
+    expect(response.status).toBe(400);
+    expect(body.code).toBe('invalid_snapshot');
+    expect(body.details).toEqual([
+      expect.objectContaining({ path: ['nodes', 1, 'data', 'properties', ...at], domainCode }),
+    ]);
+    expect(databaseMock.update).not.toHaveBeenCalled();
+  });
+
   it('accepts a draft with a valid decision request and returns the row', async () => {
     const published = { ...fakeWorkflow, draftJson: validDecisionSnapshot, publishedJson: validDecisionSnapshot };
     databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson: validDecisionSnapshot }]));
@@ -619,6 +670,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     { name: 'a broken decision request', draftJson: sharedPortSnapshot },
     { name: 'a decision request without a port', draftJson: portlessResumeSnapshot },
     { name: 'a decision request with a deadline publish refuses', draftJson: invalidDeadlineSnapshot },
+    { name: 'a Delay with a wrong period', draftJson: wrongPeriodDelaySnapshot },
     { name: 'an empty string', draftJson: '' },
     { name: 'zero', draftJson: 0 },
     { name: 'false', draftJson: false },

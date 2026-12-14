@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type DecisionIssueCode, decisionIssueMessage } from '../decision/decision-issues';
 import { mapToExecutionModel } from './from-integration-data';
-import { workflowSnapshotSchema } from './snapshot-schema';
+import { admittedSnapshotSchema, workflowSnapshotSchema } from './snapshot-schema';
 
 describe('workflowSnapshotSchema', () => {
   it('accepts a structurally valid snapshot regardless of node type vocabulary', () => {
@@ -409,6 +409,67 @@ describe('workflowSnapshotSchema: decision requests', () => {
     const snapshot = { nodes: [node('src', { errorPolicy: 'continue' })], edges: [] };
 
     expect(issuePaths(snapshot)).toEqual([]);
+  });
+});
+
+function delayNode(id: string, properties: Record<string, unknown>) {
+  return { id, data: { type: 'ai-studio/delay', properties } };
+}
+
+function admittedIssuesOf(snapshot: unknown): { path: string; message: string }[] {
+  const result = admittedSnapshotSchema.safeParse(snapshot);
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message }));
+}
+
+describe('admittedSnapshotSchema: Delay steps', () => {
+  it.each(['2d', '1.5h', '{{trigger.waitDays}}d', "{{trigger.waitDays | default:'2'}}d"])(
+    'accepts the period %s',
+    (after) => {
+      expect(admittedIssuesOf({ nodes: [delayNode('wait', { after })], edges: [] })).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['an empty period', { after: '' }],
+    ['no period', {}],
+    ['a word', { after: 'soon' }],
+    ['a space before the unit', { after: '2 d' }],
+    ['a reference outside every namespace', { after: '{{waitDays}}d' }],
+    ['a negative period', { after: '-1d' }],
+    ['a fixed zero', { after: '0d' }],
+  ])('refuses %s at the period', (_name, properties) => {
+    expect(admittedIssuesOf({ nodes: [delayNode('wait', properties)], edges: [] })).toEqual([
+      { path: 'nodes.0.data.properties.after', message: decisionIssueMessage('deadline_format') },
+    ]);
+  });
+
+  it('refuses a decision request on a Delay', () => {
+    const decisionRequest = {
+      version: 1,
+      schema: { type: 'object', properties: {} },
+      actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
+    };
+    const snapshot = {
+      nodes: [node('src'), delayNode('wait', { after: '2d', decisionRequest })],
+      edges: [edge('src', 'wait')],
+    };
+
+    expect(admittedIssuesOf(snapshot)).toEqual([
+      {
+        path: 'nodes.1.data.properties.decisionRequest',
+        message: decisionIssueMessage('delay_with_decision_request'),
+      },
+    ]);
+  });
+
+  it('leaves a period alone on a node of any other type', () => {
+    expect(admittedIssuesOf({ nodes: [node('other', { after: 'soon' })], edges: [] })).toEqual([]);
+  });
+
+  it('the shape a stored run is read with leaves a Delay alone', () => {
+    expect(issuesOf({ nodes: [delayNode('wait', { after: 'soon' })], edges: [] })).toEqual([]);
   });
 });
 
