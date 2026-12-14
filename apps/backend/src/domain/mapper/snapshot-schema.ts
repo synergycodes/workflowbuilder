@@ -83,21 +83,20 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
 export const admittedSnapshotSchema = workflowSnapshotSchema.superRefine((snapshot, context) => {
   for (const [index, node] of snapshot.nodes.entries()) {
     const properties = node.data.properties;
+    const propertiesPath = ['nodes', index, 'data', 'properties'];
     if (node.data.type === DELAY_NODE_TYPE) {
       const after = properties?.['after'];
       if (typeof after !== 'string' || !isDeadlineAfter(after)) {
-        context.addIssue(decisionIssue('deadline_format', ['nodes', index, 'data', 'properties', 'after']));
+        context.addIssue(decisionIssue('deadline_format', [...propertiesPath, 'after']));
       }
       if (properties?.decisionRequest !== undefined) {
-        context.addIssue(
-          decisionIssue('delay_with_decision_request', ['nodes', index, 'data', 'properties', 'decisionRequest']),
-        );
+        context.addIssue(decisionIssue('delay_with_decision_request', [...propertiesPath, 'decisionRequest']));
       }
     }
 
     const request = properties?.decisionRequest;
     if (request === undefined) continue;
-    for (const issue of deadlineIssues(request, ['nodes', index, 'data', 'properties', 'decisionRequest'])) {
+    for (const issue of deadlineIssues(request, [...propertiesPath, 'decisionRequest'])) {
       context.addIssue(issue);
     }
   }
