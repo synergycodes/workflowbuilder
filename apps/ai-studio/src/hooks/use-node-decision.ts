@@ -3,8 +3,7 @@ import { useStore } from '@workflowbuilder/sdk';
 import type { ExecutionEvent } from '@workflow-builder/types/workflow-execution/execution-events';
 
 import { type DecisionDraft, type DecisionWait, useExecutionStore, waitKey } from '../stores/use-execution-store';
-
-type EdgeLike = { source: string; target: string };
+import { resolveProposalSource } from '../utils/human-decision/proposal-source';
 
 type DecisionRun = {
   wait: DecisionWait;
@@ -22,27 +21,16 @@ export function attemptOf(events: ExecutionEvent[], nodeId: string): number {
   return events.filter((event) => event.type === 'node_waiting' && event.nodeId === nodeId).length;
 }
 
-// The backend's rule at execute: the declared source, else the one predecessor other than the node itself. It reads
-// the canvas, which is read-only while a run is shown (see useRunLocksCanvas for the exceptions).
-export function proposalSourceIdOf(
-  declared: string | undefined,
-  edges: EdgeLike[],
-  nodeId: string,
-): string | undefined {
-  if (declared !== undefined) {
-    return declared;
-  }
-  const incoming = edges.filter((edge) => edge.target === nodeId && edge.source !== nodeId);
-  const sources = new Set(incoming.map((edge) => edge.source));
-  return sources.size === 1 ? [...sources][0] : undefined;
-}
-
 export function useNodeDecision(nodeId: string | undefined, proposalSourceNodeId: string | undefined): NodeDecision {
   const nodeState = useExecutionStore((state) => (nodeId === undefined ? undefined : state.nodeStates[nodeId]));
   const executionId = useExecutionStore((state) => state.executionId);
   const attempt = useExecutionStore((state) => (nodeId === undefined ? 0 : attemptOf(state.events, nodeId)));
-  const edges = useStore((state) => state.edges);
-  const sourceId = nodeId === undefined ? undefined : proposalSourceIdOf(proposalSourceNodeId, edges, nodeId);
+  // Reads the canvas, which is read-only while a run is shown (see useRunLocksCanvas for the exceptions).
+  const sourceId = useStore((state) =>
+    nodeId === undefined
+      ? undefined
+      : resolveProposalSource(state.nodes, state.edges, nodeId, proposalSourceNodeId).sourceNodeId,
+  );
   const sourceOutput = useExecutionStore((state) =>
     sourceId === undefined ? undefined : state.nodeStates[sourceId]?.output,
   );
