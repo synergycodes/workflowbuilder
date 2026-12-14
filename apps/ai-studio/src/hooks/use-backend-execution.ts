@@ -38,6 +38,24 @@ async function workflowToRun(nodes: unknown[], edges: unknown[], targetWorkflowI
   return id;
 }
 
+type IssueDetail = { path?: unknown; message?: unknown };
+
+function labelOf(node: unknown): string | undefined {
+  const label = (node as { data?: { properties?: { label?: unknown } } } | undefined)?.data?.properties?.label;
+  return typeof label === 'string' && label !== '' ? label : undefined;
+}
+
+// The snapshot's nodes arrive in the order they were sent, so a `nodes` index finds the step's label.
+function refusalMessage(body: { message?: string; details?: IssueDetail[] }, nodes: unknown[]): string {
+  const first = Array.isArray(body.details) ? body.details[0] : undefined;
+  if (typeof first?.message !== 'string') return body.message ?? 'Execute failed';
+  const path = Array.isArray(first.path) ? first.path : [];
+  const label = path[0] === 'nodes' && typeof path[1] === 'number' ? labelOf(nodes[path[1]]) : undefined;
+  if (label === undefined) return first.message;
+  const field = path[2] === 'data' && path[3] === 'properties' ? path.slice(4).join('.') : '';
+  return `step "${label}"${field === '' ? '' : `, ${field}`}: ${first.message}`;
+}
+
 /** `onForget` runs once the client forgets the run: on Reset, and when Stop learns the server no longer has it. */
 export function useBackendExecution(onForget?: () => void) {
   const disconnectRef = useRef<(() => void) | null>(null);
@@ -91,8 +109,8 @@ export function useBackendExecution(onForget?: () => void) {
       });
 
       if (!execResponse.ok) {
-        const error = (await execResponse.json()) as { message?: string };
-        throw new Error(error.message ?? 'Execute failed');
+        const error = (await execResponse.json()) as { message?: string; details?: IssueDetail[] };
+        throw new Error(refusalMessage(error, nodes));
       }
 
       const { executionId: execId, streamUrl } = (await execResponse.json()) as {
