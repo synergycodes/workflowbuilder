@@ -10,7 +10,7 @@ import {
 import { useNodeVariables } from '../../../variables/hooks/use-node-variables';
 import type { VariableTextControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 function VariableTextControl(props: VariableTextControlProps) {
   const { data, handleChange, path, errors, enabled, uischema, schema } = props;

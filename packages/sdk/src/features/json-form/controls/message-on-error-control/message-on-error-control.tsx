@@ -2,7 +2,7 @@ import { Message } from '../../../../components/form/message/message';
 import { useTranslateIfPossible } from '../../../../hooks/use-translate-if-possible';
 import type { MessageOnErrorProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 function MessageOnErrorControl(props: MessageOnErrorProps) {
   const translateIfPossible = useTranslateIfPossible();
@@ -22,7 +22,7 @@ function MessageOnErrorControl(props: MessageOnErrorProps) {
   }
 
   return (
-    <ControlWrapper {...props}>
+    <ControlWrapper {...props} shouldShowError={false}>
       <Message variant="error">{message}</Message>
     </ControlWrapper>
   );

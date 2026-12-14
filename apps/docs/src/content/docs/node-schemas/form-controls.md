@@ -16,7 +16,7 @@ Every control accepts:
 | `label`                 | string         | no       | Caption shown above the field, with a `*` when the property is required. Without it the field has no caption: the property name is not used.                                      |
 | `disabled`              | boolean        | no       | `true` disables the field. Read-only mode disables every field regardless.                                                                                                        |
 | `rule`                  | object         | no       | Conditional show/hide/enable/disable. JsonForms [rule shape](https://jsonforms.io/docs/uischema/rules/). See [Conditional fields](/guides/add-a-custom-node/#conditional-fields). |
-| `errorIndicatorEnabled` | boolean        | no       | Default `true`. Set to `false` to suppress the per-field error icon.                                                                                                              |
+| `errorIndicatorEnabled` | boolean        | no       | Default `true`. Set to `false` to suppress the per-field error icon and message.                                                                                                  |
 
 `DynamicConditions`, `DecisionBranches` and `AiTools` ignore `label`.
 

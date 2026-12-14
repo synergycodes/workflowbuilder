@@ -9,7 +9,7 @@ import { useNodeVariables } from '../../../variables/hooks/use-node-variables';
 import { getBooleanIfPossible } from '../../../variables/utils/get-boolean-if-possible';
 import { getIsStringVariableReference } from '../../../variables/utils/keys/get-is-string-variable-reference';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 import type { VariableDynamicControlElement } from './type';
 
 type VariableDynamicControlProps = WBControlProps<string, VariableDynamicControlElement>;

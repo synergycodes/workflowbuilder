@@ -4,7 +4,7 @@ import { Icon } from '../../../../icon/icon';
 import type { PrimitiveFieldSchema } from '../../../../node/node-schema';
 import type { SelectControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 function SelectControl(props: SelectControlProps) {
   const { data, handleChange, path, enabled, schema, uischema } = props;

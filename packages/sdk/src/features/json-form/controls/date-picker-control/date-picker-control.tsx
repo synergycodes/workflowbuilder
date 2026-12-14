@@ -2,7 +2,7 @@ import { DatePicker, type DatePickerProps } from '@workflowbuilder/ui';
 
 import type { DatePickerControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 function DatePickerControl(props: DatePickerControlProps) {
   const { data, handleChange, path, enabled, uischema } = props;

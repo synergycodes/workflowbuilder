@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import type { TextControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 // `FieldSchema` admits only `number`, but a schema from outside the SDK may say `integer`.
 const NUMBER_TYPES: ReadonlySet<string> = new Set(['number', 'integer']);

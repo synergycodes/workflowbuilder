@@ -96,7 +96,7 @@ Standard JSON-Schema validators apply, with the most-used ones being:
 
 For "value must be one of a fixed list", reach for the SDK's `options` array on the field (see the section above) — it's what `Select` reads, surfaces in TypeScript inference, and is what most node schemas use. Plain JSON-Schema `enum` is not part of the statically-typed [`NodeSchema`](/api/types/nodeschema/) surface today.
 
-Validation runs on every edit; failures populate `NodeData.properties.errors` and surface in the property panel via the per-field error indicator. Override or suppress that indicator with `errorIndicatorEnabled: false` on the matching uischema control.
+Validation runs on every edit; failures populate `NodeData.properties.errors` and surface in the property panel via the per-field error indicator and a message under the field. Suppress both with `errorIndicatorEnabled: false` on the matching uischema control.
 
 For conditional shape changes (e.g. _if `method === 'POST'`, then `body` is required_), use the standard JSON Schema `if` / `then` / `else` keywords inside `allOf` — see [`NodeSchema`](/api/types/nodeschema/) for the supported subset.
 

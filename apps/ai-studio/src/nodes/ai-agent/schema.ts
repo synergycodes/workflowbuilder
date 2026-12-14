@@ -3,6 +3,7 @@ import type { NodeSchema } from '@workflowbuilder/sdk';
 
 export const schema = {
   type: 'object',
+  required: ['systemPrompt'],
   properties: {
     ...sharedProperties,
     systemPrompt: {

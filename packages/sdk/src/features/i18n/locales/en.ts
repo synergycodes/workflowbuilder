@@ -238,5 +238,14 @@ export const en = {
       nodesWithoutDefinition: 'Unsupported node(s): {{nodesIds}}',
       nodesWithErrors: 'Node(s) with errors: {{nodesIds}}',
     },
+    fields: {
+      required: 'Required.',
+      requiredNumber: 'Should be a number.',
+      requiredEmail: 'Should be an email.',
+      tooLong: 'Too long.',
+      tooLongWithLength: 'Too long ({{length}}/{{maxLength}}).',
+      shouldBeGreaterThan: 'Should be at least {{minimum}}.',
+      numberShouldBeInteger: 'Should be a whole number.',
+    },
   },
 } as const;
