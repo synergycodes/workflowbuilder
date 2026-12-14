@@ -85,6 +85,17 @@ function firedAtMs(history: History): number[] {
     .map((event) => tsToMs(event.eventTime));
 }
 
+// Workflow time is the start of the task that parked the node, the task whose completion started the timer.
+function parkedAtMs(history: History): number {
+  const events = history.events ?? [];
+  const timerAt = events.findIndex((event) => event.timerStartedEventAttributes);
+  const taskStarted = events
+    .slice(0, timerAt)
+    .reverse()
+    .find((event) => event.workflowTaskStartedEventAttributes);
+  return tsToMs(taskStarted?.eventTime);
+}
+
 function ran(harness: PauseHarness, nodeId: string): number {
   return harness.executed.filter((id) => id === nodeId).length;
 }
@@ -178,14 +189,7 @@ describe('deadline on a parked node', () => {
       nextPort: ROUTE_EXPIRY.nextPort,
     });
 
-    // Workflow time is the start of the task that parked the node, the task whose completion started the timer.
-    const events = history.events ?? [];
-    const timerAt = events.findIndex((event) => event.timerStartedEventAttributes);
-    const taskStarted = events
-      .slice(0, timerAt)
-      .reverse()
-      .find((event) => event.workflowTaskStartedEventAttributes);
-    expect(waitingPayload(store, 'gate')?.dueAt).toBe(new Date(tsToMs(taskStarted?.eventTime) + MINUTE).toISOString());
+    expect(waitingPayload(store, 'gate')?.dueAt).toBe(new Date(parkedAtMs(history) + MINUTE).toISOString());
   }, 120_000);
 
   it('reject: the run completes with outcome rejected by timer', async () => {
@@ -722,7 +726,7 @@ describe('deadline on a parked node', () => {
       'node_waiting',
       'node_completed',
     ]);
-    expect(waitingPayload(store, 'delay')?.dueAt).toEqual(expect.any(String));
+    expect(waitingPayload(store, 'delay')?.dueAt).toBe(new Date(parkedAtMs(history) + MINUTE).toISOString());
     expect(store.events.find((event) => event.type === 'node_completed' && event.nodeId === 'delay')?.payload).toEqual({
       output: { resolvedBy: 'timer' },
     });
