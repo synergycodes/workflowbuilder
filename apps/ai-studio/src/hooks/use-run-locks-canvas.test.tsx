@@ -15,8 +15,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const isReadOnly = () => useStore.getState().isReadOnly;
 
-function Probe() {
-  useRunLocksCanvas();
+function Probe({ isStarting }: { isStarting?: boolean }) {
+  useRunLocksCanvas(isStarting);
   return null;
 }
 
@@ -53,6 +53,24 @@ describe('useRunLocksCanvas', () => {
     expect(isReadOnly()).toBe(false);
 
     act(() => setExecutionStarted('exec-2', '/api/executions/exec-2/stream'));
+    expect(isReadOnly()).toBe(true);
+  });
+
+  it('gives back a read-only the user switched on when Run fails to start', () => {
+    act(() => useStore.getState().setReadOnly(true));
+
+    act(() => root.render(<Probe isStarting />));
+    act(() => root.render(<Probe isStarting={false} />));
+
+    expect(isReadOnly()).toBe(true);
+  });
+
+  it('gives back a read-only the user switched on before the run on Reset', () => {
+    act(() => useStore.getState().setReadOnly(true));
+
+    act(() => setExecutionStarted('exec-1', '/api/executions/exec-1/stream'));
+    act(() => resetExecution());
+
     expect(isReadOnly()).toBe(true);
   });
 

@@ -440,13 +440,11 @@ describe('useBackendExecution: starting a run on the workflow the link opened', 
   const workflow = '0b6e7d9c-4b1a-4c2e-9a3f-2f7a1d8e5c11';
   const nodes = [{ id: 'n-1' }];
 
-  it("saves the canvas into that workflow's draft, runs that workflow and adds the run to its address", async () => {
+  it("runs that workflow's stored draft without writing it and adds the run to its address", async () => {
     globalThis.history.replaceState(null, '', `/?workflowId=${workflow}`);
     unmount = mountHook();
-    const request = vi.fn<typeof fetch>(async (url) =>
-      String(url).endsWith('/draft')
-        ? jsonResponse(200, { id: workflow, name: 'Refund review' })
-        : jsonResponse(202, { executionId: 'exec-2', streamUrl: '/api/executions/exec-2/stream' }),
+    const request = vi.fn<typeof fetch>(async () =>
+      jsonResponse(202, { executionId: 'exec-2', streamUrl: '/api/executions/exec-2/stream' }),
     );
     vi.stubGlobal('fetch', request);
 
@@ -455,12 +453,8 @@ describe('useBackendExecution: starting a run on the workflow the link opened', 
     });
 
     expect(request.mock.calls.map(([url, init]) => [url, init?.method])).toEqual([
-      [`${BACKEND_URL}/api/workflows/${workflow}/draft`, 'PATCH'],
       [`${BACKEND_URL}/api/workflows/${workflow}/execute`, 'POST'],
     ]);
-    expect(JSON.parse(request.mock.calls[0]![1]!.body as string)).toEqual({
-      draftJson: { nodes, edges: [] },
-    });
     expect(globalThis.location.search).toBe(`?workflowId=${workflow}&executionId=exec-2`);
   });
 

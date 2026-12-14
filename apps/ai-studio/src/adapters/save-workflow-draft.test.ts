@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BACKEND_URL } from '../config';
 import { useNoticesStore } from '../stores/use-notices-store';
 import { jsonResponse } from '../test/json-response';
-import { saveDraftOf } from './save-workflow-draft';
+import { saveDraftOf, takeLastSaveFailure } from './save-workflow-draft';
 
 const WORKFLOW = '0b6e7d9c-4b1a-4c2e-9a3f-2f7a1d8e5c11';
 const node = { id: 'n-1', type: 'node', position: { x: 0, y: 0 }, data: { type: 'x', properties: {} } };
@@ -81,6 +81,31 @@ describe('saveDraftOf', () => {
     await expect(save(data, autosave)).rejects.toThrow('the server did not answer');
 
     expect(notices()[0]).toContain('the server did not answer');
+  });
+});
+
+describe('takeLastSaveFailure', () => {
+  beforeEach(() => {
+    takeLastSaveFailure();
+  });
+
+  it('names the reason of the last failed save once, then nothing', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(500, { message: 'boom' }));
+
+    await saveDraftOf(WORKFLOW)(data, { isAutoSave: false }).catch(() => {});
+
+    expect(takeLastSaveFailure()).toBe('the server answered 500');
+    expect(takeLastSaveFailure()).toBeUndefined();
+  });
+
+  it('a successful save clears the reason of an earlier failure', async () => {
+    fetchMock.mockImplementationOnce(async () => jsonResponse(500, { message: 'boom' }));
+    const save = saveDraftOf(WORKFLOW);
+
+    await save(data, { isAutoSave: false }).catch(() => {});
+    await save(data, { isAutoSave: false });
+
+    expect(takeLastSaveFailure()).toBeUndefined();
   });
 });
 
