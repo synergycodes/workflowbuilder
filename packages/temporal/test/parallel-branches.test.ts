@@ -225,7 +225,7 @@ describe('parallel branches beside a parked gate', () => {
 
         await expectRejected(
           handle.executeUpdate(changeNodeDeadlineUpdate, {
-            args: [{ nodeId: 'gate', dueAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString() }],
+            args: [{ nodeId: 'delay', dueAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString() }],
           }),
           'node_not_waiting',
         );
@@ -241,7 +241,7 @@ describe('parallel branches beside a parked gate', () => {
 
     expect(failure).toBeInstanceOf(WorkflowFailedError);
     expect((failure as WorkflowFailedError).cause?.message).toBe(FAILURE_MESSAGE);
-    expect(eventTypes(store, 'gate')).toEqual(['node_started', 'node_waiting']);
+    expect(eventTypes(store, 'delay')).toEqual(['node_started', 'node_waiting']);
     const history = await handle.fetchHistory();
     expect((history.events ?? []).filter((event) => event.timerCanceledEventAttributes)).toHaveLength(1);
     expect((history.events ?? []).filter((event) => event.timerFiredEventAttributes)).toHaveLength(0);

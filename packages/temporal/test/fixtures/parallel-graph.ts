@@ -65,13 +65,22 @@ export const FAILURE_BESIDE_YIELDING_GATE: WorkflowDefinition<ParallelTestNode> 
   ),
 };
 
-// As above, with a one-hour Delay in place of the gate.
+// start ─┬─▶ delay (one hour)
+//        ├─▶ fail
+//        └─▶ held
 export const FAILURE_BESIDE_DELAY: WorkflowDefinition<ParallelTestNode> = {
-  ...FAILURE_BESIDE_GATE,
   workflowId: 'failure-beside-delay-workflow',
-  nodes: FAILURE_BESIDE_GATE.nodes.map((node) =>
-    node.type === 'test/deadline-gate' ? { id: node.id, type: 'test/delay', config: { afterMs: 60 * 60_000 } } : node,
-  ),
+  nodes: [
+    { id: 'start', type: 'test/step', role: 'start', config: {} },
+    { id: 'delay', type: 'test/delay', config: { afterMs: 60 * 60_000 } },
+    { id: 'fail', type: 'test/hold-fail', config: {} },
+    { id: 'held', type: 'test/hold', config: {} },
+  ],
+  edges: [
+    { id: 'e-start-delay', sourceNodeId: 'start', targetNodeId: 'delay' },
+    { id: 'e-start-fail', sourceNodeId: 'start', targetNodeId: 'fail' },
+    { id: 'e-start-held', sourceNodeId: 'start', targetNodeId: 'held' },
+  ],
 };
 
 // start ─┬─▶ gate
