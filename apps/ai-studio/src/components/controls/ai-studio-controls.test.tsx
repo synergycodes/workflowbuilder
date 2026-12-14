@@ -69,6 +69,23 @@ const gridColor = () =>
 
 const latestNotice = () => useNoticesStore.getState().notices.at(-1)?.text ?? '';
 
+const PERIOD_MESSAGE = "must be a duration such as '30s' or '3d'";
+
+function refusingExecute(detail: Record<string, unknown>) {
+  return async (url: string) =>
+    url.endsWith('/execute')
+      ? jsonResponse(400, {
+          code: 'invalid_snapshot',
+          message: 'Workflow snapshot failed validation',
+          details: [detail],
+        })
+      : jsonResponse(201, { id: 'w-1' });
+}
+
+const labelledNode = (id: string, label: string) => ({ id, position: { x: 0, y: 0 }, data: { properties: { label } } });
+
+const noticeTexts = () => useNoticesStore.getState().notices.map((notice) => notice.text);
+
 describe('AiStudioControls', () => {
   let container: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
@@ -178,6 +195,33 @@ describe('AiStudioControls', () => {
     expect(useNoticesStore.getState().notices.map((notice) => notice.text)).toEqual([
       'The run did not start: Unavailable.',
     ]);
+  });
+
+  describe('a start the backend refuses as an invalid snapshot', () => {
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      act(() =>
+        useStore.setState({ nodes: [labelledNode('start', 'Start'), labelledNode('wait', 'Wait two days')] as never }),
+      );
+    });
+
+    it("names the step and the field of the backend's first issue, with its message", async () => {
+      fetchMock.mockImplementation(
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+      );
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual([`The run did not start: step "Wait two days", after: ${PERIOD_MESSAGE}.`]);
+    });
+
+    it('gives the message alone for an issue on no step', async () => {
+      fetchMock.mockImplementation(refusingExecute({ path: ['edges', 0, 'source'], message: 'Invalid input' }));
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual(['The run did not start: Invalid input.']);
+    });
   });
 
   describe("Run on the link's workflow", () => {
