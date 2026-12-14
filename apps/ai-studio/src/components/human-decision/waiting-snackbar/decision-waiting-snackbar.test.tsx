@@ -4,6 +4,7 @@ import { StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { delayNodeType } from '../../../nodes/delay';
 import {
   applyEvent,
   applySnapshot,
@@ -212,6 +213,35 @@ describe('DecisionWaitingSnackbar', () => {
     expect(snackbar.title).toBe('2 decisions are waiting');
     expect(snackbar.buttonLabel).toBeUndefined();
     expect(snackbar.onButtonClick).toBeUndefined();
+  });
+
+  describe('with a Delay', () => {
+    const delayNode = {
+      id: 'wait-1',
+      position: { x: 0, y: 0 },
+      data: { type: delayNodeType, icon: 'Hourglass' as const, properties: { label: 'Wait' } },
+    };
+
+    beforeEach(() => {
+      act(() => useStore.setState({ nodes: [...useStore.getState().nodes, delayNode] }));
+    });
+
+    it('says nothing while only a Delay waits', () => {
+      apply('node_waiting', 'wait-1');
+
+      expect(open()).toHaveLength(0);
+    });
+
+    it('names the decision alone while a Delay waits beside it, and offers Decide', () => {
+      apply('node_waiting', 'wait-1');
+      apply('node_waiting', 'human-1');
+
+      expect(onlyOpen()).toMatchObject({
+        title: 'Waiting for decision',
+        subtitle: 'Review Refund',
+        buttonLabel: 'Decide',
+      });
+    });
   });
 
   it('leaves once the wait ends', () => {
