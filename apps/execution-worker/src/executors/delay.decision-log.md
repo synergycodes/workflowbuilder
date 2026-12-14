@@ -30,7 +30,7 @@ Tests are in `src/executors/delay.test.ts` unless named otherwise.
 ## Known gaps
 
 - A refused period marks the field only: the node's validation badge on the canvas stays clean, as it does for "Expires after".
-- The editor does not stop Run on a Delay without a valid period; execute refuses it with `deadline_format`, and AI Studio then shows "The run did not start: Workflow snapshot failed validation.", which names neither the step nor the reason.
+- The editor does not stop Run on a Delay without a valid period; execute refuses it with `deadline_format`, and the notice names the step, its field and the reason only once the run has failed to start (`apps/ai-studio/src/components/controls/ai-studio-controls.test.tsx`, `names the step and the field of the backend's first issue, with its message`).
 - The message for a decision step that names a step in front of a Delay: `apps/backend/decision-request.decision-log.md`, "Known gaps".
 
 ## Status
