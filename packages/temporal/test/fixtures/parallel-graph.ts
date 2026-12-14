@@ -6,13 +6,14 @@ import {
   type WorkflowDefinition,
 } from '../../src/index';
 import type { WaitingDeadline } from '../../src/workflow/core-contract';
-import { deadlineGateExecutor } from './pause-graph';
+import { deadlineGateExecutor, delayExecutor } from './pause-graph';
 
 export type ParallelTestNode =
   | (BaseNode & { type: 'test/step' })
   | (BaseNode & { type: 'test/gate' })
   | (BaseNode & { type: 'test/deadline-gate'; config: WaitingDeadline })
   | (BaseNode & { type: 'test/yielding-gate'; config: WaitingDeadline })
+  | (BaseNode & { type: 'test/delay'; config: { afterMs: number } })
   | (BaseNode & { type: 'test/hold' })
   | (BaseNode & { type: 'test/hold-fail' });
 
@@ -64,6 +65,15 @@ export const FAILURE_BESIDE_YIELDING_GATE: WorkflowDefinition<ParallelTestNode> 
   ),
 };
 
+// As above, with a one-hour Delay in place of the gate.
+export const FAILURE_BESIDE_DELAY: WorkflowDefinition<ParallelTestNode> = {
+  ...FAILURE_BESIDE_GATE,
+  workflowId: 'failure-beside-delay-workflow',
+  nodes: FAILURE_BESIDE_GATE.nodes.map((node) =>
+    node.type === 'test/deadline-gate' ? { id: node.id, type: 'test/delay', config: { afterMs: 60 * 60_000 } } : node,
+  ),
+};
+
 // start ─┬─▶ gate
 //        └─▶ held
 export const HELD_BESIDE_GATE: WorkflowDefinition<ParallelTestNode> = {
@@ -103,6 +113,7 @@ export function createParallelExecutors(): ParallelHarness {
       'test/gate': () => ({ waiting: true }),
       'test/deadline-gate': deadlineGateExecutor,
       'test/yielding-gate': (node) => ({ waiting: true, yieldsToFailure: true, deadline: node.config }),
+      'test/delay': delayExecutor,
       'test/hold': async (node) => {
         await held;
         return { output: { visited: node.id } };
