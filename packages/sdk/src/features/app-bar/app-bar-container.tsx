@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import styles from './app-bar.module.css';
 import './variables.css';
 
@@ -5,6 +7,7 @@ import { useIsBuiltInControlVisible } from '../ui-extensions/built-in-controls-c
 import { Controls } from './components/controls/controls';
 import { ProjectSelection } from './components/project-selection/project-selection';
 import { Toolbar } from './components/toolbar/toolbar';
+import { useEditorHeaderBottom } from './use-editor-header-bottom';
 
 /**
  * Editor header with the toolbar, the workflow name and the editor controls. Mount
@@ -15,10 +18,15 @@ import { Toolbar } from './components/toolbar/toolbar';
  */
 export function AppBarContainer() {
   const isLogoVisible = useIsBuiltInControlVisible('logo');
+  const headerRef = useRef<HTMLDivElement>(null);
+  useEditorHeaderBottom(headerRef);
 
   return (
     <div className={styles['app-bar']}>
-      <div className={isLogoVisible ? styles['container'] : `${styles['container']} ${styles['without-logo']}`}>
+      <div
+        ref={headerRef}
+        className={isLogoVisible ? styles['container'] : `${styles['container']} ${styles['without-logo']}`}
+      >
         <Toolbar />
         <ProjectSelection />
         <Controls />

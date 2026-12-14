@@ -43,6 +43,17 @@ Provide any replacement font yourself via `@font-face`, `@fontsource/<font>`, or
 
 Custom layouts passed as `Root` children do not use it unless they read it themselves.
 
+The editor header writes `--wb-public-editor-header-bottom` on the `Root` element: the distance from the top of the editor to the bottom edge of the header, updated when the header wraps to two rows. Read it to place an overlay under the header; setting it moves nothing. It excludes the spacing below the header and is unset in a layout without the header, so give it a fallback:
+
+```css
+.my-run-panel {
+  position: absolute;
+  top: calc(var(--wb-public-editor-header-bottom, 0px) + var(--wb-public-layout-spacing));
+}
+```
+
+The value is measured from the top of the `Root` element, which is positioned, so an overlay passed as a `Root` child with `position: absolute` lines up with it. A `position: fixed` overlay lines up only when the editor starts at the top of the page.
+
 ## Snackbar position
 
 Snackbars stack at the bottom centre of the viewport. `--wb-public-snackbar-offset-bottom` takes a CSS length, such as `120px`: the distance from the viewport bottom to the lowest snackbar (default `20px`). A stack too tall for the space above that distance stays on screen, pinned 20px below the viewport top, and overlaps what is beneath it. To keep snackbars clear of a docked panel, measure the panel against the viewport, update the value when the panel resizes, and remove it to restore the default. Set it with a rule on `.workflow-builder-root`, not on `:root` or `<html>`: snackbars render in the editor's popup container, which carries the default itself, so only a rule matching that class overrides it. The example assumes a panel pinned to the viewport bottom; one that moves without resizing needs its own trigger:

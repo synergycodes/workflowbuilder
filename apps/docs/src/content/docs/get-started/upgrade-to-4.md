@@ -278,6 +278,13 @@ with a selection the header shows the selected node or edge, and `headerLabel` s
 panel region for screen readers. Render own header text that must stay visible with
 `PropertiesPanelHeaderContent`.
 
+### The header wraps below 768px
+
+Below a 768px container width the editor header wraps to two rows, so it is taller than one
+row. If your overlays copy the header's height in pixels, read its bottom edge from
+`--wb-public-editor-header-bottom` instead; see
+[Layout spacing](/get-started/theming/#layout-spacing).
+
 ## Forms and editors
 
 ### `RichText` keeps only inline formatting
