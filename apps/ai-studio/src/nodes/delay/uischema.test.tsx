@@ -141,6 +141,10 @@ describe('the Delay properties panel', () => {
     expect(waitFor().value).toBe('90m');
   });
 
+  it('marks the empty period of a new node, which publish refuses', () => {
+    expect(waitFor().getAttribute('aria-invalid')).toBe('true');
+  });
+
   it.each(['soon', '0s', '3 days', '{{ trigger.days }}d'])('marks %j, which publish would refuse', async (value) => {
     commit(waitFor(), value);
     await settle();

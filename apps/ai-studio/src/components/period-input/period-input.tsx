@@ -12,11 +12,13 @@ type PeriodInputProps = {
   label: string;
   stored: string;
   disabled: boolean;
+  /** Marks an empty value too, where publish refuses one. */
+  isRequired?: boolean;
   onCommit: (after: string) => void;
 };
 
 /** A period in the shared grammar, kept locally while typed and handed over trimmed on blur, so one edit is one undo step. */
-export function PeriodInput({ label, stored, disabled, onCommit }: PeriodInputProps) {
+export function PeriodInput({ label, stored, disabled, isRequired = false, onCommit }: PeriodInputProps) {
   const [typed, setTyped] = useState(stored);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function PeriodInput({ label, stored, disabled, onCommit }: PeriodInputPr
   }, [stored]);
 
   const after = typed.trim();
-  const isRefused = after !== '' && !isDeadlineAfter(after);
+  const isRefused = (isRequired || after !== '') && !isDeadlineAfter(after);
   const commit = () => {
     setTyped(after);
     if (after !== stored) onCommit(after);
