@@ -438,8 +438,6 @@ function delaySnapshot(properties: Record<string, unknown>) {
 
 const wrongPeriodDelaySnapshot = delaySnapshot({ after: 'soon' });
 
-// a ─┬─▶ wait (Delay) ─▶ review      or, with `join` false:   a ─▶ wait (Delay) ─▶ review
-// b ─┘
 function decisionBehindDelaySnapshot({ join, proposalSourceNodeId }: { join: boolean; proposalSourceNodeId?: string }) {
   const review = {
     id: 'review',
@@ -679,7 +677,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
           path: ['nodes', 3, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'],
           domainCode: 'source_ambiguous',
           message:
-            'several steps can lead into this node together; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
+            'several steps lead into this node; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
         }),
       ]);
       expect(databaseMock.update).not.toHaveBeenCalled();

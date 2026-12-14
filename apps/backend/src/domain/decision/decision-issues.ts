@@ -26,7 +26,7 @@ export const DECISION_ISSUE_MESSAGES = {
   source_not_a_predecessor: "proposalSourceNodeId '{value}' is not a direct predecessor of this node",
   source_missing: 'a rerun-source action needs a proposal source, but this node has no predecessor',
   source_ambiguous:
-    'several steps can lead into this node together; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
+    'several steps lead into this node; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
   source_has_decision_request: "proposal source '{value}' carries its own decision request and cannot be re-run",
   delay_with_decision_request: 'a Delay waits for its period and takes no decision request',
   error_policy_continue:
