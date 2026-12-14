@@ -438,6 +438,38 @@ function delaySnapshot(properties: Record<string, unknown>) {
 
 const wrongPeriodDelaySnapshot = delaySnapshot({ after: 'soon' });
 
+// a ─┬─▶ wait (Delay) ─▶ review      or, with `join` false:   a ─▶ wait (Delay) ─▶ review
+// b ─┘
+function decisionBehindDelaySnapshot({ join, proposalSourceNodeId }: { join: boolean; proposalSourceNodeId?: string }) {
+  const review = {
+    id: 'review',
+    data: {
+      type: 'product/any',
+      properties: {
+        decisionRequest: {
+          version: 1,
+          actions: [approve],
+          schema: { type: 'object', properties: {} },
+          ...(proposalSourceNodeId === undefined ? {} : { proposalSourceNodeId }),
+        },
+      },
+    },
+  };
+  return {
+    nodes: [
+      { id: 'a', data: { type: 'product/any' } },
+      { id: 'b', data: { type: 'product/any' } },
+      { id: 'wait', data: { type: 'ai-studio/delay', properties: { after: '2d' } } },
+      review,
+    ],
+    edges: [
+      { id: 'e-a', source: 'a', target: 'wait' },
+      ...(join ? [{ id: 'e-b', source: 'b', target: 'wait' }] : []),
+      { id: 'e-review', source: 'wait', target: 'review' },
+    ],
+  };
+}
+
 type InvalidSnapshotBody = {
   code: string;
   details: { path: (string | number)[]; code?: string; domainCode?: string; params?: Record<string, string> }[];
@@ -617,6 +649,43 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     expect(databaseMock.update).not.toHaveBeenCalled();
   });
 
+  it('publishes and executes a decision step behind a Delay with one step in front of it', async () => {
+    const draftJson = decisionBehindDelaySnapshot({ join: false });
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
+    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, publishedJson: draftJson }]));
+    captureExecuteInsert();
+
+    const publishResponse = await publish(allowAllApp());
+    const executeResponse = await jsonRequest(allowAllApp(), '/api/workflows/w-1/execute', 'POST', {
+      sourceVersion: 'draft',
+    });
+
+    expect(publishResponse.status).toBe(200);
+    expect(executeResponse.status).toBe(202);
+  });
+
+  it.each([{ name: 'no source' }, { name: 'the Delay as its source', proposalSourceNodeId: 'wait' }])(
+    'refuses a decision step behind a Delay that several steps lead into, naming $name, and says to draw those lines into it',
+    async ({ proposalSourceNodeId }) => {
+      const draftJson = decisionBehindDelaySnapshot({ join: true, proposalSourceNodeId });
+      databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
+
+      const response = await publish(allowAllApp());
+      const body = (await response.json()) as InvalidSnapshotBody & { details: { message: string }[] };
+
+      expect(response.status).toBe(400);
+      expect(body.details).toEqual([
+        expect.objectContaining({
+          path: ['nodes', 3, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'],
+          domainCode: 'source_ambiguous',
+          message:
+            'several steps can lead into this node together; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
+        }),
+      ]);
+      expect(databaseMock.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('accepts a draft with a valid decision request and returns the row', async () => {
     const published = { ...fakeWorkflow, draftJson: validDecisionSnapshot, publishedJson: validDecisionSnapshot };
     databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson: validDecisionSnapshot }]));
@@ -671,6 +740,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     { name: 'a decision request without a port', draftJson: portlessResumeSnapshot },
     { name: 'a decision request with a deadline publish refuses', draftJson: invalidDeadlineSnapshot },
     { name: 'a Delay with a wrong period', draftJson: wrongPeriodDelaySnapshot },
+    { name: 'a decision step behind a Delay after a join', draftJson: decisionBehindDelaySnapshot({ join: true }) },
     { name: 'an empty string', draftJson: '' },
     { name: 'zero', draftJson: 0 },
     { name: 'false', draftJson: false },
