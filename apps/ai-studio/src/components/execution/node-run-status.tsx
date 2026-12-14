@@ -10,6 +10,7 @@ import {
 
 import { isDelayNode } from '../../nodes/delay';
 import { type NodeExecutionState, dueAtOf, useExecutionStore } from '../../stores/use-execution-store';
+import { formatDueTime } from '../../utils/format-due-time';
 
 type SlotProps = React.ComponentProps<typeof OptionalNodeOverlay>;
 
@@ -58,13 +59,6 @@ const TIME_FORMAT = { hour: '2-digit', minute: '2-digit' } as const;
 
 const formatTime = (isoTimestamp: string) => new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
 
-// "Another day" is relative to the start of the wait, as in the log.
-function formatDueTime(dueAt: string, waitingSince: string) {
-  const due = new Date(dueAt);
-  if (due.toDateString() === new Date(waitingSince).toDateString()) return formatTime(dueAt);
-  return due.toLocaleString([], { day: 'numeric', month: 'short', ...TIME_FORMAT });
-}
-
 export function NodeRunCorner({ props, children }: WorkflowBuilderDecoratorWrapperProps<SlotProps>) {
   const preset = useNodeRunPreset(props.nodeId);
   const waitingSince = useWaitingSince(props.nodeId);
@@ -73,7 +67,7 @@ export function NodeRunCorner({ props, children }: WorkflowBuilderDecoratorWrapp
 
   const { label } = preset.badge;
   if (preset === runStatusPresets.waitingUntil && dueAt && waitingSince) {
-    return <NodeRunBadge {...preset.badge} label={`${label} ${formatDueTime(dueAt, waitingSince)}`} />;
+    return <NodeRunBadge {...preset.badge} label={`${label} ${formatDueTime(dueAt, waitingSince, TIME_FORMAT)}`} />;
   }
   return (
     <NodeRunBadge {...preset.badge} label={waitingSince ? `${label} · since ${formatTime(waitingSince)}` : label} />

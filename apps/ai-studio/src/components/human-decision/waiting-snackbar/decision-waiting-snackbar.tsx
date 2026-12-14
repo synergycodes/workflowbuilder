@@ -24,7 +24,6 @@ export function DecisionWaitingSnackbar() {
   const isRunDecidable = useExecutionStore((state) => isDecidable(state.status));
   const nodeStates = useExecutionStore((state) => state.nodeStates);
   const events = useExecutionStore((state) => state.events);
-  // A Delay waits for its due time, not for a person.
   const waitingIds = useStore(
     useShallow((state) => waitingNodeIds(nodeStates).filter((nodeId) => !isDelayNode(state.nodes, nodeId))),
   );
