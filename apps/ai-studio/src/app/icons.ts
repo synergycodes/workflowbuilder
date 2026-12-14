@@ -4,6 +4,7 @@ import calendarCheckIcon from '@iconify-icons/ph/calendar-check';
 import chatCircleDotsIcon from '@iconify-icons/ph/chat-circle-dots';
 import envelopeIcon from '@iconify-icons/ph/envelope';
 import eyeIcon from '@iconify-icons/ph/eye';
+import hourglassIcon from '@iconify-icons/ph/hourglass';
 import lightningIcon from '@iconify-icons/ph/lightning';
 import magnifyingGlassIcon from '@iconify-icons/ph/magnifying-glass';
 import receiptIcon from '@iconify-icons/ph/receipt';
@@ -19,6 +20,7 @@ export const aiStudioIcons = defineIcons({
   ChatCircleDots: chatCircleDotsIcon,
   Envelope: envelopeIcon,
   Eye: eyeIcon,
+  Hourglass: hourglassIcon,
   Lightning: lightningIcon,
   MagnifyingGlass: magnifyingGlassIcon,
   Receipt: receiptIcon,
