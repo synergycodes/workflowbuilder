@@ -24,7 +24,8 @@ export const DECISION_ISSUE_MESSAGES = {
   deadline_port_equals_action_port: "deadline port '{value}' must differ from every action's port",
   source_node_without_decision_request: 'this node carries no decision request',
   source_not_a_predecessor: "proposalSourceNodeId '{value}' is not a direct predecessor of this node",
-  source_missing: 'a rerun-source action needs a proposal source, but this node has no predecessor',
+  source_missing:
+    'nothing leads into this node, so it has nothing to judge; connect the step whose output it judges, or, when a Delay is the only step in front, connect that step into the Delay',
   source_ambiguous:
     'several steps lead into this node; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
   source_has_decision_request: "proposal source '{value}' carries its own decision request and cannot be re-run",
