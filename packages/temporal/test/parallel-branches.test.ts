@@ -16,6 +16,7 @@ import { changeNodeDeadlineUpdate, resolveNodeUpdate } from '../src/workflow/ind
 import { acceptedUpdateIds, expectRejected, patchIds, waitUntil } from './fixtures/helpers';
 import {
   BRANCH_BESIDE_GATE,
+  FAILURE_BESIDE_DELAY,
   FAILURE_BESIDE_GATE,
   FAILURE_BESIDE_YIELDING_GATE,
   FAILURE_MESSAGE,
@@ -205,6 +206,45 @@ describe('parallel branches beside a parked gate', () => {
     const history = await handle.fetchHistory();
     expect(acceptedUpdateIds(history)).toEqual([]);
     expect((history.events ?? []).filter((event) => event.timerCanceledEventAttributes)).toHaveLength(1);
+  }, 120_000);
+
+  it('a fatal failure beside a waiting Delay fails the run without sitting out the period: the Delay and its timer are dropped, a later due-time change meets node_not_waiting', async () => {
+    const taskQueue = 'parallel-failure-beside-delay';
+    const store = createRecordingStore();
+    const harness = createParallelExecutors();
+    const handle = await startRun(taskQueue, FAILURE_BESIDE_DELAY);
+
+    const worker = await createWorker(taskQueue, store, harness);
+    let failure: unknown;
+    await worker.runUntil(async () => {
+      // Shutdown waits for held activities, so a failed assertion here must still release both.
+      try {
+        await whenWaiting(store);
+        harness.releaseFail();
+        await waitUntil(() => store.statuses.at(-1)?.status === 'running', 'the running status after waiting');
+
+        await expectRejected(
+          handle.executeUpdate(changeNodeDeadlineUpdate, {
+            args: [{ nodeId: 'gate', dueAt: new Date(Date.now() + 2 * 60 * 60_000).toISOString() }],
+          }),
+          'node_not_waiting',
+        );
+      } finally {
+        harness.releaseFail();
+        harness.releaseHeld();
+      }
+      failure = await handle.result().then(
+        () => 'unexpectedly completed',
+        (error: unknown) => error,
+      );
+    });
+
+    expect(failure).toBeInstanceOf(WorkflowFailedError);
+    expect((failure as WorkflowFailedError).cause?.message).toBe(FAILURE_MESSAGE);
+    expect(eventTypes(store, 'gate')).toEqual(['node_started', 'node_waiting']);
+    const history = await handle.fetchHistory();
+    expect((history.events ?? []).filter((event) => event.timerCanceledEventAttributes)).toHaveLength(1);
+    expect((history.events ?? []).filter((event) => event.timerFiredEventAttributes)).toHaveLength(0);
   }, 120_000);
 
   it('cancel while a gate is parked and a branch runs', async () => {

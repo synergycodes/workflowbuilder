@@ -6,11 +6,24 @@ import type { RecordingStore } from './recording-store';
 
 type DeadlineGateNode = BaseNode & { type: 'test/deadline-gate'; config: WaitingDeadline };
 
-export type PauseTestNode = (BaseNode & { type: 'test/step' }) | (BaseNode & { type: 'test/gate' }) | DeadlineGateNode;
+type DelayNode = BaseNode & { type: 'test/delay'; config: { afterMs: number } };
+
+export type PauseTestNode =
+  | (BaseNode & { type: 'test/step' })
+  | (BaseNode & { type: 'test/gate' })
+  | DeadlineGateNode
+  | DelayNode;
 
 export const deadlineGateExecutor: NodeExecutor<DeadlineGateNode> = (node) => ({
   waiting: true,
   deadline: { afterMs: node.config.afterMs, onExpiry: node.config.onExpiry },
+});
+
+// What the execution worker's Delay returns: a wait nobody decides, dropped at a fatal failure, going on by every line.
+export const delayExecutor: NodeExecutor<DelayNode> = (node) => ({
+  waiting: true,
+  yieldsToFailure: true,
+  deadline: { afterMs: node.config.afterMs, onExpiry: { output: { resolvedBy: 'timer' } } },
 });
 
 // start ─▶ gate ─▶ after
@@ -86,6 +99,22 @@ export function twoDeadlineGatesGraph(a: WaitingDeadline, b: WaitingDeadline): W
   };
 }
 
+// start ─▶ delay ─▶ after
+export function delayGraph(afterMs: number): WorkflowDefinition<PauseTestNode> {
+  return {
+    workflowId: 'delay-workflow',
+    nodes: [
+      { id: 'start', type: 'test/step', role: 'start', config: {} },
+      { id: 'delay', type: 'test/delay', config: { afterMs } },
+      { id: 'after', type: 'test/step', config: {} },
+    ],
+    edges: [
+      { id: 'e-start-delay', sourceNodeId: 'start', targetNodeId: 'delay' },
+      { id: 'e-delay-after', sourceNodeId: 'delay', targetNodeId: 'after' },
+    ],
+  };
+}
+
 function deadlineGate(id: string, prefix: string, deadline: WaitingDeadline): PauseTestNode[] {
   return [
     { id, type: 'test/deadline-gate', config: deadline },
@@ -140,6 +169,10 @@ export function createPauseExecutors(options: { holdWaiting?: boolean } = {}): P
       'test/deadline-gate': (node, context) => {
         executed.push(node.id);
         return deadlineGateExecutor(node, context);
+      },
+      'test/delay': (node, context) => {
+        executed.push(node.id);
+        return delayExecutor(node, context);
       },
     },
   };

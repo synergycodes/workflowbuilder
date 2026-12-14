@@ -16,6 +16,7 @@ import {
   TWO_GATES_GRAPH,
   deadlineGateExecutor,
   deadlineGateGraph,
+  delayExecutor,
 } from './pause-graph';
 import type { RecordingStore } from './recording-store';
 
@@ -67,6 +68,7 @@ const executors: NodeExecutorRegistry<ReplayScenarioNode> = {
   },
   'test/gate': () => ({ waiting: true }),
   'test/deadline-gate': deadlineGateExecutor,
+  'test/delay': delayExecutor,
 };
 
 // How a run ended is asserted from the store and the history, not from the result — but
