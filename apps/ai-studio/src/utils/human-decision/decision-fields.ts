@@ -44,7 +44,7 @@ export function sourceHintOf(
     if (predecessorCount === 0) {
       return 'unconnected';
     }
-    return resolution.error === 'ambiguous_predecessor' ? 'ambiguous' : undefined;
+    return resolution.error === 'ambiguous_predecessor' || predecessorCount > 1 ? 'ambiguous' : undefined;
   }
   return rows.some((row) => row.declaration !== undefined) ? undefined : 'noFields';
 }

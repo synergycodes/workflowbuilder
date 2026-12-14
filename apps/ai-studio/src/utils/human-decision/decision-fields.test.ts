@@ -89,6 +89,13 @@ describe('sourceHintOf', () => {
       'unconnected',
     ],
     ['a named source that is not in front', { error: 'explicit_source_not_a_predecessor' }, 1, [storedOnly], undefined],
+    [
+      'a named source that is not in front, several blocks in front',
+      { error: 'explicit_source_not_a_predecessor' },
+      2,
+      [storedOnly],
+      'ambiguous',
+    ],
     ['a Delay in front with nothing in front of it', { error: 'no_predecessor' }, 1, [storedOnly], undefined],
     [
       'several predecessors, none declared the source',
