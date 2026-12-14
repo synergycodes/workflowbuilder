@@ -1,4 +1,4 @@
-import { delayNodeType } from '../../nodes/delay';
+import { isDelayNode } from '../../nodes/delay';
 
 type GraphNode = { id: string; data: { type?: string } };
 type GraphEdge = { source: string; target: string };
@@ -24,7 +24,7 @@ export function resolveProposalSource(
   let resolution = declared === undefined ? onlyOf(predecessors) : { sourceNodeId: declared };
 
   const visited = new Set([nodeId]);
-  while (resolution.sourceNodeId !== undefined && isDelay(nodes, resolution.sourceNodeId)) {
+  while (resolution.sourceNodeId !== undefined && isDelayNode(nodes, resolution.sourceNodeId)) {
     visited.add(resolution.sourceNodeId);
     resolution = onlyOf(predecessorsOf(edges, resolution.sourceNodeId).filter((id) => !visited.has(id)));
   }
@@ -41,8 +41,4 @@ function onlyOf(predecessors: readonly string[]): ProposalSourceResolution {
   if (predecessors.length === 0) return { error: 'no_predecessor' };
   if (predecessors.length > 1) return { error: 'ambiguous_predecessor' };
   return { sourceNodeId: predecessors[0]! };
-}
-
-function isDelay(nodes: readonly GraphNode[], id: string): boolean {
-  return nodes.find((candidate) => candidate.id === id)?.data.type === delayNodeType;
 }

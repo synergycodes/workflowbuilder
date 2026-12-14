@@ -9,10 +9,12 @@ import { delayPaletteItem } from '.';
 import { registerCustomRenderers } from '../../../../../packages/sdk/src/features/json-form/extension-registry';
 import { NodeProperties } from '../../../../../packages/sdk/src/features/properties-bar/components/node-properties/node-properties';
 import { delayPeriodRenderer } from '../../components/delay/delay-period-control';
+import { decisionFormRenderer } from '../../components/human-decision/decision-form/decision-form-control';
 import { PERIOD_PLACEHOLDER } from '../../components/period-input/period-input';
-import { resetExecution } from '../../stores/use-execution-store';
+import { executionEvent as event } from '../../stores/execution-event.fixture';
+import { applyEvent, resetExecution, setExecutionStarted } from '../../stores/use-execution-store';
 
-registerCustomRenderers([delayPeriodRenderer]);
+registerCustomRenderers([delayPeriodRenderer, decisionFormRenderer]);
 
 const DELAY = 'delay-1';
 
@@ -144,6 +146,17 @@ describe('the Delay properties panel', () => {
     await settle();
 
     expect(waitFor().getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('opens no decision form while the Delay waits', async () => {
+    act(() => {
+      setExecutionStarted('exec-1', '/stream');
+      applyEvent(event({ type: 'node_waiting', nodeId: DELAY, payload: { dueAt: '2026-09-17T12:00:00.000Z' } }));
+    });
+    await settle();
+
+    expect(container.querySelector('[data-decision-form]')).toBeNull();
+    expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 
   it.each(['2d', '90m', '{{trigger.waitDays}}d'])('takes %j without a mark', async (value) => {

@@ -17,3 +17,8 @@ export const delayPaletteItem: PaletteItem<DelaySchema> = {
   schema,
   uischema,
 };
+
+/** A Delay waits for its due time, and no one is asked to decide it. */
+export function isDelayNode(nodes: readonly { id: string; data: { type?: string } }[], nodeId: string): boolean {
+  return nodes.some((node) => node.id === nodeId && node.data.type === delayNodeType);
+}
