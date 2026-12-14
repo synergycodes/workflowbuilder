@@ -313,6 +313,16 @@ The form validator reports `instancePath` as a plain JSON Pointer, as Ajv does, 
 percent-encoded, so a validation error on a field whose name has a space, a non-ASCII letter or
 `%` now marks that field in the form. If you decoded `instancePath` yourself, remove that step.
 
+### Variable references and blank text in form validation
+
+The form no longer validates a value that is one whole `{{…}}` variable reference, such as
+`{{global.email}}` in an `email` field: the engine resolves it at run time, so the form cannot know
+it. Blank text counts as a missing value, so a required field holding only spaces is reported as
+missing. For a property your executor reads as written, without resolving references, set
+`variableReferences: false` on its top-level schema, and the form validates a reference in it as
+written. To keep authors from inserting variables there, use a `Text` control in the uischema: it has
+no variable picker.
+
 ## Date and time values
 
 A `date`, `datetime` or `time` picked in a `VariableDynamic` control, a condition row or a

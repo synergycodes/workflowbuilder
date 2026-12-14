@@ -28,9 +28,12 @@ Scope, by the shape of the top-level property value:
 - object: every error about a nested value (`type`, `format`, `pattern`, `enum`, ...) plus the `properties` wrapper errors are dropped, and only when every failing nested value is a reference. A missing nested property (`required`) is kept: a reference elsewhere says nothing about it.
 - once the detailed errors are gone, `allOf` / `if` wrapper errors are dropped too; a result with no errors left becomes valid.
 
+Opt-out (11.12.2026): a top-level property whose schema sets `variableReferences: false` gets none of this. `removeReferenceIsStringErrors` skips it and `getValidationForCustomTypes` rejects a reference in its `date` / `datetime` / `time` values, so the value is validated as written. It is for a property the engine never resolves, where a reference is a mistake the form should report.
+
 Known limits:
 
 - Removal is keyed by the top-level property name (`removeErrorFromErrorsList` has no path support), so for arrays and objects it is all or nothing.
+- For the same reason only a top-level property can set `variableReferences: false`; the opt-out then covers every value under it, and a nested property cannot opt out alone.
 - Matching by message text (`"<name>"`) is limited to the `properties` and `required` keywords, whose messages are the only place the property name appears; a `format` message quotes the format name (`"email"`), which must not be read as a property.
 - jsonforms' rule engine passes a single field value, not the form object; non-object data is returned untouched.
 
