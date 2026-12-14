@@ -108,17 +108,3 @@ describe('takeLastSaveFailure', () => {
     expect(takeLastSaveFailure()).toBeUndefined();
   });
 });
-
-describe('saveDraftOf after a crash', () => {
-  it('sends nothing once saves are halted, neither an autosave nor Save', async () => {
-    vi.resetModules();
-    const adapter = await import('./save-workflow-draft');
-    const save = adapter.saveDraftOf(WORKFLOW);
-    adapter.haltSaves();
-
-    await expect(save(data, autosave)).rejects.toThrow();
-    await expect(save(data, { isAutoSave: false })).rejects.toThrow();
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});

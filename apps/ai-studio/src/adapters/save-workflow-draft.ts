@@ -7,16 +7,7 @@ import { addNotice } from '../stores/use-notices-store';
 // saves while the page is up, and on close the last autosave stands.
 const KEEPALIVE_BODY_LIMIT = 64 * 1024;
 
-let isHalted = false;
 let lastSaveFailure: string | undefined;
-
-/**
- * After a crash the store holds what would not draw, and the SDK's autosave timer outlives the editor.
- * Once the SDK clears that timer on unmount, this goes (follow-up: sdk-autosave-timer-unmount).
- */
-export function haltSaves(): void {
-  isHalted = true;
-}
 
 export function takeLastSaveFailure(): string | undefined {
   const reason = lastSaveFailure;
@@ -37,10 +28,6 @@ function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[]): Pro
 /** The editor's save callback for the link's workflow: Save, autosave and the save on close all land here. */
 export function saveDraftOf(workflowId: string): OnSaveExternal {
   return async ({ nodes, edges }, params) => {
-    if (isHalted) {
-      throw new Error('The editor stopped after a crash, so nothing is saved.');
-    }
-
     let response: Response;
     try {
       response = await patchDraft(workflowId, nodes, edges);
