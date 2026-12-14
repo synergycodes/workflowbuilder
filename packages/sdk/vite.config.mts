@@ -48,6 +48,7 @@ const EXTERNAL_PACKAGES = [
   'immer',
   'zustand',
   '@base-ui/react',
+  'dompurify',
 ];
 
 const isExternalPackage = (id: string) =>
