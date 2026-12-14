@@ -364,6 +364,51 @@ describe('workflowSnapshotSchema: decision requests', () => {
     expect(sourceIssues).toEqual([{ path, message: decisionIssueMessage(issue.code, issue.value) }]);
   });
 
+  // a ─┬─▶ wait (Delay) ─▶ review
+  // b ─┘
+  function throughJoin(proposalSourceNodeId?: string) {
+    return {
+      nodes: [
+        node('a'),
+        node('b'),
+        delayNode('wait', { after: '2d' }),
+        decisionNode('review', { actions: [approve], ...(proposalSourceNodeId ? { proposalSourceNodeId } : {}) }),
+      ],
+      edges: [edge('a', 'wait'), edge('b', 'wait'), edge('wait', 'review')],
+    };
+  }
+
+  it('refuses a request after a Delay that follows a join, whatever source it names', () => {
+    const path = 'nodes.3.data.properties.decisionRequest.proposalSourceNodeId';
+
+    expect(issuesOf(throughJoin())).toEqual([{ path, message: decisionIssueMessage('source_ambiguous') }]);
+    expect(issuesOf(throughJoin('wait'))).toEqual([
+      { path, message: decisionIssueMessage('source_ambiguous', 'wait') },
+    ]);
+    expect(issuesOf(throughJoin('a'))).toEqual([
+      { path, message: decisionIssueMessage('source_not_a_predecessor', 'a') },
+    ]);
+  });
+
+  it('judges the step in front of a Delay: a rerun-source behind it may not re-run a step that decides itself', () => {
+    const snapshot = {
+      nodes: [
+        node('a'),
+        decisionNode('first', { actions: [approve] }),
+        delayNode('wait', { after: '2d' }),
+        decisionNode('second', { actions: [approve, askAgain] }),
+      ],
+      edges: [edge('a', 'first'), edge('first', 'wait'), edge('wait', 'second')],
+    };
+
+    expect(issuesOf(snapshot)).toEqual([
+      {
+        path: 'nodes.3.data.properties.decisionRequest.proposalSourceNodeId',
+        message: decisionIssueMessage('source_has_decision_request', 'first'),
+      },
+    ]);
+  });
+
   function withErrorPolicy(deciding: ReturnType<typeof decisionNode>, errorPolicy: string) {
     return { ...deciding, data: { ...deciding.data, properties: { ...deciding.data.properties, errorPolicy } } };
   }

@@ -17,6 +17,10 @@ function edge(sourceNodeId: string, targetNodeId: string) {
   return { sourceNodeId, targetNodeId };
 }
 
+function delay(id: string) {
+  return { id, type: 'ai-studio/delay' };
+}
+
 describe('resolveProposalSource', () => {
   it('reports a node without a request, or an unknown id, as a node without a decision request', () => {
     const nodes = [{ id: 'plain' }];
@@ -75,5 +79,80 @@ describe('resolveProposalSource', () => {
     const edges = [edge('a', 'review'), edge('b', 'review')];
 
     expect(resolveProposalSource(nodes, edges, 'review')).toEqual({ error: 'ambiguous_predecessor' });
+  });
+
+  describe('through a Delay', () => {
+    it('takes the step before a Delay, and before several in a row', () => {
+      const nodes = [{ id: 'api' }, delay('wait'), delay('wait-more'), { id: 'review', decisionRequest: request() }];
+
+      expect(resolveProposalSource(nodes, [edge('api', 'wait'), edge('wait', 'review')], 'review')).toEqual({
+        sourceNodeId: 'api',
+      });
+      expect(
+        resolveProposalSource(
+          nodes,
+          [edge('api', 'wait'), edge('wait', 'wait-more'), edge('wait-more', 'review')],
+          'review',
+        ),
+      ).toEqual({ sourceNodeId: 'api' });
+    });
+
+    it('passes through a Delay declared as the source, which must still be a direct predecessor', () => {
+      const throughDelay = [{ id: 'api' }, delay('wait'), { id: 'review', decisionRequest: request('wait') }];
+      const pastDelay = [{ id: 'api' }, delay('wait'), { id: 'review', decisionRequest: request('api') }];
+      const edges = [edge('api', 'wait'), edge('wait', 'review')];
+
+      expect(resolveProposalSource(throughDelay, edges, 'review')).toEqual({ sourceNodeId: 'api' });
+      expect(resolveProposalSource(pastDelay, edges, 'review')).toEqual({ error: 'explicit_source_not_a_predecessor' });
+    });
+
+    it('reports a Delay that nothing reaches as no predecessor, a cycle of Delays and a loop back included', () => {
+      const nodes = [delay('wait'), delay('wait-more'), { id: 'review', decisionRequest: request() }];
+
+      expect(resolveProposalSource(nodes, [edge('wait', 'review')], 'review')).toEqual({ error: 'no_predecessor' });
+      expect(
+        resolveProposalSource(
+          nodes,
+          [edge('wait', 'wait-more'), edge('wait-more', 'wait'), edge('wait-more', 'review')],
+          'review',
+        ),
+      ).toEqual({ error: 'no_predecessor' });
+      expect(resolveProposalSource(nodes, [edge('review', 'wait'), edge('wait', 'review')], 'review')).toEqual({
+        error: 'no_predecessor',
+      });
+    });
+
+    it('reports a Delay after a join as ambiguous', () => {
+      const nodes = [{ id: 'a' }, { id: 'b' }, delay('wait'), { id: 'review', decisionRequest: request() }];
+      const edges = [edge('a', 'wait'), edge('b', 'wait'), edge('wait', 'review')];
+
+      expect(resolveProposalSource(nodes, edges, 'review')).toEqual({ error: 'ambiguous_predecessor' });
+    });
+
+    it('naming the Delay alone in front leaves its two steps behind it ambiguous', () => {
+      const nodes = [{ id: 'a' }, { id: 'b' }, delay('wait'), { id: 'review', decisionRequest: request('wait') }];
+      const edges = [edge('a', 'wait'), edge('b', 'wait'), edge('wait', 'review')];
+
+      expect(resolveProposalSource(nodes, edges, 'review')).toEqual({ error: 'ambiguous_predecessor' });
+    });
+
+    it('Review that sends the case back into its Delay judges the step before the Delay', () => {
+      const nodes = [{ id: 'start' }, delay('wait'), { id: 'review', decisionRequest: request() }];
+      const edges = [edge('start', 'wait'), edge('wait', 'review'), edge('review', 'wait')];
+
+      expect(resolveProposalSource(nodes, edges, 'review')).toEqual({ sourceNodeId: 'start' });
+    });
+
+    it('looks through no node of another type, whatever its name', () => {
+      const nodes = [
+        { id: 'api' },
+        { id: 'delay', type: 'product/delay' },
+        { id: 'review', decisionRequest: request() },
+      ];
+
+      expect(resolveProposalSource(nodes, [edge('api', 'delay'), edge('delay', 'review')], 'review')).toEqual({
+        sourceNodeId: 'delay',
+      });
+    });
   });
 });
