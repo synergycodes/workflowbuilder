@@ -9,6 +9,7 @@ function DelayPeriodControl({ data, handleChange, path, enabled, label }: Contro
       label={label}
       stored={typeof data === 'string' ? data : ''}
       disabled={!enabled}
+      isRequired
       onCommit={(after) => handleChange(path, after)}
     />
   );
