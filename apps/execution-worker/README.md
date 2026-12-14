@@ -105,6 +105,7 @@ Each judgment is made at the throw site that owns the error. The runner and the 
 | Decision: no branch matched                                    | permanent | `no_branch_matched`                         |
 | Human decision or Review: node carries no decision request     | permanent | `decision_request_missing`                  |
 | Human decision or Review: the deadline cannot be applied       | permanent | `deadline_invalid`                          |
+| Delay: the period cannot be applied                            | permanent | `deadline_invalid`                          |
 
 The provider's own error is attached as `cause`, and `node_failed` reports the deepest non-empty cause's text, so the provider's message reaches the UI as it did before classification. A refused connection is the exception: the SDK reports it as `Cannot connect to API:` with nothing after the colon, because the reason sits in an `AggregateError` it wraps — one entry per address tried. Only messages survive the activity boundary, so the classifier attaches the first entry (`connect ECONNREFUSED ::1:11434`) as the cause instead of the SDK error. The classifier's own message, which names the HTTP status, is one level up and visible only in Temporal's failure record. 409 is permanent on purpose, unlike the AI SDK's own retry default: no chat provider is known to answer 409 for a condition a retry would clear. Two kinds of SDK error stay unclassified and keep the profile's uniform retry: a response the SDK could not parse (a 2xx with a non-JSON body, typically a proxy answering with HTML) and errors raised without any provider response (a malformed tool call from the model, no output generated), which describe model behaviour a retry can change. Marking a failure transient does not buy extra attempts — the node profile still caps them.
 
@@ -117,6 +118,12 @@ The provider's own error is attached as `cause`, and `node_failed` reports the d
 - With `policy: 'reject'`, it completes the node as the reject action would, with `resolvedBy: 'timer'`, on the reject action's port, and declares the run's outcome `rejected` by `timer`.
 
 The backend refuses a deadline its rules do not allow before a run starts, so the executor's own checks guard a graph that reached the worker another way. A period that resolves to no duration (a sign, an exponent, more than 3652500 days, or a template whose value is empty), a `route` deadline without a port, a `reject` deadline without a reject action and an unknown policy fail the node permanently with `deadline_invalid`; a template whose value the run lacks fails with `template_unresolved`, as in any other field. Tests: `src/executors/human-decision.test.ts`, "a deadline on a %s node".
+
+## A Delay step
+
+`ai-studio/delay` runs `src/executors/delay.ts`. It parks with `config.after` as its deadline, resolved and parsed as a decision step's `after` above, and returns `{ waiting: true, yieldsToFailure: true, deadline: { afterMs, onExpiry } }`. It carries no decision request, and when the period passes it completes with `{ resolvedBy: 'timer' }` on no port, so every line out of it goes on. Nobody acts on it, so a fatal failure elsewhere in the run drops its wait at once instead of keeping the run open for its period; a decision sent to it is refused by the backend, and its due time moves through the backend's due-time route.
+
+Publish and execute refuse a missing or malformed period, a fixed `0d` among them. A period from the run's data that resolves to no duration fails the step permanently with `deadline_invalid` when the run reaches it; a reference the run lacks fails with `template_unresolved`; a zero from the data waits and resolves at once. Tests: `src/executors/delay.test.ts`. The reasons are in [`delay.decision-log.md`](src/executors/delay.decision-log.md).
 
 ## Template references
 
