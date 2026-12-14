@@ -9,7 +9,8 @@ import { useIsRunShown } from '../../../hooks/use-is-run-shown';
 import { deadlineAfterOf, withDeadlineAfter } from '../../../utils/human-decision/deadline';
 import { isPlainObject } from '../../../utils/is-plain-object';
 
-export const EXPIRES_AFTER_PLACEHOLDER = 'For example 3d, 90m or {{trigger.waitDays}}d';
+// A run from the canvas sends only the trigger's Input, so the placeholder offers no template reference.
+export const EXPIRES_AFTER_PLACEHOLDER = 'For example 3d or 90m';
 
 const REFUSED_HELP = 'A number above zero with ms, s, m, h or d, or one {{…}} reference followed by its unit';
 
