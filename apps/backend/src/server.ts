@@ -35,7 +35,7 @@ const tenantPort: TenantContextPort = new NoopTenantContextPort();
 const app = new Hono<BackendEnv>();
 
 // TRUST_PROXY already means a proxy stands in front; in this stack it is the one that terminates TLS.
-app.use('/*', createSecurityHeadersMiddleware({ behindTlsProxy: env.TRUST_PROXY }));
+app.use('/*', createSecurityHeadersMiddleware({ behindTlsProxy: env.TRUST_PROXY > 0 }));
 app.use('/*', createCorsMiddleware(env.ALLOWED_ORIGINS));
 if (env.ALLOWED_ORIGINS === null) {
   logger.warn('cors open to every origin: set ALLOWED_ORIGINS before exposing this backend');
@@ -71,7 +71,7 @@ if (env.RATE_LIMIT_EXECUTE_PER_MINUTE > 0 || env.RATE_LIMIT_EXECUTE_PER_DAY > 0)
   const executeRateLimit = createRateLimitMiddleware({
     perMinute: env.RATE_LIMIT_EXECUTE_PER_MINUTE,
     perDay: env.RATE_LIMIT_EXECUTE_PER_DAY,
-    trustProxy: env.TRUST_PROXY,
+    trustedProxies: env.TRUST_PROXY,
   });
   app.use('/api/workflows/:id/execute', executeRateLimit);
   app.use('/api/visualize/adapt', executeRateLimit);

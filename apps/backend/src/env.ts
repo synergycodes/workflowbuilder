@@ -31,6 +31,22 @@ function originOf(name: string, entry: string): string {
   return url.origin;
 }
 
+// How many proxies in front write X-Forwarded-For; 0 trusts none. `true` is one, our own nginx.
+// A typo stops the boot: read as none, it would put every client behind a proxy in one rate-limit bucket.
+function trustedProxies(name: string): number {
+  const value = process.env[name] ?? '';
+  if (value === '' || value === 'false') {
+    return 0;
+  }
+  if (value === 'true') {
+    return 1;
+  }
+  if (/^\d+$/.test(value)) {
+    return Number(value);
+  }
+  throw new Error(`${name}: "${value}" is not true, false or a number of proxies`);
+}
+
 // 127.0.0.1 (not `localhost`) matches the loopback-only docker bindings in
 // apps/backend/docker-compose.yml — see local-dev-binding.decision-log.md
 // for that decision. On some Windows / Node configs `localhost` resolves to
@@ -45,7 +61,7 @@ export const env = {
   // 0 disables (dev default); the deploy compose sets both
   RATE_LIMIT_EXECUTE_PER_MINUTE: Number(envOr('RATE_LIMIT_EXECUTE_PER_MINUTE', '0')),
   RATE_LIMIT_EXECUTE_PER_DAY: Number(envOr('RATE_LIMIT_EXECUTE_PER_DAY', '0')),
-  TRUST_PROXY: envOr('TRUST_PROXY', 'false') === 'true',
+  TRUST_PROXY: trustedProxies('TRUST_PROXY'),
   // Null = every origin may call (dev default: the frontend runs on another port).
   ALLOWED_ORIGINS: originList('ALLOWED_ORIGINS'),
   // Read only under the AllowAllAuthPort (server.ts): unset keeps the collection routes off there, so a

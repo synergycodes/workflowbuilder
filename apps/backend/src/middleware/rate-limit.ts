@@ -1,13 +1,14 @@
-import { getConnInfo } from '@hono/node-server/conninfo';
-import type { Context, MiddlewareHandler } from 'hono';
+import type { MiddlewareHandler } from 'hono';
+
+import { clientAddress } from '../security/client-address';
 
 export type RateLimitOptions = {
   // 0 disables a window
   perMinute: number;
   perDay: number;
-  // only safe when the backend is reachable exclusively through a proxy that
-  // sets X-Forwarded-For — a directly reachable backend lets clients spoof it
-  trustProxy: boolean;
+  // TRUST_PROXY. Too high a count hands the identity back to the client:
+  // deploy/ai-studio/README.md, "TLS / going public".
+  trustedProxies: number;
   now?: () => number;
 };
 
@@ -24,22 +25,6 @@ type IpState = {
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 10 * MINUTE_MS;
-
-function clientIp(c: Context, trustProxy: boolean): string {
-  if (trustProxy) {
-    const forwardedFor = c.req.header('x-forwarded-for');
-    const first = forwardedFor?.split(',')[0]?.trim();
-    if (first) {
-      return first;
-    }
-  }
-  try {
-    return getConnInfo(c).remote.address ?? 'unknown';
-  } catch {
-    // no underlying socket (app.request() in tests)
-    return 'unknown';
-  }
-}
 
 function hitWindow(state: WindowState, limit: number, durationMs: number, now: number): number | null {
   if (limit <= 0) {
@@ -58,7 +43,7 @@ function hitWindow(state: WindowState, limit: number, durationMs: number, now: n
 // In-memory fixed windows: counters reset on restart and are not shared
 // across replicas — fine for the single-replica demo deployment.
 export function createRateLimitMiddleware(options: RateLimitOptions): MiddlewareHandler {
-  const { perMinute, perDay, trustProxy } = options;
+  const { perMinute, perDay, trustedProxies } = options;
   const now = options.now ?? Date.now;
   const states = new Map<string, IpState>();
   let lastSweep = now();
@@ -75,7 +60,7 @@ export function createRateLimitMiddleware(options: RateLimitOptions): Middleware
       }
     }
 
-    const ip = clientIp(c, trustProxy);
+    const ip = clientAddress(c, trustedProxies) ?? 'unknown';
     let state = states.get(ip);
     if (!state) {
       state = {
