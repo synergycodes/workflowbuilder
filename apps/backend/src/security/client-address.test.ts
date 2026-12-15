@@ -37,6 +37,15 @@ describe('forwardedAddress', () => {
     expect(forwardedAddress(`${entry}, 10.0.0.5`, 2).address).toBeNull();
   });
 
+  // Without brackets nothing marks where the address ends, so the deploy README asks for a
+  // gateway rule that writes no ports: a long port leaves no address, a short one a wrong address.
+  it.each([
+    { entry: '2001:db8::7:50001', address: null },
+    { entry: '2001:db8::7:8080', address: '2001:db8::7:8080' },
+  ])('cannot take the port off $entry', ({ entry, address }) => {
+    expect(forwardedAddress(`${entry}, 10.0.0.5`, 2).address).toBe(address);
+  });
+
   it.each([
     { header: undefined, entryCount: 0 },
     { header: '', entryCount: 0 },

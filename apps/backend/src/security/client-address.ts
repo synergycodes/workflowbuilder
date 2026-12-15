@@ -10,7 +10,7 @@ type ForwardedAddress = {
 };
 
 // Azure Application Gateway writes `IP:port`, and the port changes with every connection.
-// An IPv6 address with a port and no brackets reads as a longer address: the deploy README covers it.
+// IPv6 with a port and no brackets is not handled, see client-address.test.ts and the deploy README.
 function addressOf(entry: string): string | null {
   if (isIP(entry) !== 0) {
     return entry;
