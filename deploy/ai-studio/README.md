@@ -239,8 +239,9 @@ At the defaults, a worst case full Guardrail day costs $5; a typical
 The `web` container speaks plain HTTP on the internal port. Pick one:
 
 - **Existing ingress** (Azure Application Gateway or Front Door, an nginx that
-  already routes your other web apps, Caddy): point it at `WEB_PORT`, set
-  `WEB_BIND=127.0.0.1` if the ingress runs on the same host. SSE caveat: the
+  already routes your other web apps, Caddy): point it at `WEB_PORT` and make
+  it the only way in. Set `WEB_BIND=127.0.0.1` if the ingress runs on the same
+  host; otherwise let nothing but the ingress reach `WEB_PORT`. SSE caveat: the
   ingress must not buffer `/api/executions/*/stream` responses and needs a
   read timeout above 60s (the stream heartbeats every 15s).
 - **Standalone VM**: run a host-level [Caddy](https://caddyserver.com)
@@ -289,10 +290,17 @@ A wrong value fails in two different ways:
   proxy that leaves the header alone: an nginx with no `X-Forwarded-For` line
   passes the client's header through and adds nothing of its own.
 
+The count holds only for requests that pass every proxy it counts. One that
+reaches `WEB_PORT` around the ingress arrives an entry short, so with
+`TRUST_PROXY=2` the backend reads the entry that client wrote. Close that path:
+`WEB_BIND=127.0.0.1` when the ingress is on the same host, a firewall rule for
+`WEB_PORT` otherwise.
+
 Application Gateway writes each address with its port (`203.0.113.7:51234`).
 The backend drops the port from an IPv4 address and from a bracketed IPv6 one.
-A bare IPv6 address followed by a port cannot be told from a longer address,
-so a gateway with an IPv6 frontend needs a rewrite rule that sets
+In a bare IPv6 address followed by a port nothing marks where the address
+ends, and the backend reads a wrong address or none at all. A gateway with an
+IPv6 frontend therefore needs a rewrite rule that sets
 `X-Forwarded-For` to `{var_add_x_forwarded_for_proxy}`, which writes the chain
 without ports.
 
@@ -311,7 +319,17 @@ The empty body is refused before anything runs, so the check starts no
 workflow; it does use ten of your own address's daily allowance. At the default
 of 10 a minute the answers are ten `400`s, then `429`. Twelve `400`s mean every
 forged address got its own bucket: the value is too high, or a proxy in front
-passes the header through.
+passes the header through. Where Turnstile is on, the answers before the limit
+are `403`.
+
+The loop cannot show two things, so check them as well:
+
+- Run it once from outside against `WEB_PORT` itself
+  (`http://<your-host>:8080/...`). It must not connect. If it answers, clients
+  can go around the ingress.
+- A value that is too low gives the same output. Right after the loop, send
+  one request from another network, a phone's hotspot for instance. It must
+  not answer `429`; if it does, the two of you share a bucket.
 
 ## Security headers
 
