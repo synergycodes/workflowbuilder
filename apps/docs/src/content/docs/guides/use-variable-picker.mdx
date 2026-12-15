@@ -179,6 +179,8 @@ In the node's UI schema, use `VariableText` (single-line) or `VariableTextArea` 
 
 The control behaves like the matching plain control, except `{{` opens the suggestions panel.
 
+For a field that holds exactly one reference, such as an id or a lookup key, use [`VariableDynamic`](/node-schemas/form-controls/#variabledynamic) instead. Where a reference sits inside other text and must not be followed by a space, set `spaceAfterVariable: false`.
+
 ### Expose the node's outputs to downstream pickers
 
 Add an `outputSchema` (type `NodeOutputSchema`) to the node's `PaletteItem`. It describes what the node emits on each of its **source handles** as a JSON Schema, so the picker can offer the right properties depending on which port the downstream node is connected to (an `error` port does not receive the success-branch outputs).
