@@ -6,7 +6,7 @@ import { logger } from '../logger';
 
 type ForwardedAddress = {
   address: string | null;
-  entries: number;
+  entryCount: number;
 };
 
 // Azure Application Gateway writes `IP:port`, and the port changes with every connection.
@@ -23,12 +23,12 @@ function addressOf(entry: string): string | null {
   return withPort && isIP(withPort[1]) === 4 ? withPort[1] : null;
 }
 
-// Counted from the right: our proxies wrote the last `trustedProxies` entries, the client
-// everything left of them. See deploy/ai-studio/README.md, "TLS / going public".
-export function forwardedAddress(header: string | undefined, trustedProxies: number): ForwardedAddress {
+// Counted from the right: our proxies wrote the last `trustProxy` entries, the client
+// everything left of them. See deploy/ai-studio/README.md, "Behind a proxy".
+export function forwardedAddress(header: string | undefined, trustProxy: number): ForwardedAddress {
   const entries = header ? header.split(',').map((entry) => entry.trim()) : [];
-  const entry = trustedProxies > 0 ? entries.at(-trustedProxies) : undefined;
-  return { address: entry === undefined ? null : addressOf(entry), entries: entries.length };
+  const entry = trustProxy > 0 ? entries.at(-trustProxy) : undefined;
+  return { address: entry === undefined ? null : addressOf(entry), entryCount: entries.length };
 }
 
 let warned = false;
@@ -42,9 +42,9 @@ function socketAddress(c: Context): string | undefined {
   }
 }
 
-export function clientAddress(c: Context, trustedProxies: number): string | undefined {
-  if (trustedProxies > 0) {
-    const forwarded = forwardedAddress(c.req.header('x-forwarded-for'), trustedProxies);
+export function clientAddress(c: Context, trustProxy: number): string | undefined {
+  if (trustProxy > 0) {
+    const forwarded = forwardedAddress(c.req.header('x-forwarded-for'), trustProxy);
     if (forwarded.address) {
       return forwarded.address;
     }
@@ -53,8 +53,8 @@ export function clientAddress(c: Context, trustedProxies: number): string | unde
     if (!warned) {
       warned = true;
       logger.warn('no client address at the trusted X-Forwarded-For position, using the socket address', {
-        trustProxy: trustedProxies,
-        entries: forwarded.entries,
+        trustProxy,
+        entries: forwarded.entryCount,
       });
     }
   }

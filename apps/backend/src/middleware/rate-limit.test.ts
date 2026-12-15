@@ -17,7 +17,7 @@ function makeApp(overrides: Partial<RateLimitOptions> = {}) {
     createRateLimitMiddleware({
       perMinute: 2,
       perDay: 5,
-      trustedProxies: 1,
+      trustProxy: 1,
       now: () => timestamp,
       ...overrides,
     }),
@@ -115,7 +115,7 @@ describe('createRateLimitMiddleware', () => {
   });
 });
 
-// What each kind of proxy hands on, as seen with the shipped nginx config in front of an echo upstream.
+// nginx's $proxy_add_x_forwarded_for appends the peer; Caddy and nginx's $remote_addr replace the header with it.
 const appends = (incoming: string | undefined, peer: string) => (incoming ? `${incoming}, ${peer}` : peer);
 const replaces = (_incoming: string | undefined, peer: string) => peer;
 
@@ -124,17 +124,17 @@ const INGRESS = '10.0.0.5';
 const topologies = [
   {
     name: 'our nginx alone',
-    trustedProxies: 1,
+    trustProxy: 1,
     chain: (sent: string | undefined, client: string) => appends(sent, client),
   },
   {
     name: 'an ingress that appends',
-    trustedProxies: 2,
+    trustProxy: 2,
     chain: (sent: string | undefined, client: string) => appends(appends(sent, client), INGRESS),
   },
   {
     name: 'an ingress that replaces',
-    trustedProxies: 2,
+    trustProxy: 2,
     chain: (sent: string | undefined, client: string) => appends(replaces(sent, client), INGRESS),
   },
 ];
@@ -176,9 +176,9 @@ describe('createRateLimitMiddleware behind a real server', () => {
     server = undefined;
   });
 
-  function listen(trustedProxies: number): Promise<(forwardedFor?: string | string[]) => Promise<number>> {
+  function listen(trustProxy: number): Promise<(forwardedFor?: string | string[]) => Promise<number>> {
     const app = new Hono();
-    app.use('/api/workflows/:id/execute', createRateLimitMiddleware({ perMinute: 2, perDay: 0, trustedProxies }));
+    app.use('/api/workflows/:id/execute', createRateLimitMiddleware({ perMinute: 2, perDay: 0, trustProxy }));
     app.post('/api/workflows/:id/execute', (c) => c.json({ ok: true }, 202));
     return new Promise((resolve) => {
       server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, ({ port }) => {
@@ -189,8 +189,8 @@ describe('createRateLimitMiddleware behind a real server', () => {
 
   it.each(topologies)(
     'gives no fresh bucket for a forged X-Forwarded-For behind $name',
-    async ({ trustedProxies, chain }) => {
-      const execute = await listen(trustedProxies);
+    async ({ trustProxy, chain }) => {
+      const execute = await listen(trustProxy);
       const client = '198.51.100.7';
 
       const statuses = [
@@ -203,8 +203,8 @@ describe('createRateLimitMiddleware behind a real server', () => {
     },
   );
 
-  it.each(topologies)('limits two clients separately behind $name', async ({ trustedProxies, chain }) => {
-    const execute = await listen(trustedProxies);
+  it.each(topologies)('limits two clients separately behind $name', async ({ trustProxy, chain }) => {
+    const execute = await listen(trustProxy);
 
     await execute(chain(undefined, '198.51.100.7'));
     await execute(chain(undefined, '198.51.100.7'));
@@ -227,7 +227,7 @@ describe('createRateLimitMiddleware behind a real server', () => {
     expect(statuses).toEqual([202, 202, 429]);
   });
 
-  // Azure Application Gateway appends `IP:port`; kept, the port would be a new bucket per connection.
+  // Azure Application Gateway writes `IP:port`.
   it('gives no fresh bucket for a new source port', async () => {
     const execute = await listen(2);
 
@@ -240,8 +240,7 @@ describe('createRateLimitMiddleware behind a real server', () => {
     expect(statuses).toEqual([202, 202, 429]);
   });
 
-  // TRUST_PROXY counts a proxy that is not there: nothing tells the clients apart,
-  // so they share the socket address instead of each getting the bucket they ask for.
+  // Express takes the leftmost entry here, which each client wrote itself.
   it('puts every client in one bucket when the chain is shorter than the trusted count', async () => {
     const execute = await listen(2);
 

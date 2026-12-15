@@ -71,7 +71,7 @@ if (env.RATE_LIMIT_EXECUTE_PER_MINUTE > 0 || env.RATE_LIMIT_EXECUTE_PER_DAY > 0)
   const executeRateLimit = createRateLimitMiddleware({
     perMinute: env.RATE_LIMIT_EXECUTE_PER_MINUTE,
     perDay: env.RATE_LIMIT_EXECUTE_PER_DAY,
-    trustedProxies: env.TRUST_PROXY,
+    trustProxy: env.TRUST_PROXY,
   });
   app.use('/api/workflows/:id/execute', executeRateLimit);
   app.use('/api/visualize/adapt', executeRateLimit);

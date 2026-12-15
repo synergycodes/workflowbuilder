@@ -5,15 +5,15 @@ import { forwardedAddress } from './client-address';
 
 describe('forwardedAddress', () => {
   it.each([
-    { header: '198.51.100.7', trustedProxies: 1, address: '198.51.100.7' },
-    { header: '203.0.113.9, 198.51.100.7', trustedProxies: 1, address: '198.51.100.7' },
-    { header: '198.51.100.7, 10.0.0.5', trustedProxies: 2, address: '198.51.100.7' },
-    { header: '203.0.113.9, 198.51.100.7, 10.0.0.5', trustedProxies: 2, address: '198.51.100.7' },
-    { header: '203.0.113.9, 198.51.100.7, 10.0.0.5, 10.0.0.6', trustedProxies: 3, address: '198.51.100.7' },
-    { header: '203.0.113.9,198.51.100.7 ,10.0.0.5', trustedProxies: 2, address: '198.51.100.7' },
-    { header: '2001:db8::7, 10.0.0.5', trustedProxies: 2, address: '2001:db8::7' },
-  ])('takes $address from "$header" behind $trustedProxies', ({ header, trustedProxies, address }) => {
-    expect(forwardedAddress(header, trustedProxies).address).toBe(address);
+    { header: '198.51.100.7', trustProxy: 1, address: '198.51.100.7' },
+    { header: '203.0.113.9, 198.51.100.7', trustProxy: 1, address: '198.51.100.7' },
+    { header: '198.51.100.7, 10.0.0.5', trustProxy: 2, address: '198.51.100.7' },
+    { header: '203.0.113.9, 198.51.100.7, 10.0.0.5', trustProxy: 2, address: '198.51.100.7' },
+    { header: '203.0.113.9, 198.51.100.7, 10.0.0.5, 10.0.0.6', trustProxy: 3, address: '198.51.100.7' },
+    { header: '203.0.113.9,198.51.100.7 ,10.0.0.5', trustProxy: 2, address: '198.51.100.7' },
+    { header: '2001:db8::7, 10.0.0.5', trustProxy: 2, address: '2001:db8::7' },
+  ])('takes $address from "$header" behind $trustProxy', ({ header, trustProxy, address }) => {
+    expect(forwardedAddress(header, trustProxy).address).toBe(address);
   });
 
   it.each([
@@ -38,11 +38,11 @@ describe('forwardedAddress', () => {
   });
 
   it.each([
-    { header: undefined, entries: 0 },
-    { header: '', entries: 0 },
-    { header: '198.51.100.7', entries: 1 },
-  ])('finds no address in a chain of $entries behind 2', ({ header, entries }) => {
-    expect(forwardedAddress(header, 2)).toEqual({ address: null, entries });
+    { header: undefined, entryCount: 0 },
+    { header: '', entryCount: 0 },
+    { header: '198.51.100.7', entryCount: 1 },
+  ])('finds no address in a chain of $entryCount behind 2', ({ header, entryCount }) => {
+    expect(forwardedAddress(header, 2)).toEqual({ address: null, entryCount });
   });
 
   it('reads nothing from the header when no proxy is trusted', () => {

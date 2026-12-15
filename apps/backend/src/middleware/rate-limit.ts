@@ -7,8 +7,8 @@ export type RateLimitOptions = {
   perMinute: number;
   perDay: number;
   // TRUST_PROXY. Too high a count hands the identity back to the client:
-  // deploy/ai-studio/README.md, "TLS / going public".
-  trustedProxies: number;
+  // deploy/ai-studio/README.md, "Behind a proxy".
+  trustProxy: number;
   now?: () => number;
 };
 
@@ -43,7 +43,7 @@ function hitWindow(state: WindowState, limit: number, durationMs: number, now: n
 // In-memory fixed windows: counters reset on restart and are not shared
 // across replicas — fine for the single-replica demo deployment.
 export function createRateLimitMiddleware(options: RateLimitOptions): MiddlewareHandler {
-  const { perMinute, perDay, trustedProxies } = options;
+  const { perMinute, perDay, trustProxy } = options;
   const now = options.now ?? Date.now;
   const states = new Map<string, IpState>();
   let lastSweep = now();
@@ -60,7 +60,7 @@ export function createRateLimitMiddleware(options: RateLimitOptions): Middleware
       }
     }
 
-    const ip = clientAddress(c, trustedProxies) ?? 'unknown';
+    const ip = clientAddress(c, trustProxy) ?? 'unknown';
     let state = states.get(ip);
     if (!state) {
       state = {
