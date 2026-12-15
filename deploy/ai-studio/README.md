@@ -227,7 +227,9 @@ Two independent controls; both must be in place before the URL goes public:
 2. **Per-IP rate limit** (already on in this compose): defaults to 10
    executions/min and 50/day per IP, tunable via
    `RATE_LIMIT_EXECUTE_PER_MINUTE` / `RATE_LIMIT_EXECUTE_PER_DAY`. In-memory,
-   single-replica by design; counters reset on backend restart.
+   single-replica by design; counters reset on backend restart. Behind an
+   ingress it tells clients apart only once `TRUST_PROXY` is set: see
+   ["Behind a proxy"](#behind-a-proxy-trust_proxy).
 
 At the defaults, a worst case full Guardrail day costs $5; a typical
 3-LLM-call template run on Mistral Small 3.2 costs ~$0.0004.
@@ -236,8 +238,8 @@ At the defaults, a worst case full Guardrail day costs $5; a typical
 
 The `web` container speaks plain HTTP on the internal port. Pick one:
 
-- **Existing ingress** (Azure Application Gateway / Front Door, an nginx that
-  already routes your other web apps, …): point it at `WEB_PORT`, set
+- **Existing ingress** (Azure Application Gateway or Front Door, an nginx that
+  already routes your other web apps, Caddy): point it at `WEB_PORT`, set
   `WEB_BIND=127.0.0.1` if the ingress runs on the same host. SSE caveat: the
   ingress must not buffer `/api/executions/*/stream` responses and needs a
   read timeout above 60s (the stream heartbeats every 15s).
@@ -248,6 +250,68 @@ The `web` container speaks plain HTTP on the internal port. Pick one:
 
 Keep 8233 (Temporal UI) and the Postgres ports unreachable from outside —
 this compose never publishes them; don't undo that.
+
+### Behind a proxy: `TRUST_PROXY`
+
+Either choice puts a proxy in front of `web`, and the rate limit has to be told.
+It needs each client's address, which behind proxies arrives in
+`X-Forwarded-For`, a header the client can write too. A proxy that handles the
+header puts its peer's address at the right end, so the backend counts
+`TRUST_PROXY` entries from the right and takes that one: the entry your
+outermost proxy wrote. Everything left of it is whatever the client sent.
+
+Set `TRUST_PROXY` in `.env` to the number of proxies in front of the backend
+that write the header, this stack's nginx included:
+
+| In front of `web`                                                                   | `TRUST_PROXY`                                 |
+| ----------------------------------------------------------------------------------- | --------------------------------------------- |
+| Nothing                                                                             | `1` (the default)                             |
+| Caddy, default configuration                                                        | `2`                                           |
+| nginx that sets `X-Forwarded-For` to `$proxy_add_x_forwarded_for` or `$remote_addr` | `2`                                           |
+| nginx that does not set it                                                          | Not safe at any value: add the line, then `2` |
+| Azure Application Gateway                                                           | `2`                                           |
+| Azure Front Door                                                                    | `2`                                           |
+| Azure Front Door, then Application Gateway                                          | `3`                                           |
+
+Ubuntu's `/etc/nginx/proxy_params` carries the `$proxy_add_x_forwarded_for`
+line, so an nginx site that includes it is covered. The nginx and Caddy rows
+were observed against this stack's nginx; the Azure rows follow Microsoft's
+documentation. For any other proxy the rule is the same: each one in front has
+to append its peer's address to the header or replace the header with it, and
+the value is how many do.
+
+A wrong value fails in two different ways:
+
+- **Too low** is safe but strict. The backend takes a proxy's address for the
+  client's, so all visitors share one bucket and are throttled together.
+- **Too high** is not safe. The backend reads an entry the client wrote, so
+  every request can claim a new address and get a fresh bucket. Never count a
+  proxy that leaves the header alone: an nginx with no `X-Forwarded-For` line
+  passes the client's header through and adds nothing of its own.
+
+Application Gateway writes each address with its port (`203.0.113.7:51234`).
+The backend drops the port from an IPv4 address and from a bracketed IPv6 one.
+A bare IPv6 address followed by a port cannot be told from a longer address,
+so a gateway with an IPv6 frontend needs a rewrite rule that sets
+`X-Forwarded-For` to `{var_add_x_forwarded_for_proxy}`, which writes the chain
+without ports.
+
+**Check it.** Send more requests than the per-minute limit allows, each
+claiming a different address:
+
+```bash
+for i in $(seq 1 12); do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+    -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$i" \
+    -d '{}' https://<your-host>/api/workflows/check/execute
+done
+```
+
+The empty body is refused before anything runs, so the check starts no
+workflow; it does use ten of your own address's daily allowance. At the default
+of 10 a minute the answers are ten `400`s, then `429`. Twelve `400`s mean every
+forged address got its own bucket: the value is too high, or a proxy in front
+passes the header through.
 
 ## Security headers
 
@@ -317,6 +381,13 @@ has a built-in default; `.env.example` pre-fills the OpenRouter values the stack
 used before the endpoint became configurable. Leave any of them empty and the
 stack still comes up: every node type runs except AI Agent nodes, which fail
 with `ai_not_configured`.
+
+**Before deploying this version behind an ingress.** `TRUST_PROXY` was fixed
+in the compose file; it now comes from `.env` and counts proxies (see
+["Behind a proxy"](#behind-a-proxy-trust_proxy)). With nothing in front of `web`
+there is nothing to do. Behind an ingress, add `TRUST_PROXY=2`, or the value the
+table gives for your setup, before you deploy: without it the backend takes the
+ingress for the client, and all visitors share one rate-limit bucket.
 
 <a id="before-deploying-this-version"></a>
 
@@ -433,6 +504,10 @@ deployment; the worker README ("Temporal specifics") has the reasoning.
   grants full control of that run: reading it, stopping it, deciding for it.
 - **Single backend replica.** The rate limiter is process-local. Scaling out
   needs a shared store (Redis) — deferred to the scale-ready task.
+- **The rate limit is per address.** An IPv6 client can move within its own
+  /64 and get a fresh bucket each time. With the default `WEB_BIND` the stack
+  listens on IPv4 only, so this matters behind an ingress that accepts IPv6.
+  The provider's spend limit stays the hard ceiling.
 - **`temporalio/auto-setup` is dev-grade.** Fine for a demo; move to Temporal
   Cloud or an operated cluster for sustained load. That move is configuration
   only — see "Pointing at a different Temporal" above.

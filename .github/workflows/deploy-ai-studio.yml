@@ -187,13 +187,16 @@ jobs:
           AI_MODEL: ${{ vars.AI_MODEL }}
           RATE_LIMIT_EXECUTE_PER_MINUTE: ${{ vars.RATE_LIMIT_EXECUTE_PER_MINUTE || '10' }}
           RATE_LIMIT_EXECUTE_PER_DAY: ${{ vars.RATE_LIMIT_EXECUTE_PER_DAY || '50' }}
+          # the VM's host nginx stands in front of `web` and has to write X-Forwarded-For:
+          # deploy/ai-studio/README.md, "Behind a proxy"
+          TRUST_PROXY: ${{ vars.TRUST_PROXY || '2' }}
         run: |
           # the databases keep the password they were created with — an empty one
           # would fall back to the compose default and lock the apps out
           : "${APP_DB_PASSWORD:?set secret APP_DB_PASSWORD}" "${TEMPORAL_DB_PASSWORD:?set secret TEMPORAL_DB_PASSWORD}"
           # .env is generated in full on every deploy; single quotes keep values literal
           ENV_B64=$(for k in AI_API_KEY AI_BASE_URL AI_MODEL TAVILY_API_KEY \
-                RATE_LIMIT_EXECUTE_PER_MINUTE RATE_LIMIT_EXECUTE_PER_DAY \
+                RATE_LIMIT_EXECUTE_PER_MINUTE RATE_LIMIT_EXECUTE_PER_DAY TRUST_PROXY \
                 APP_DB_PASSWORD TEMPORAL_DB_PASSWORD; do
               printf "%s='%s'\n" "$k" "${!k}"
             done | cat - <(printf "RUNTIME_IMAGE='%s'\nWEB_IMAGE='%s'\n" "$IMAGE-runtime" "$IMAGE-web") | base64 -w0)
