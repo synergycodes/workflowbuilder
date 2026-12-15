@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { VariableText } from './variable-text';
+import { typeAt } from './variable-text.test-utils';
 import type { VariableSuggestionGroup } from './variable-text.types';
 
 const suggestionGroups: VariableSuggestionGroup[] = [
@@ -29,15 +30,6 @@ function ControlledVariableText({
       }}
     />
   );
-}
-
-function typeAt(textarea: HTMLTextAreaElement, text: string, position: number) {
-  textarea.setSelectionRange(position, position);
-  fireEvent.select(textarea);
-
-  const value = textarea.value.slice(0, position) + text + textarea.value.slice(position);
-  const caret = position + text.length;
-  fireEvent.change(textarea, { target: { value, selectionStart: caret, selectionEnd: caret } });
 }
 
 describe('VariableText', () => {

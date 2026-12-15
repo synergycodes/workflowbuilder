@@ -255,7 +255,7 @@
   overflow-y: auto;
 }
 
-.multiLine .input.input--rows {
+.multiLine .input[rows] {
   min-height: auto;
 }
 

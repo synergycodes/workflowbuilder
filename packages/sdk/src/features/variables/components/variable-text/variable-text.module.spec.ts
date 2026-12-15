@@ -17,7 +17,7 @@ describe('variable-text.module.css', () => {
   });
 
   it('lets explicit rows size the multi-line input below its default min-height', () => {
-    expect(css).toMatch(/(^|\n)\.multiLine \.input\.input--rows\s*\{[^}]*min-height:\s*auto/);
+    expect(css).toMatch(/(^|\n)\.multiLine \.input\[rows\]\s*\{[^}]*min-height:\s*auto/);
   });
 
   it('keeps the scroll off the base input rule, which the single-line variant uses', () => {
