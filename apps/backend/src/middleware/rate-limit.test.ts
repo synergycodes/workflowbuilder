@@ -228,16 +228,17 @@ describe('createRateLimitMiddleware behind a real server', () => {
   });
 
   // Azure Application Gateway writes `IP:port`.
-  it('gives no fresh bucket for a new source port', async () => {
+  it('gives no fresh bucket for a new source port, and still tells two clients apart', async () => {
     const execute = await listen(2);
 
     const statuses = [
       await execute(appends('198.51.100.7:50001', INGRESS)),
       await execute(appends('198.51.100.7:50002', INGRESS)),
       await execute(appends('198.51.100.7:50003', INGRESS)),
+      await execute(appends('198.51.100.8:50001', INGRESS)),
     ];
 
-    expect(statuses).toEqual([202, 202, 429]);
+    expect(statuses).toEqual([202, 202, 429, 202]);
   });
 
   // Express takes the leftmost entry here, which each client wrote itself.

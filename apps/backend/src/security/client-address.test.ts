@@ -1,7 +1,9 @@
+import { type ServerType, serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { forwardedAddress } from './client-address';
+import { logger } from '../logger';
+import { clientAddress, forwardedAddress } from './client-address';
 
 describe('forwardedAddress', () => {
   it.each([
@@ -102,5 +104,47 @@ describe('clientAddress', () => {
 
     expect(await read('198.51.100.7, 10.0.0.5')).toBe('198.51.100.7');
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+// app.request() has no socket, so only a listening server shows that the socket address is read at all.
+describe('clientAddress behind a listening server', () => {
+  let server: ServerType | undefined;
+
+  beforeEach(() => {
+    vi.spyOn(logger, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await new Promise((done) => (server ? server.close(done) : done(null)));
+    server = undefined;
+  });
+
+  function listen(trustProxy: number): Promise<(forwardedFor: string) => Promise<string | null>> {
+    const app = new Hono();
+    app.get('/', (c) => c.json({ address: clientAddress(c, trustProxy) ?? null }));
+    return new Promise((resolve) => {
+      server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, ({ port }) => {
+        resolve(async (forwardedFor) => {
+          const response = await fetch(`http://127.0.0.1:${port}/`, {
+            headers: { 'x-forwarded-for': forwardedFor, connection: 'close' },
+          });
+          return ((await response.json()) as { address: string | null }).address;
+        });
+      });
+    });
+  }
+
+  it('takes the socket address when no proxy is trusted', async () => {
+    const read = await listen(0);
+
+    expect(await read('203.0.113.9')).toBe('127.0.0.1');
+  });
+
+  it('takes the socket address when the chain is shorter than the trusted count', async () => {
+    const read = await listen(2);
+
+    expect(await read('198.51.100.7')).toBe('127.0.0.1');
   });
 });
