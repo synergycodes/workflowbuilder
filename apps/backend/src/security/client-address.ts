@@ -33,7 +33,7 @@ export function forwardedAddress(header: string | undefined, trustProxy: number)
 
 let warned = false;
 
-function socketAddress(c: Context): string | undefined {
+export function socketAddress(c: Context): string | undefined {
   try {
     return getConnInfo(c).remote.address;
   } catch {
@@ -42,21 +42,22 @@ function socketAddress(c: Context): string | undefined {
   }
 }
 
+// Undefined when a proxy is trusted and its header does not name the client: the socket is
+// then that proxy, and a caller must not pass it on as the client.
 export function clientAddress(c: Context, trustProxy: number): string | undefined {
-  if (trustProxy > 0) {
-    const forwarded = forwardedAddress(c.req.header('x-forwarded-for'), trustProxy);
-    if (forwarded.address) {
-      return forwarded.address;
-    }
-    // Not the leftmost entry, as Express takes: the client wrote that one. The socket address
-    // puts every client in one bucket, which an operator with TRUST_PROXY set too high notices.
-    if (!warned) {
-      warned = true;
-      logger.warn('no client address at the trusted X-Forwarded-For position, using the socket address', {
-        trustProxy,
-        entries: forwarded.entryCount,
-      });
-    }
+  if (trustProxy <= 0) {
+    return socketAddress(c);
   }
-  return socketAddress(c);
+  const forwarded = forwardedAddress(c.req.header('x-forwarded-for'), trustProxy);
+  if (forwarded.address) {
+    return forwarded.address;
+  }
+  if (!warned) {
+    warned = true;
+    logger.warn('no client address at the trusted X-Forwarded-For position, check TRUST_PROXY', {
+      trustProxy,
+      entries: forwarded.entryCount,
+    });
+  }
+  return undefined;
 }

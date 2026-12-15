@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from 'hono';
 
-import { clientAddress } from '../security/client-address';
+import { clientAddress, socketAddress } from '../security/client-address';
 
 export type RateLimitOptions = {
   // 0 disables a window
@@ -60,7 +60,9 @@ export function createRateLimitMiddleware(options: RateLimitOptions): Middleware
       }
     }
 
-    const ip = clientAddress(c, trustProxy) ?? 'unknown';
+    // Without a client address, not the leftmost entry as Express takes: the client wrote it. The
+    // socket puts every client in one bucket, which an operator with TRUST_PROXY too high notices.
+    const ip = clientAddress(c, trustProxy) ?? socketAddress(c) ?? 'unknown';
     let state = states.get(ip);
     if (!state) {
       state = {

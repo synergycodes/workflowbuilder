@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { logger } from '../logger';
-import { clientAddress, forwardedAddress } from './client-address';
+import { clientAddress, forwardedAddress, socketAddress } from './client-address';
 
 describe('forwardedAddress', () => {
   it.each([
@@ -108,7 +108,7 @@ describe('clientAddress', () => {
 });
 
 // app.request() has no socket, so only a listening server shows that the socket address is read at all.
-describe('clientAddress behind a listening server', () => {
+describe('behind a listening server', () => {
   let server: ServerType | undefined;
 
   beforeEach(() => {
@@ -121,30 +121,32 @@ describe('clientAddress behind a listening server', () => {
     server = undefined;
   });
 
-  function listen(trustProxy: number): Promise<(forwardedFor: string) => Promise<string | null>> {
+  type Addresses = { client: string | null; socket: string | null };
+
+  function listen(trustProxy: number): Promise<(forwardedFor: string) => Promise<Addresses>> {
     const app = new Hono();
-    app.get('/', (c) => c.json({ address: clientAddress(c, trustProxy) ?? null }));
+    app.get('/', (c) => c.json({ client: clientAddress(c, trustProxy) ?? null, socket: socketAddress(c) ?? null }));
     return new Promise((resolve) => {
       server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, ({ port }) => {
         resolve(async (forwardedFor) => {
           const response = await fetch(`http://127.0.0.1:${port}/`, {
             headers: { 'x-forwarded-for': forwardedFor, connection: 'close' },
           });
-          return ((await response.json()) as { address: string | null }).address;
+          return (await response.json()) as Addresses;
         });
       });
     });
   }
 
-  it('takes the socket address when no proxy is trusted', async () => {
+  it('takes the socket address as the client when no proxy is trusted', async () => {
     const read = await listen(0);
 
-    expect(await read('203.0.113.9')).toBe('127.0.0.1');
+    expect(await read('203.0.113.9')).toEqual({ client: '127.0.0.1', socket: '127.0.0.1' });
   });
 
-  it('takes the socket address when the chain is shorter than the trusted count', async () => {
+  it('gives no client when the chain is shorter than the trusted count, though a socket exists', async () => {
     const read = await listen(2);
 
-    expect(await read('198.51.100.7')).toBe('127.0.0.1');
+    expect(await read('198.51.100.7')).toEqual({ client: null, socket: '127.0.0.1' });
   });
 });
