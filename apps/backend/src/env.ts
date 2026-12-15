@@ -31,8 +31,8 @@ function originOf(name: string, entry: string): string {
   return url.origin;
 }
 
-// How many proxies in front write X-Forwarded-For; 0 trusts none. `true` is one, our own nginx.
-// A typo stops the boot: read as none, it would put every client behind a proxy in one rate-limit bucket.
+// How many proxies in front write X-Forwarded-For. A typo stops the boot: read as none,
+// it would put every client behind a proxy in one rate-limit bucket.
 function trustedProxies(name: string): number {
   const value = process.env[name] ?? '';
   if (value === '' || value === 'false') {
@@ -41,8 +41,9 @@ function trustedProxies(name: string): number {
   if (value === 'true') {
     return 1;
   }
-  if (/^\d+$/.test(value)) {
-    return Number(value);
+  const count = Number(value);
+  if (/^\d+$/.test(value) && String(count) === value) {
+    return count;
   }
   throw new Error(`${name}: "${value}" is not true, false or a number of proxies`);
 }

@@ -89,10 +89,12 @@ describe('TRUST_PROXY', () => {
     expect(env.TRUST_PROXY).toBe(0);
   });
 
-  // Read as "none", a typo behind a proxy would put every client in one rate-limit bucket without a word.
-  it.each(['TRUE', 'True', 'yes', '-1', '1.5', ' 2', 'two'])('refuses "%s"', async (value) => {
-    await expect(loadEnv({ TRUST_PROXY: value })).rejects.toThrow(/TRUST_PROXY/);
-  });
+  it.each(['TRUE', 'True', 'yes', '-1', '+1', '1.5', '1e1', ' 2', 'two', '01', '00', '99999999999999999999999'])(
+    'refuses "%s"',
+    async (value) => {
+      await expect(loadEnv({ TRUST_PROXY: value })).rejects.toThrow(/TRUST_PROXY/);
+    },
+  );
 });
 
 describe('execute rate limits', () => {
