@@ -296,6 +296,15 @@ reaches `WEB_PORT` around the ingress arrives an entry short, so with
 `WEB_BIND=127.0.0.1` when the ingress is on the same host, a firewall rule for
 `WEB_PORT` otherwise.
 
+The same goes for every proxy in the count, not only the last one: each must
+accept traffic only from the proxy in front of it. With Front Door, then
+Application Gateway, and `TRUST_PROXY=3`, a client that calls the gateway
+directly arrives an entry short and picks its own bucket. Let the gateway take
+requests only from Front Door: allow only the `AzureFrontDoor.Backend` service
+tag in the network security group of its subnet, and add a WAF custom rule that
+checks `X-Azure-FDID` against the ID of your Front Door, because the service
+tag covers every Front Door profile and not only yours.
+
 Application Gateway writes each address with its port (`203.0.113.7:51234`).
 The backend drops the port from an IPv4 address and from a bracketed IPv6 one.
 In a bare IPv6 address followed by a port nothing marks where the address
@@ -326,7 +335,9 @@ The loop cannot show two things, so check them as well:
 
 - Run it once from outside against `WEB_PORT` itself
   (`http://<your-host>:8080/...`). It must not connect. If it answers, clients
-  can go around the ingress.
+  can go around the ingress. With two proxies in front, run it against the
+  second one's own address too: it must not connect, or the proxy must refuse
+  it.
 - A value that is too low gives the same output. Right after the loop, send
   one request from another network, a phone's hotspot for instance. It must
   not answer `429`; if it does, the two of you share a bucket.
