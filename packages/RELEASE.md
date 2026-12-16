@@ -143,6 +143,8 @@ This part Claude (or any contributor) handles per change — not the maintainer.
 
    **Write against the last published version, not against the branch.** A reader of the CHANGELOG upgrades from the released version straight to the next one, and never sees the intermediate states a long-lived branch passed through. Describe the net change and give migration steps only for names that were actually published. When a later commit on the same branch supersedes an earlier one, rewrite or delete the earlier changeset instead of adding a second entry, so one change produces one CHANGELOG bullet.
 
+   **After a major is released, a minor's additions go to their topic pages with a "Since X.Y" note, not into that major's upgrade guide.** The upgrade guide describes the step from the previous major to that major only.
+
 4. Commit code + changeset together. Conventional Commits format is enforced by `.husky/commit-msg`:
 
    ```bash
