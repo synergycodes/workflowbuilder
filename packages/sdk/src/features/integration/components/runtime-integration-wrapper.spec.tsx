@@ -3,10 +3,6 @@ import { StrictMode, act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStoreDataForIntegration } from '../../../store/slices/diagram-slice/actions';
-import {
-  showSnackbarSaveErrorIfNeeded as _showSnackbarSaveErrorIfNeeded,
-  showSnackbarSaveSuccessIfNeeded,
-} from '../utils/show-snackbar';
 import { IntegrationWrapper } from './integration-variants/wrapper/integration-wrapper';
 import { RuntimeIntegrationWrapper } from './runtime-integration-wrapper';
 
@@ -16,11 +12,6 @@ vi.mock('@/store/slices/diagram-slice/actions', () => ({
 
 vi.mock('./integration-variants/wrapper/integration-wrapper', () => ({
   IntegrationWrapper: vi.fn(({ children }: React.PropsWithChildren) => <>{children}</>),
-}));
-
-vi.mock('../utils/show-snackbar', () => ({
-  showSnackbarSaveSuccessIfNeeded: vi.fn(),
-  showSnackbarSaveErrorIfNeeded: vi.fn(),
 }));
 
 const mockFetch = vi.fn();
@@ -361,16 +352,6 @@ describe('RuntimeIntegrationWrapper', () => {
       const result = await act(() => onSave());
       expect(result).toBe('error');
     });
-
-    it('shows success snackbar on successful save', async () => {
-      mockFetch.mockResolvedValue({ ok: true });
-      vi.useRealTimers();
-      const onSave = getOnSave({ strategy: 'api', endpoints });
-
-      await act(() => onSave());
-
-      expect(vi.mocked(showSnackbarSaveSuccessIfNeeded)).toHaveBeenCalled();
-    });
   });
 
   describe('strategy: props', () => {
@@ -394,13 +375,18 @@ describe('RuntimeIntegrationWrapper', () => {
       expect(onDataSave).toHaveBeenCalledWith(storeData, { isAutoSave: true });
     });
 
-    it('returns success when onDataSave resolves', async () => {
-      const onDataSave = vi.fn().mockResolvedValue('success');
+    it.each([
+      ['success', 'success'],
+      ['alreadyStarted', 'alreadyStarted'],
+      ['error', 'error'],
+      [undefined, 'error'],
+    ])('returns %s from onDataSave as %s', async (resolved, expected) => {
+      const onDataSave = vi.fn().mockResolvedValue(resolved);
       vi.useRealTimers();
       const onSave = getOnSave({ strategy: 'props', onDataSave });
 
       const result = await act(() => onSave());
-      expect(result).toBe('success');
+      expect(result).toBe(expected);
     });
 
     it('returns error when onDataSave throws', async () => {

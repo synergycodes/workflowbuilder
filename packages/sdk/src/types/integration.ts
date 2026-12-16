@@ -55,11 +55,9 @@ export type OnSaveParams = { isAutoSave?: boolean };
  * found a save already in flight and was coalesced into it). `save()` waits
  * for the save in flight, then saves; do not call it from `onDataSave`.
  *
- * Today's runtime treats every non-empty resolution as "the save
- * finished" and surfaces the success-style snackbar — so all three
- * variants currently look identical at the UI layer. Throw from the
- * save callback (rather than resolving to `'error'`) if you need an
- * error snackbar specifically.
+ * From `onDataSave`: `'success'` marks the diagram saved; `'error'`, a
+ * rejection or any other value is a failed save and the changes stay
+ * unsaved; `'alreadyStarted'` shows no feedback.
  *
  * @category Integration
  */

@@ -22,7 +22,7 @@ import {
   setStoreSavedData,
   setStoreSavingStatus,
 } from '../../../stores/use-integration-store';
-import { showSnackbarSaveErrorIfNeeded } from '../../../utils/show-snackbar';
+import { showSnackbarSaveErrorIfNeeded, showSnackbarSaveSuccessIfNeeded } from '../../../utils/show-snackbar';
 
 /*
   Context carries the Root's save and actions, so a save deep inside the application
@@ -202,9 +202,13 @@ const sendThroughIntegration = async (
     if (!savingParams?.isAutoSave) {
       trackFutureChange('manualSave');
     }
+    showSnackbarSaveSuccessIfNeeded(savingParams);
   } else {
     // It doesn't show errors for autosaving, but you can make it do so if you wish.
     setStoreSavingStatus(savingParams?.isAutoSave ? 'waiting' : 'notSaved');
+    if (didSaveStatus === 'error') {
+      showSnackbarSaveErrorIfNeeded(savingParams);
+    }
   }
 
   return didSaveStatus;

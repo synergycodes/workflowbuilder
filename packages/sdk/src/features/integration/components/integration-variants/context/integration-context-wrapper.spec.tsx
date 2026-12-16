@@ -11,7 +11,7 @@ import {
   setStoreSavedData,
   setStoreSavingStatus,
 } from '../../../stores/use-integration-store';
-import { showSnackbarSaveErrorIfNeeded } from '../../../utils/show-snackbar';
+import { showSnackbarSaveErrorIfNeeded, showSnackbarSaveSuccessIfNeeded } from '../../../utils/show-snackbar';
 import { IntegrationContext, IntegrationContextWrapper } from './integration-context-wrapper';
 
 vi.mock('@/features/integration/stores/use-integration-store', () => ({
@@ -24,6 +24,7 @@ vi.mock('@/features/integration/stores/use-integration-store', () => ({
 
 vi.mock('@/features/integration/utils/show-snackbar', () => ({
   showSnackbarSaveErrorIfNeeded: vi.fn(),
+  showSnackbarSaveSuccessIfNeeded: vi.fn(),
 }));
 
 vi.mock('@/features/changes-tracker/stores/use-changes-tracker-store', () => ({
@@ -82,6 +83,20 @@ describe('IntegrationContextWrapper', () => {
     expect(vi.mocked(showSnackbarSaveErrorIfNeeded)).toHaveBeenCalledWith(params);
   });
 
+  it.each<[DidSaveStatus, string]>([
+    ['success', 'success'],
+    ['error', 'error'],
+    ['alreadyStarted', 'no'],
+  ])('a save answered %s shows the %s snackbar', async (status, shown) => {
+    const params = { isAutoSave: false };
+    const onSave = renderAndGetOnSave(vi.fn().mockResolvedValue(status));
+
+    await act(() => onSave(params));
+
+    expect(vi.mocked(showSnackbarSaveSuccessIfNeeded).mock.calls).toEqual(shown === 'success' ? [[params]] : []);
+    expect(vi.mocked(showSnackbarSaveErrorIfNeeded).mock.calls).toEqual(shown === 'error' ? [[params]] : []);
+  });
+
   it('unmounting with unsaved changes sends them as an auto-save', () => {
     const mockOnSave = vi.fn().mockResolvedValue('success');
     const view = render(<IntegrationContextWrapper onSave={mockOnSave} autoSave />);
@@ -125,7 +140,7 @@ describe('IntegrationContextWrapper', () => {
     expect(mockOnSave).not.toHaveBeenCalled();
   });
 
-  it('a save that settles after the wrapper unmounted leaves the saving status of the next mount alone', async () => {
+  it('a save that settles after the wrapper unmounted leaves the saving status of the next mount alone and shows no snackbar', async () => {
     let settle!: (status: 'success') => void;
     const mockOnSave = vi.fn(() => new Promise<'success'>((resolve) => (settle = resolve)));
     let onSave!: OnSave;
@@ -148,6 +163,7 @@ describe('IntegrationContextWrapper', () => {
     expect(mockOnSave).toHaveBeenCalledTimes(1);
     expect(vi.mocked(setStoreSavingStatus).mock.calls).toEqual([['saving']]);
     expect(vi.mocked(trackFutureChange)).not.toHaveBeenCalled();
+    expect(vi.mocked(showSnackbarSaveSuccessIfNeeded)).not.toHaveBeenCalled();
   });
 
   describe('a save in flight', () => {
