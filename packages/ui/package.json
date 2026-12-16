@@ -67,14 +67,14 @@
     "react-textarea-autosize": "^8.5.6"
   },
   "devDependencies": {
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/poppins": "^5.3.0",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/poppins": "^5.3.1",
     "@iconify-icons/ph": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "^19.3.0",
     "@workflowbuilder/ui-tokens": "workspace:*",
     "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
+    "date-fns": "^4.4.0",
     "eslint-plugin-react": "^7.37.4",
     "eslint-plugin-react-hooks": "^5.2.0",
     "postcss": "^8.5.3",
