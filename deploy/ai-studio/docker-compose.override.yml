@@ -29,7 +29,7 @@ services:
   # auto-setup is dev-grade; sustained load should move to Temporal Cloud or an
   # operated cluster — the apps only consume TEMPORAL_ADDRESS
   temporal:
-    image: temporalio/auto-setup:1.29.6.1
+    image: temporalio/auto-setup:1.29.7
     depends_on:
       temporal-db:
         condition: service_healthy
