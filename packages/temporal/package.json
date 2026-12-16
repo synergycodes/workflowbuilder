@@ -78,7 +78,7 @@
     "@temporalio/common": "catalog:",
     "@temporalio/testing": "catalog:",
     "@temporalio/worker": "catalog:",
-    "@types/node": "^22.12.0",
+    "@types/node": "^26.6.12",
     "@workflow-builder/execution-core": "workspace:*",
     "@workflow-builder/types": "workspace:*",
     "tsup": "^8.3.5",

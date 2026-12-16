@@ -23,13 +23,18 @@ export async function startAuthorizationSink(server: PemPair): Promise<Authoriza
   http2Server.on('session', (session) => {
     sessions.add(session);
     session.on('close', () => sessions.delete(session));
-  });
-  http2Server.on('stream', (stream, headers) => {
-    authorizations.push(String(headers.authorization ?? ''));
-    stream.respond(
-      { ':status': 200, 'content-type': 'application/grpc', 'grpc-status': '16', 'grpc-message': 'authorization sink' },
-      { endStream: true },
-    );
+    session.on('stream', (stream, headers) => {
+      authorizations.push(String(headers.authorization ?? ''));
+      stream.respond(
+        {
+          ':status': 200,
+          'content-type': 'application/grpc',
+          'grpc-status': '16',
+          'grpc-message': 'authorization sink',
+        },
+        { endStream: true },
+      );
+    });
   });
 
   await new Promise<void>((resolve) => http2Server.listen(0, resolve));
