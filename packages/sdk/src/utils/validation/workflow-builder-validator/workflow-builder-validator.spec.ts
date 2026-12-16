@@ -208,6 +208,30 @@ describe('workflowBuilderValidator variableReferences: false', () => {
     });
   });
 
+  it.each(['reply draft', 'a/b', 'a~b', '100%', 'zażółć'])(
+    'an opted-out property named %j keeps its errors when a sibling holds a reference',
+    (name) => {
+      const properties = {
+        format: { type: 'string' },
+        [name]: { type: 'string', format: 'email', variableReferences: false },
+      };
+
+      expect(check({ type: 'object', properties }, { format: '{{global.f}}', [name]: '{{global.e}}' })).toEqual({
+        valid: false,
+        keywords: expect.arrayContaining(['format']),
+      });
+    },
+  );
+
+  it('a date nested under an opted-out property is validated as written', () => {
+    const note = { type: 'object', properties: { day: { type: 'date' } } };
+
+    expect(check(noteSchema({ ...note, variableReferences: false }), { note: { day: '{{global.day}}' } }).valid).toBe(
+      false,
+    );
+    expect(check(noteSchema(note), { note: { day: '{{global.day}}' } }).valid).toBe(true);
+  });
+
   it('adds no error to an opted-out property with a valid plain value or no value', () => {
     const schema = noteSchema({ type: 'string', pattern: '^[a-z]+$', variableReferences: false }, false);
 

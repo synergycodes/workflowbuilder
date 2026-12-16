@@ -98,7 +98,9 @@ For "value must be one of a fixed list", reach for the SDK's `options` array on 
 
 Validation runs on every edit; failures populate `NodeData.properties.errors` and surface in the property panel via the per-field error indicator. Override or suppress that indicator with `errorIndicatorEnabled: false` on the matching uischema control.
 
-A value that is one whole `{{…}}` variable reference passes these checks in the form, because its value is known only at run time. For a property your executor reads as written, without resolving references, set `variableReferences: false` on its top-level schema: the form then validates a reference in it, or nested under it, like any other text.
+A value that is one whole `{{…}}` variable reference passes these checks in the form, because its value is known only at run time.
+
+**Since 4.1.** For a property your executor reads as written, without resolving references, set `variableReferences: false` on its top-level schema: the form then validates a reference in it, or nested under it, like any other text. To keep authors from inserting variables there, use a `Text` control in the uischema: it has no variable picker.
 
 ```ts
 slug: { type: 'string', pattern: '^[a-z-]+$', variableReferences: false },

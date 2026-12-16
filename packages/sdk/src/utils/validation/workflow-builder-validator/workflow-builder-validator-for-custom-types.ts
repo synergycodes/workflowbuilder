@@ -3,6 +3,7 @@ import type { OutputUnit, Schema, ValidationResult } from '@cfworker/json-schema
 import { getIsStringVariableReference } from '../../../features/variables/utils/keys/get-is-string-variable-reference';
 import { isPlainObject } from '../../object';
 import { getDateYYYYMMDD, getTimeHHmm } from '../../time-iso';
+import { encodePointerSegment } from './utils/encode-pointer-segment';
 
 export type CustomType = 'datetime' | 'date' | 'time';
 
@@ -90,14 +91,9 @@ function getValueAtPath(data: unknown, path: readonly string[]): unknown {
   return current;
 }
 
-// Same encoding as @cfworker/json-schema (not exported), so `mapOutputToErrorObjects` decodes both alike.
-const encodePointerSegment = (segment: string) => encodeURI(segment.replaceAll('~', '~0').replaceAll('/', '~1'));
-
 /**
- * Validates the custom-typed properties `splitCustomTypes` took out of the schema.
- * A present value passes as a date string (`HH:mm` for `time`) or as a single variable reference, unless its
- * top-level property is in `propertiesWithoutReferences`; a missing one is the standard schema's `required` to
- * report. See variable-references-and-date-types.decision-log.md § 2.
+ * Validates the custom-typed properties `splitCustomTypes` took out of the schema: a date string (`HH:mm` for
+ * `time`) or, unless opted out, a single variable reference. See variable-references-and-date-types.decision-log.md § 2.
  */
 export function getValidationForCustomTypes(
   fields: readonly CustomTypeField[],

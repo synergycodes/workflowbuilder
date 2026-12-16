@@ -34,6 +34,7 @@ Known limits:
 
 - Removal is keyed by the top-level property name (`removeErrorFromErrorsList` has no path support), so for arrays and objects it is all or nothing.
 - For the same reason only a top-level property can set `variableReferences: false`; the opt-out then covers every value under it, and a nested property cannot opt out alone.
+- The opt-out protects errors located under the property (`#/<name>…`, the name JSON-pointer-encoded as the validator writes it). A missing opted-out property is reported by the root object's `required`, located at `#`, so a sibling named `required` that holds a reference still removes that error.
 - Matching by message text (`"<name>"`) is limited to the `properties` and `required` keywords, whose messages are the only place the property name appears; a `format` message quotes the format name (`"email"`), which must not be read as a property.
 - jsonforms' rule engine passes a single field value, not the form object; non-object data is returned untouched.
 
