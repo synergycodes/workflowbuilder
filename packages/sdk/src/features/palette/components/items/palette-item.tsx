@@ -8,7 +8,7 @@ import { NodePreviewContainer } from '../../node-preview-container';
 
 type PaletteItemProps = {
   item: PaletteItemType;
-  onDragStart: (event: DragEvent) => void;
+  onDragStart: (event: DragEvent, type: string) => void;
   onPointerDown: (type: string) => void;
   isDisabled?: boolean;
 };
@@ -22,7 +22,7 @@ export function PaletteItem({ item, onDragStart, onPointerDown, isDisabled = fal
         [styles['disabled']]: isDisabled,
       })}
       onPointerDown={() => onPointerDown(item.type)}
-      onDragStart={onDragStart}
+      onDragStart={(event) => onDragStart(event, item.type)}
     >
       <NodePreviewContainer type={item.type} disabled={isDisabled} />
     </div>
