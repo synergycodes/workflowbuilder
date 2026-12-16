@@ -69,15 +69,26 @@ This is the same format used by the other integration strategies and accepted ba
 
 `onDataSave` must return a promise resolving to one of:
 
-| Value              | Meaning                                                                            |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `'success'`        | Save succeeded.                                                                    |
-| `'error'`          | Save failed (at the snackbar layer indistinguishable from `'success'` — see note). |
-| `'alreadyStarted'` | A save was already in flight; the new request was coalesced.                       |
+| Value              | Meaning                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| `'success'`        | Save succeeded.                                                            |
+| `'error'`          | Save failed: error snackbar, changes stay unsaved.                         |
+| `'alreadyStarted'` | A save was already running; nothing is shown and the changes stay unsaved. |
 
 ### Snackbar feedback
 
-The runtime treats **any non-empty resolved value** as "the save attempt finished, show the success snackbar". So `'success'`, `'error'`, and `'alreadyStarted'` all currently surface the success-style snackbar. If you need an error snackbar specifically, **throw** from `onDataSave` — throwing surfaces the error snackbar instead. Resolving to `undefined` / empty string surfaces neither.
+**Since 4.1.** A manual save that resolves `'success'` shows the success snackbar and marks the
+diagram saved. Resolving `'error'`, throwing, or resolving any other value counts as a failed save:
+the error snackbar shows, `save()` resolves `'error'` and the changes stay unsaved, so the next save
+sends them again. `'alreadyStarted'` shows nothing. Automatic saves show no snackbar, and a save that
+ends after its editor unmounted shows none either.
+
+### Saving while a save runs
+
+**Since 4.1.** A manual `save()` waits for the save in flight, then saves the canvas as it is then.
+Manual saves requested meanwhile share one follow-up save. An automatic save resolves
+`'alreadyStarted'` and writes nothing. Do not call `save()` from `onDataSave`: awaited, it never
+settles; not awaited, each save starts the next one.
 
 ## When to use this strategy
 

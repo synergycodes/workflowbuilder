@@ -180,9 +180,7 @@ call `save()` from `useWorkflowBuilderActions()` where it needs one.
 Unsaved means different from what the editor itself loaded or last saved. A write your host makes
 outside `save()` and `onDataSave` does not count: if the user then edits the canvas back to what that
 write held, no automatic save follows and the stored diagram keeps the host's version. Persist through
-`save()`. While another save runs, it waits for that save and then saves the canvas as it is then,
-instead of resolving `'alreadyStarted'` without saving. Do not call it from `onDataSave`: it would
-wait for the save that called it.
+`save()`.
 
 ### The initial load
 

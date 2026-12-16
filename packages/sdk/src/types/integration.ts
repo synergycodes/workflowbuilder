@@ -52,8 +52,9 @@ export type OnSaveParams = { isAutoSave?: boolean };
 /**
  * Resolution of a save attempt — three documented values: `'success'`
  * (committed), `'error'` (failed), `'alreadyStarted'` (an automatic save
- * found a save already in flight and was coalesced into it). `save()` waits
- * for the save in flight, then saves; do not call it from `onDataSave`.
+ * found a save already in flight). `save()` waits for the save in flight, then
+ * saves. Do not call `save()` from `onDataSave`: awaited, it never settles;
+ * not awaited, each save starts the next one.
  *
  * From `onDataSave`: `'success'` marks the diagram saved; `'error'`, a
  * rejection or any other value is a failed save and the changes stay

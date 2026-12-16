@@ -320,11 +320,8 @@ The editor requests `load` once on mount and POSTs the diagram as JSON to `save`
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      // The runtime renders a success snackbar on any non-empty resolution
-      // (`'success'`, `'error'`, `'alreadyStarted'` all look the same at the
-      // UI layer). Throw to surface the error snackbar instead.
-      if (!response.ok) throw new Error(`Save failed: ${response.status}`);
-      return 'success';
+      // 'error' shows the error snackbar and keeps the changes unsaved.
+      return response.ok ? 'success' : 'error';
     },
   }}
 />
@@ -343,7 +340,7 @@ type DidSaveStatus = 'success' | 'error' | 'alreadyStarted';
 
 [`IntegrationDataFormat`](/api/integration/integrationdataformat/) is the diagram as saved: its name, global variables, layout direction, nodes and edges.
 
-Today the runtime treats every non-empty resolution of `onDataSave` as "the save finished", surfacing the success-style snackbar — `'success'`, `'error'`, and `'alreadyStarted'` all behave the same way at the UI level. Throw from `onDataSave` instead of resolving to `'error'` if you need an error snackbar.
+`'success'` marks the diagram saved. `'error'`, a thrown error or any other value is a failed save: a manual save shows the error snackbar, and the changes stay unsaved. `'alreadyStarted'` shows nothing. Do not call `save()` from `onDataSave`: awaited, it never settles; not awaited, each save starts the next one. See [Save result](/get-started/persistence/callback/#save-result).
 
 ## Load behavior
 
