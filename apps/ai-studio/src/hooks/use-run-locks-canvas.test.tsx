@@ -74,6 +74,15 @@ describe('useRunLocksCanvas', () => {
     expect(isReadOnly()).toBe(true);
   });
 
+  it('Run, start, then Reset gives back the read-only state from before Run', () => {
+    act(() => root.render(<Probe isStarting />));
+    act(() => setExecutionStarted('exec-1', '/api/executions/exec-1/stream'));
+    act(() => root.render(<Probe isStarting={false} />));
+    act(() => resetExecution());
+
+    expect(isReadOnly()).toBe(false);
+  });
+
   it('locks the canvas for a run restored from its snapshot', () => {
     act(() => applySnapshot({ executionId: 'exec-1', status: 'waiting', lastSequence: 0, events: [] }));
 

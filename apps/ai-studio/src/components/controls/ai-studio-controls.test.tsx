@@ -7,7 +7,6 @@ import type { ExecutionStatus } from '@workflow-builder/types/workflow-execution
 
 import styles from './ai-studio-controls.module.css';
 
-import { saveDraftOf } from '../../adapters/save-workflow-draft';
 import { BACKEND_URL } from '../../config';
 import { supportTriageFlow } from '../../data/support-triage-flow';
 import {
@@ -183,7 +182,6 @@ describe('AiStudioControls', () => {
 
   describe("Run on the link's workflow", () => {
     const workflow = '0b6e7d9c-4b1a-4c2e-9a3f-2f7a1d8e5c11';
-    const failOneDraftSave = () => saveDraftOf(workflow)({ nodes: [], edges: [] } as never, { isAutoSave: false });
 
     beforeEach(() => {
       fetchMock.mockImplementation(async (url: string) =>
@@ -215,7 +213,7 @@ describe('AiStudioControls', () => {
       });
     });
 
-    it('locks the canvas while Run waits for its save, so the prompt it sends is the one the save wrote', async () => {
+    it('locks the canvas while Run waits for its save', async () => {
       let finishSave: ((status: string) => void) | undefined;
       actions.save.mockImplementation(() => new Promise((resolve) => (finishSave = resolve)));
       render({ workflowId: workflow });
@@ -227,29 +225,14 @@ describe('AiStudioControls', () => {
       expect(useStore.getState().isReadOnly).toBe(false);
     });
 
-    it('a Run whose save fails does not start and names the reason', async () => {
-      actions.save.mockImplementation(async () => {
-        await failOneDraftSave().catch(() => {});
-        return 'error';
-      });
-      render({ workflowId: workflow });
-
-      await clickIcon('Play');
-
-      expect(urls()).not.toContain(`${BACKEND_URL}/api/workflows/${workflow}/execute`);
-      expect(latestNotice()).toContain('the server answered 500');
-    });
-
-    it('a Run whose save fails before reaching the server shows no reason from an earlier failure', async () => {
-      await failOneDraftSave().catch(() => {});
+    it('a Run whose save fails does not start and says the draft could not be saved', async () => {
       actions.save.mockResolvedValue('error');
       render({ workflowId: workflow });
 
       await clickIcon('Play');
 
       expect(urls()).not.toContain(`${BACKEND_URL}/api/workflows/${workflow}/execute`);
-      expect(latestNotice()).toContain('The run did not start');
-      expect(latestNotice()).not.toContain('the server answered 500');
+      expect(latestNotice()).toBe('The run did not start: the draft could not be saved.');
     });
   });
 

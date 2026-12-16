@@ -8,7 +8,6 @@ import { useCallback, useState } from 'react';
 
 import styles from './ai-studio-controls.module.css';
 
-import { takeLastSaveFailure } from '../../adapters/save-workflow-draft';
 import { useBackendExecution } from '../../hooks/use-backend-execution';
 import { useHasStartNode } from '../../hooks/use-has-start-node';
 import { useReadOnlyHidesCanvasGrid } from '../../hooks/use-read-only-hides-canvas-grid';
@@ -47,12 +46,8 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
 
     setIsStarting(true);
     try {
-      if (workflowId) {
-        takeLastSaveFailure();
-        if ((await save()) !== 'success') {
-          const reason = takeLastSaveFailure();
-          throw new Error(reason ? `the draft could not be saved: ${reason}` : 'the draft could not be saved');
-        }
+      if (workflowId && (await save()) !== 'success') {
+        throw new Error('the draft could not be saved');
       }
       await executeFromCanvas(nodes, edges, triggerPayload, workflowId);
     } catch (error) {

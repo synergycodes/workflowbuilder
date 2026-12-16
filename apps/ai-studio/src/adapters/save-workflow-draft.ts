@@ -7,14 +7,6 @@ import { addNotice } from '../stores/use-notices-store';
 // saves while the page is up, and on close the last autosave stands.
 const KEEPALIVE_BODY_LIMIT = 64 * 1024;
 
-let lastSaveFailure: string | undefined;
-
-export function takeLastSaveFailure(): string | undefined {
-  const reason = lastSaveFailure;
-  lastSaveFailure = undefined;
-  return reason;
-}
-
 function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[]): Promise<Response> {
   const body = JSON.stringify({ draftJson: { nodes, edges } });
   return fetch(`${BACKEND_URL}/api/workflows/${workflowId}/draft`, {
@@ -25,7 +17,7 @@ function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[]): Pro
   });
 }
 
-/** The editor's save callback for the link's workflow: Save, autosave and the save on close all land here. */
+/** The editor's save callback for the link's workflow: Save, autosave, Run and the save on close all land here. */
 export function saveDraftOf(workflowId: string): OnSaveExternal {
   return async ({ nodes, edges }, params) => {
     let response: Response;
@@ -38,15 +30,12 @@ export function saveDraftOf(workflowId: string): OnSaveExternal {
       return failed(params, `the server answered ${response.status}`);
     }
 
-    lastSaveFailure = undefined;
     return 'success';
   };
 }
 
-// The SDK's props wrapper takes any resolved value, 'error' included, for a finished save, so a failure throws.
-// It shows nothing for a failed autosave; a manual Save gets its own error snackbar.
+// The SDK shows nothing for a failed autosave; a manual Save gets its own error snackbar.
 function failed(params: OnSaveParams | undefined, reason: string): never {
-  lastSaveFailure = reason;
   if (params?.isAutoSave) {
     addNotice(`The workflow draft could not be saved automatically: ${reason}.`, 'critical');
   }
