@@ -1,4 +1,4 @@
-import { Output, generateText, jsonSchema, stepCountIs } from 'ai';
+import { NoObjectGeneratedError, Output, ToolChoiceViolationError, generateText, jsonSchema, stepCountIs } from 'ai';
 
 import {
   type ExecutionContext,
@@ -94,17 +94,13 @@ export async function executeAiAgent(node: AiAgentNode, context: ExecutionContex
 
     // Forwarded as-is, and the answer is not validated: only an endpoint that honours json_schema enforces the shape.
     const result = await generateText({ ...call, output: Output.object({ schema: jsonSchema(outputSchema) }) });
-    // The SDK parses only a `stop` finish; otherwise it throws `No output generated.` without the reason.
     // Transient gets the same attempts as unclassified, and its code reaches `node_failed`.
-    if (result.finishReason !== 'stop') {
-      throw new TransientNodeExecutionError(
-        'structured_output_incomplete',
-        `The model stopped before a structured answer (finish reason: ${result.finishReason})`,
-      );
-    }
+    if (result.finishReason !== 'stop') throw structuredOutputIncomplete(result.finishReason);
     return { output: result.output };
   } catch (error) {
-    const failure = classifyProviderError(error);
+    const finishReason = outputSchema == null ? undefined : earlyFinishReason(error);
+    const failure =
+      finishReason === undefined ? classifyProviderError(error) : structuredOutputIncomplete(finishReason, error);
     // executionId joins this line to its node_failed event.
     const message = error instanceof Error ? error.message : String(error);
     deps.logger?.error('llm call failed', {
@@ -115,4 +111,17 @@ export async function executeAiAgent(node: AiAgentNode, context: ExecutionContex
     });
     throw failure;
   }
+}
+
+function structuredOutputIncomplete(finishReason: string, cause?: unknown): TransientNodeExecutionError {
+  return new TransientNodeExecutionError(
+    'structured_output_incomplete',
+    `The model stopped before a structured answer (finish reason: ${finishReason})`,
+    cause === undefined ? undefined : { cause },
+  );
+}
+
+function earlyFinishReason(error: unknown): string | undefined {
+  if (!NoObjectGeneratedError.isInstance(error) && !ToolChoiceViolationError.isInstance(error)) return undefined;
+  return error.finishReason === 'stop' ? undefined : error.finishReason;
 }
