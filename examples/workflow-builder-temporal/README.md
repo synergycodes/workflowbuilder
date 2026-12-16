@@ -37,7 +37,7 @@ New request (trigger)
 
 ## Prerequisites
 
-- Node.js 22 (20.3+ works).
+- Node.js 22.12 or newer (20.19+ works).
 - The Temporal CLI, from <https://docs.temporal.io/cli/setup-cli>:
   - macOS: `brew install temporal`.
   - Linux: `brew install temporal` if you have Homebrew, otherwise the Linux archive from that page.
