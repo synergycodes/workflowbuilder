@@ -9,7 +9,7 @@ import svgr from 'vite-plugin-svgr';
 import { editorPostcssPlugins } from '../ui/postcss-pipeline.mjs';
 import { copyUiFontAssets } from './font-assets.mjs';
 
-// Packages that must NOT be bundled into the SDK build. Two reasons:
+// Packages that must NOT be bundled into the SDK build. Three reasons:
 // 1. Singleton hazards — i18next translation registry, zustand store
 //    identity, JsonForms
 //    React contexts, and React itself all break when two copies of the
@@ -18,6 +18,8 @@ import { copyUiFontAssets } from './font-assets.mjs';
 // 2. Bundle bloat — these libs together account for ~500-800 KB that
 //    most consumer apps already ship. Sharing the consumer's copy keeps
 //    the editor lean.
+// 3. Security fixes — dompurify stays external so the version the
+//    consumer installs and audits is the one that runs.
 //
 // This list is INTENTIONALLY broader than `peerDependencies`. Only the
 // libraries a consumer touches directly (react, react-dom, @xyflow/react,
