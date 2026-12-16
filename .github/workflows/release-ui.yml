@@ -34,7 +34,7 @@ jobs:
 
       - name: Set up Node.js
         # No `registry-url:` here on purpose — see the note in release-sdk.yml.
-        # setup-node's registry-url breaks OIDC by injecting a sentinel token.
+        # setup-node's registry-url writes an .npmrc token line that keeps npm from OIDC.
         #
         # Node 24, not 22: the Trusted Publisher OIDC exchange is performed by the
         # bundled npm, and only npm 11.x (Node 24) does it natively when no token is
