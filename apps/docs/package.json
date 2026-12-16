@@ -22,14 +22,14 @@
     "@phosphor-icons/react": "catalog:",
     "@workflowbuilder/sdk": "workspace:*",
     "@workflowbuilder/ui": "workspace:*",
-    "@yeskunall/astro-umami": "^0.0.7",
+    "@yeskunall/astro-umami": "^0.0.10",
     "astro": "^5.18.0",
-    "astro-icon": "^1.1.5",
+    "astro-icon": "^1.2.0",
     "marked": "^15.0.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "rehype-external-links": "^3.0.0",
-    "starlight-image-zoom": "^0.13.2"
+    "starlight-image-zoom": "^0.16.3"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",
