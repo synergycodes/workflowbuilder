@@ -124,6 +124,9 @@ export function Select({
             name={name}
             required={required}
             readOnly={state === 'read-only'}
+            onOpenChange={(nextOpen, eventDetails) => {
+              if (nextOpen && state === 'read-only') eventDetails.cancel();
+            }}
             onValueChange={(nextValue, eventDetails) => {
               // Base UI reports a click on the selected item as a change.
               const currentValue = value === undefined ? uncontrolledValue.current : value;
