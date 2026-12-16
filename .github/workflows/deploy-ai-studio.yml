@@ -208,6 +208,12 @@ jobs:
           az acr login --name ${{ vars.AZURE_REGISTRY_NAME }}
           docker compose pull
           docker compose up -d --no-build --force-recreate --remove-orphans
+          # Old tags are never removed otherwise and fill the 29 GB disk. Runs only after
+          # the new containers are up, so their images count as in use. Images only, never
+          # volumes (no `system prune --volumes`): the Postgres data lives there. The VM is
+          # shared with other compose stacks, so only unused images older than 7 days go.
+          # A failed prune must not fail a deploy that already succeeded.
+          docker image prune -af --filter "until=168h" || echo "WARN: docker image prune failed, ignoring"
           echo DEPLOY_SCRIPT_SUCCEEDED
           EOF
           )
