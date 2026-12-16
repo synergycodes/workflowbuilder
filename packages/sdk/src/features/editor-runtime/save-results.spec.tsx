@@ -198,3 +198,30 @@ describe('the status onDataSave returns', () => {
     expect(toasts('saveDiagramSuccess') + toasts('saveDiagramError')).toBe(1);
   });
 });
+
+describe('manual saves during a save in flight', () => {
+  it('five Save clicks during one slow save make one follow-up write', async () => {
+    const { calls, onDataSave } = deferredOnDataSave();
+    await renderRoot({ strategy: 'props', onDataSave, autoSave: false });
+    rename('v1');
+    const saves: Promise<DidSaveStatus>[] = [];
+    act(() => {
+      saves.push(actions.save());
+    });
+    rename('v2');
+    act(() => {
+      for (let click = 0; click < 5; click++) saves.push(actions.save());
+    });
+
+    for (const call of calls) {
+      await act(async () => call?.settle('success'));
+      await settle();
+    }
+    await act(async () => {
+      await Promise.all(saves);
+    });
+
+    expect(calls.map((call) => call.data.name)).toEqual(['v1', 'v2']);
+    expect(toasts('saveDiagramSuccess')).toBe(2);
+  });
+});

@@ -58,10 +58,18 @@ type Session = {
   isMounted: boolean;
   hasCrashed: boolean;
   inFlight: Promise<DidSaveStatus> | null;
+  next: Promise<DidSaveStatus> | null;
 };
 
 export function IntegrationContextWrapper({ onSave, autoSave, children }: Props) {
-  const sessionRef = useRef<Session>({ onSave, autoSave, isMounted: false, hasCrashed: false, inFlight: null });
+  const sessionRef = useRef<Session>({
+    onSave,
+    autoSave,
+    isMounted: false,
+    hasCrashed: false,
+    inFlight: null,
+    next: null,
+  });
   const registry = useUiExtensionRegistry();
 
   useLayoutEffect(() => {
@@ -164,9 +172,14 @@ const saveThroughIntegration = async (
       return 'alreadyStarted';
     }
 
-    await session.inFlight.catch(() => {});
+    session.next ??= session.inFlight
+      .catch(() => {})
+      .then(() => {
+        session.next = null;
+        return isActive() ? saveThroughIntegration(session, savingParams, isActive) : 'error';
+      });
 
-    return isActive() ? saveThroughIntegration(session, savingParams, isActive) : 'error';
+    return session.next;
   }
 
   setStoreSavingStatus('saving');
@@ -189,7 +202,12 @@ const sendThroughIntegration = async (
   isActive: () => boolean,
 ): Promise<DidSaveStatus> => {
   const sentData = getStoreDataSnapshot();
-  const didSaveStatus = await onSave(savingParams);
+  let didSaveStatus: DidSaveStatus;
+  try {
+    didSaveStatus = await onSave(savingParams);
+  } catch {
+    didSaveStatus = 'error';
+  }
 
   if (!isActive()) {
     return didSaveStatus;

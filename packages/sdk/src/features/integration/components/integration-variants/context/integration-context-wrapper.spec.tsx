@@ -256,16 +256,16 @@ describe('IntegrationContextWrapper', () => {
       expect(mockOnSave).toHaveBeenCalledTimes(2);
     });
 
-    it('a manual save waiting on a save in flight that throws resolves without calling onSave again', async () => {
+    it('a throwing integration ends its save as an error, and the next save goes through', async () => {
       const { onSave, first } = renderWithSaveInFlight();
-      first.catch(() => {});
-      mockOnSave.mockClear();
 
       const second = onSave();
       rejectFirst(new Error('integration threw'));
 
-      expect(await second).toBe('alreadyStarted');
-      expect(mockOnSave).not.toHaveBeenCalled();
+      expect(await first).toBe('error');
+      expect(vi.mocked(setStoreSavingStatus).mock.calls[1]).toEqual(['waiting']);
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
     });
   });
 
