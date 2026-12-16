@@ -6,11 +6,12 @@ import { uischema } from './uischema';
 type Element = UISchemaElement & { scope?: string; elements?: Element[] };
 
 const ajv = createAjv();
+const config = {};
 
 function visibleScopes(data: unknown): Set<string> {
   const scopes = new Set<string>();
   const walk = (element: Element, parentVisible: boolean) => {
-    const visible = parentVisible && isVisible(element, data, '', ajv);
+    const visible = parentVisible && isVisible(element, data, '', ajv, config);
     if (visible && element.scope) scopes.add(element.scope);
     for (const child of element.elements ?? []) walk(child, visible);
   };
