@@ -79,19 +79,17 @@ export function ConditionsFormField(props: ConditionsFormFieldProps) {
     }
   }
 
-  const errors = useMemo((): Partial<ConditionErrors> => {
-    if (!shouldShowValidation) {
-      return {};
-    }
-
-    return getConditionErrors(condition);
-  }, [condition, shouldShowValidation]);
+  const conditionErrors = useMemo(() => getConditionErrors(condition), [condition]);
+  const errors: Partial<ConditionErrors> = shouldShowValidation ? conditionErrors : {};
 
   const savedOperator = condition.comparisonOperator;
+  const isOperatorMissing = conditionErrors.comparisonOperator && !savedOperator;
   const isSavedOperatorUnfit =
-    !!savedOperator &&
-    !comparisonsOperators.includes(savedOperator) &&
-    getConditionErrors(condition).comparisonOperator;
+    conditionErrors.comparisonOperator && !!savedOperator && !comparisonsOperators.includes(savedOperator);
+  const operatorMessage =
+    isOperatorMissing || isSavedOperatorUnfit
+      ? t(isOperatorMissing ? 'conditions.operatorMissing' : 'conditions.operatorDoesNotFitType')
+      : undefined;
   const operators = unofferedOperator ? [...comparisonsOperators, unofferedOperator] : comparisonsOperators;
 
   return (
@@ -137,8 +135,8 @@ export function ConditionsFormField(props: ConditionsFormFieldProps) {
               value: operator,
             }))}
             onValueChange={(value) => handleChange('comparisonOperator', value)}
-            state={(shouldShowValidation && errors.comparisonOperator) || isSavedOperatorUnfit ? 'critical' : 'default'}
-            helperText={isSavedOperatorUnfit ? t('conditions.operatorDoesNotFitType') : undefined}
+            state={errors.comparisonOperator || operatorMessage ? 'critical' : 'default'}
+            helperText={operatorMessage}
             disabled={isReadOnly}
           />
           <DynamicTypedVariableOrInput

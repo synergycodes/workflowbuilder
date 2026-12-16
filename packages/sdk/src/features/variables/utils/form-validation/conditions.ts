@@ -30,7 +30,8 @@ function getKnownTypeIfPossible(value: string | undefined): VariableTypePrimitiv
 
   const singleType = getSingleVariableTypeIfPossible(value);
   if (singleType) {
-    return getVariableTypeIfPrimitive(singleType);
+    const primitive = getVariableTypeIfPrimitive(singleType);
+    return primitive && Object.hasOwn(comparisonOperatorsByPrimitiveType, primitive) ? primitive : undefined;
   }
 
   return getIsStringVariableReference(value) ? undefined : 'string';
@@ -68,9 +69,7 @@ export function getConditionErrors(condition: Partial<DynamicCondition>): Condit
   if (xKnownType) {
     const { comparisonOperator } = condition;
     const doesOperatorFit =
-      comparisonOperator === undefined
-        ? xKnownType !== 'number'
-        : comparisonOperatorsByPrimitiveType[xKnownType].includes(comparisonOperator);
+      !!comparisonOperator && comparisonOperatorsByPrimitiveType[xKnownType].includes(comparisonOperator);
 
     if (!doesOperatorFit) {
       validity.comparisonOperator = true;

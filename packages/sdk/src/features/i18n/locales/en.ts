@@ -134,6 +134,7 @@ export const en = {
     totalNumber_zero: 'No conditions yet',
     dependencies: 'Dependencies',
     operatorDoesNotFitType: "This operator does not fit the variable's type. Pick another one.",
+    operatorMissing: 'Pick an operator.',
     compare: {
       or: 'or',
       and: 'and',
