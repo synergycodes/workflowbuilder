@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: 'jsdom',
       // Node 25+ defines a global localStorage, which hides jsdom's from Vitest 3.
-      poolOptions: { forks: { execArgv: ['--no-webstorage'] } },
+      poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
     },
   };
 });
