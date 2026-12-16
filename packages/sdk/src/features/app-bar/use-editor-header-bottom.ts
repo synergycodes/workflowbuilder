@@ -16,7 +16,12 @@ export function useEditorHeaderBottom(headerRef: RefObject<HTMLElement | null>):
     }
 
     const measure = () => {
-      const bottom = header.getBoundingClientRect().bottom - root.getBoundingClientRect().top;
+      const rect = header.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        root.style.removeProperty(HEADER_BOTTOM_VARIABLE);
+        return;
+      }
+      const bottom = rect.bottom - root.getBoundingClientRect().top;
       root.style.setProperty(HEADER_BOTTOM_VARIABLE, `${Math.round(bottom)}px`);
     };
 

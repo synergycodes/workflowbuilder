@@ -71,7 +71,6 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
       className={clsx(styles['container'], {
         [styles['container--visible']]: shouldShowControls,
       })}
-      style={{ top: 'calc(var(--wb-public-editor-header-bottom, 0px) + var(--wb-public-layout-spacing))' }}
     >
       <div className={styles['panel']}>
         {isRunning || isStarting ? (

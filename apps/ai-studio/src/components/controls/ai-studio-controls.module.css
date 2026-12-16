@@ -1,6 +1,6 @@
 .container {
-  position: fixed;
-  top: 0;
+  position: absolute;
+  top: calc(var(--wb-public-editor-header-bottom) + var(--wb-public-layout-spacing));
   /* 2px below the panel tops, as in the design prototype. */
   margin-top: 0.125rem;
   left: 50%;

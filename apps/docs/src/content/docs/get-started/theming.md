@@ -43,12 +43,12 @@ Provide any replacement font yourself via `@font-face`, `@fontsource/<font>`, or
 
 Custom layouts passed as `Root` children do not use it unless they read it themselves.
 
-The editor header writes `--wb-public-editor-header-bottom` on the `Root` element: the distance from the top of the editor to the bottom edge of the header, updated when the header wraps to two rows. Read it to place an overlay under the header; setting it moves nothing. It excludes the spacing below the header and is unset in a layout without the header, so give it a fallback:
+**Since 4.1.** The editor header writes `--wb-public-editor-header-bottom` on the `Root` element: the distance from the top of the editor to the bottom edge of the header, updated when the header wraps to two rows. Read it to place an overlay under the header; setting it moves nothing. It excludes the spacing below the header and is `0px` in a layout without the header or while the header is hidden:
 
 ```css
 .my-run-panel {
   position: absolute;
-  top: calc(var(--wb-public-editor-header-bottom, 0px) + var(--wb-public-layout-spacing));
+  top: calc(var(--wb-public-editor-header-bottom) + var(--wb-public-layout-spacing));
 }
 ```
 
