@@ -79,7 +79,7 @@ importers:
         version: 9.19.0
       '@trivago/prettier-plugin-sort-imports':
         specifier: ^6.0.3
-        version: 6.0.3(prettier@3.10.2)
+        version: 6.0.3(prettier@3.8.5)
       '@types/node':
         specifier: ^22.12.0
         version: 22.12.0
@@ -120,8 +120,8 @@ importers:
         specifier: ^4.2.0
         version: 4.2.0
       prettier:
-        specifier: ^3.8.5
-        version: 3.10.2
+        specifier: ~3.8.5
+        version: 3.8.5
       prettier-plugin-astro:
         specifier: ^0.14.1
         version: 0.14.1
@@ -7532,8 +7532,8 @@ packages:
     engines: {node: '>=14'}
     hasBin: true
 
-  prettier@3.8.1:
-    resolution: {integrity: sha512-UOnG6LftzbdaHZcKoPFtOcCKztrQ57WkHDeRD9t/PTQtmT0NHSeWWepj6pS0z/N7+08BHFDQVUrfmfMRcZwbMg==}
+  prettier@3.8.5:
+    resolution: {integrity: sha512-zxcTTCedNGJM4R8sj/Cq/F0W/c4iE0afWBcBwMTRtw4WHYP9TWkYjdiH3npPRUYsXQCPR0hTU9yjovOu+E6EQA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -12097,7 +12097,7 @@ snapshots:
 
   '@tokens-studio/types@0.5.2': {}
 
-  '@trivago/prettier-plugin-sort-imports@6.0.3(prettier@3.10.2)':
+  '@trivago/prettier-plugin-sort-imports@6.0.3(prettier@3.8.5)':
     dependencies:
       '@babel/generator': 7.29.17
       '@babel/parser': 7.29.18
@@ -12107,7 +12107,7 @@ snapshots:
       lodash-es: 4.18.1
       minimatch: 11.0.12
       parse-imports-exports: 0.2.4
-      prettier: 3.10.2
+      prettier: 3.8.5
     transitivePeerDependencies:
       - supports-color
 
@@ -17157,14 +17157,15 @@ snapshots:
   prettier-plugin-astro@0.14.1:
     dependencies:
       '@astrojs/compiler': 2.13.1
-      prettier: 3.10.2
+      prettier: 3.8.5
       sass-formatter: 0.7.9
 
   prettier@2.8.8: {}
 
-  prettier@3.10.2: {}
+  prettier@3.10.2:
+    optional: true
 
-  prettier@3.8.1: {}
+  prettier@3.8.5: {}
 
   pretty-format@27.5.1:
     dependencies:
@@ -18253,7 +18254,7 @@ snapshots:
       json5: 2.2.3
       patch-package: 8.0.1
       path-unified: 0.2.0
-      prettier: 3.8.1
+      prettier: 3.8.5
       tinycolor2: 1.6.0
     transitivePeerDependencies:
       - tslib
@@ -19366,7 +19367,7 @@ snapshots:
       ajv: 8.20.0
       ajv-draft-04: 1.0.0(ajv@8.20.0)
       lodash: 4.17.21
-      prettier: 3.10.2
+      prettier: 3.8.5
       request-light: 0.5.8
       vscode-json-languageservice: 4.1.8
       vscode-languageserver: 9.0.1
