@@ -8,7 +8,7 @@ import { textAreaControlRenderer } from './text-area-control';
 
 type Middleware = NonNullable<ComponentProps<typeof JsonForms>['middleware']>;
 
-function renderField() {
+function renderField(data: object = {}) {
   const form: { data?: unknown } = {};
   const track: Middleware = (state, action, reduce) => {
     const next = reduce(state, action);
@@ -19,7 +19,7 @@ function renderField() {
     <JsonForms
       schema={{ type: 'object', properties: { field: { type: 'string' } } }}
       uischema={{ type: 'TextArea', scope: '#/properties/field' } as never}
-      data={{}}
+      data={data}
       renderers={[textAreaControlRenderer]}
       ajv={workflowBuilderValidator}
       middleware={track}
@@ -45,6 +45,22 @@ describe('TextAreaControl', () => {
     fireEvent.blur(textbox);
 
     expect(form.data).toEqual({});
+  });
+
+  it('a stored value that is not text survives a blur unchanged', () => {
+    const { textbox, form } = renderField({ field: 5 });
+    const errors: unknown[] = [];
+    const onError = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    globalThis.addEventListener('error', onError);
+
+    fireEvent.blur(textbox);
+    globalThis.removeEventListener('error', onError);
+
+    expect(errors).toEqual([]);
+    expect(form.data).toEqual({ field: 5 });
   });
 
   it('keeps text with content as written', () => {

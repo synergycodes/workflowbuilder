@@ -17,7 +17,7 @@ function TextAreaControl(props: TextAreaControlProps) {
   }
 
   function onBlur() {
-    handleChange(path, inputValue?.trim() === '' ? '' : inputValue);
+    handleChange(path, typeof inputValue === 'string' && inputValue.trim() === '' ? '' : inputValue);
   }
 
   useEffect(() => {

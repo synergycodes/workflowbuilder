@@ -43,6 +43,10 @@ We decided to **fully separate validation from UI state**. This means:
 - **Flexibility**: Allows easy validation outside JSON Form (e.g., in API endpoints, batch processing) by reusing the schema with a standard AJV validator.
 - **Maintainability**: Easier to understand and modify validation rules without needing to manage complex interdependencies between schema and UI.
 
+### Blank text in the text controls (16.12.2026)
+
+`VariableText` and `VariableTextArea` store no value for blank text; `TextArea` stores `''`, because AI Studio's decision form reads its key and needs it present. Known difference: for a required property typed `["string", "null"]`, blank text passes in `TextArea` (the `''` becomes `null` and the key is present) and fails in `VariableText` (no key, so `required` fires).
+
 ## Rejected Alternatives
 
 ### 1️⃣ Using the built-in `isVisible` logic to "skip" validation for hidden/disabled fields
