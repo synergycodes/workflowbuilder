@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useIntegrationStore } from '../../../../packages/sdk/src/features/integration/stores/use-integration-store';
 import { refundReviewFlow } from '../data/refund-review-flow';
+import { undo, useUndoRedoStore } from '../plugins/undo-redo/stores/use-undo-redo-store';
 import { resetExecution } from '../stores/use-execution-store';
+import { snapshotFrame } from '../test/execution-history';
+import { installFakeEventSource, latestStream } from '../test/fake-event-source';
 import { jsonResponse } from '../test/json-response';
 import { App } from './app';
 import type { OpenedSource } from './open-from-url';
@@ -66,6 +69,37 @@ async function openWorkflowLink() {
   await wait(300);
 }
 
+const executeRequests = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/execute'));
+
+function serverAnswers({ draft }: { draft?: () => Promise<Response> } = {}) {
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/draft') && init?.method === 'PATCH' && draft) return draft();
+    if (String(url).endsWith('/execute')) return jsonResponse(200, { executionId: 'exec-1', streamUrl: '/stream' });
+    return jsonResponse(200, { id: WORKFLOW, name: 'Refund desk' });
+  });
+}
+
+const firstNodeLabel = () => useStore.getState().nodes[0]!.data.properties['label'];
+
+function editFirstNodeLabel(label: string) {
+  trackFutureChange('dataUpdate');
+  useStore.setState((state) => ({
+    nodes: state.nodes.map((node, index) =>
+      index === 0 ? { ...node, data: { ...node.data, properties: { ...node.data.properties, label } } } : node,
+    ),
+  }));
+}
+
+const buttonNamed = (name: string) =>
+  [...container.querySelectorAll('button')].find(
+    (button) => button.textContent === name || button.getAttribute('aria-label') === name,
+  );
+
+async function click(name: string) {
+  buttonNamed(name)!.click();
+  await wait(300);
+}
+
 async function leaveThePage() {
   globalThis.dispatchEvent(new Event('beforeunload'));
   await wait(200);
@@ -80,6 +114,8 @@ const clickFirstNode = async () => {
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = false;
   resetExecution();
+  installFakeEventSource();
+  useUndoRedoStore.setState({ past: [], future: [] });
   localStorage.clear();
   localStorage.setItem('ai-studio:disclaimer-acknowledged-v2', 'true');
   useChangesTrackerStore.setState({ lastChangeName: '', lastChangeParams: {}, lastChangeTimestamp: 0 });
@@ -118,6 +154,78 @@ afterEach(() => {
   }
   vi.unstubAllGlobals();
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+});
+
+describe('Run on a workflow link, on the real canvas', () => {
+  it('Run keeps the redo step of an edit undone before it', async () => {
+    serverAnswers();
+    await openWorkflowLink();
+    editFirstNodeLabel('Edited');
+    undo();
+
+    await click('Run');
+
+    expect(useUndoRedoStore.getState().future).toHaveLength(1);
+  });
+
+  it('after Run and Reset, the first Undo takes back the last edit', async () => {
+    serverAnswers();
+    await openWorkflowLink();
+    const opened = firstNodeLabel();
+    editFirstNodeLabel('Edited');
+
+    await click('Run');
+    latestStream().emit(snapshotFrame('completed'));
+    await wait(100);
+    await click('Reset');
+    undo();
+
+    expect(firstNodeLabel()).toBe(opened);
+  });
+
+  it('Run during an autosave runs the draft its own save wrote', async () => {
+    let releaseAutosave!: () => void;
+    let held = true;
+    serverAnswers({
+      draft: () =>
+        held
+          ? new Promise((resolve) => {
+              held = false;
+              releaseAutosave = () => resolve(jsonResponse(200, {}));
+            })
+          : Promise.resolve(jsonResponse(200, {})),
+    });
+    await openWorkflowLink();
+    useIntegrationStore.setState({ lastSaveAttemptTimestamp: 0 });
+    editFirstNodeLabel('Autosaved');
+    await wait(600);
+    expect(draftPatches()).toHaveLength(1);
+
+    editFirstNodeLabel('Run this');
+    buttonNamed('Run')!.click();
+    await wait(100);
+    expect(executeRequests()).toHaveLength(0);
+    releaseAutosave();
+    await wait(300);
+
+    expect(executeRequests()).toHaveLength(1);
+    expect(JSON.parse(String((executeRequests()[0]![1] as RequestInit).body))).toEqual({
+      sourceVersion: 'draft',
+      triggerPayload: expect.any(Object),
+    });
+    expect(String((draftPatches().at(-1)![1] as RequestInit).body)).toContain('"label":"Run this"');
+  });
+
+  it('Run whose save fails does not start and says the draft could not be saved', async () => {
+    serverAnswers({ draft: async () => jsonResponse(500, {}) });
+    await openWorkflowLink();
+    editFirstNodeLabel('Edited');
+
+    await click('Run');
+
+    expect(executeRequests()).toHaveLength(0);
+    expect(document.body.textContent).toContain('The run did not start: the draft could not be saved.');
+  });
 });
 
 describe('a workflow link on the real canvas, closed', () => {
