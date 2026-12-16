@@ -7,7 +7,7 @@
 services:
   temporal-db:
     # same tag as app-db in docker-compose.yml — bump both
-    image: postgres:16.15
+    image: postgres:16.16
     environment:
       POSTGRES_DB: temporal
       POSTGRES_USER: temporal

@@ -11,8 +11,8 @@ any Docker host — an Azure VM, AWS, on-prem — with no cloud-specific glue.
 | `backend`     | `ai-studio-runtime`            | Hono REST + SSE event stream; calls the LLM for `/api/visualize/adapt` | internal                 |
 | `worker`      | `ai-studio-runtime`            | Temporal worker, runs the nodes; AI Agent nodes call the LLM           | internal                 |
 | `temporal`    | `temporalio/auto-setup` pinned | Workflow engine                                                        | internal                 |
-| `app-db`      | `postgres:16.15`               | Workflow snapshots + execution events                                  | internal                 |
-| `temporal-db` | `postgres:16.15`               | Temporal's own state store                                             | internal                 |
+| `app-db`      | `postgres:16.16`               | Workflow snapshots + execution events                                  | internal                 |
+| `temporal-db` | `postgres:16.16`               | Temporal's own state store                                             | internal                 |
 | `temporal-ui` | `temporalio/ui` pinned         | Debug only (`--profile debug`)                                         | `127.0.0.1:8233`         |
 
 The three Temporal rows come from

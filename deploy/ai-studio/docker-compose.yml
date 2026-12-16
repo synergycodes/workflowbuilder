@@ -39,7 +39,7 @@ x-temporal-tls-volumes: &temporal-tls-volumes
 services:
   app-db:
     # same tag as temporal-db in docker-compose.override.yml — bump both
-    image: postgres:16.15
+    image: postgres:16.16
     environment:
       POSTGRES_DB: workflow_builder
       POSTGRES_USER: wb
