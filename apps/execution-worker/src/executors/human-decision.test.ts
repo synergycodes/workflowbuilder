@@ -144,6 +144,14 @@ describe.each([
     expect(error.code).toBe('deadline_invalid');
   });
 
+  it('names the template, not the value it resolved to, which the run log would show unredacted', () => {
+    const error = failureOf({ ...routeDeadline, after: '{{trigger.secret}}' }, context({ secret: 'hunter2' }));
+
+    expect(error.code).toBe('deadline_invalid');
+    expect(error.message).toContain('{{trigger.secret}}');
+    expect(error.message).not.toContain('hunter2');
+  });
+
   it('refuses an unknown policy', () => {
     expect(failureOf({ ...routeDeadline, policy: 'skip' as 'route' }).code).toBe('deadline_invalid');
   });
