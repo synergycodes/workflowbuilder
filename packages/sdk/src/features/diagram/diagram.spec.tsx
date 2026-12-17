@@ -149,10 +149,9 @@ describe('DiagramContainer — canvas background', () => {
   it('paints the dot grid with the public grid colour variable', () => {
     render(<DiagramContainer />);
 
-    const background = capturedFlowProps().children;
+    const background = [capturedFlowProps().children].flat().find((child) => child?.type === Background);
 
-    expect(background.type).toBe(Background);
-    expect(background.props).toMatchObject({
+    expect(background?.props).toMatchObject({
       color: 'var(--wb-public-canvas-grid-color)',
       bgColor: 'var(--wb-public-background-color)',
     });

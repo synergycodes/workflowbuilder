@@ -25,11 +25,13 @@ export type PaletteState = {
   data: PaletteItemOrGroup[];
   fetchDataStatus: StatusType;
   draggedItem: DraggingItem | null;
+  canvasZoom: number;
   setPaletteOpen: (value: boolean) => void;
   setPropertiesPanelOpen: (open: boolean) => void;
   setPaletteFilter: (query: string) => void;
   fetchData: () => void;
   setDraggedItem: (item: DraggingItem | null) => void;
+  setCanvasZoom: (zoom: number) => void;
   getNodeDefinition: (nodeType: string) => PaletteItem | undefined;
 };
 
@@ -43,6 +45,10 @@ export function usePaletteSlice(set: SetDiagramState, get: GetDiagramState): Pal
     draggedItem: null,
     setDraggedItem: (item) => {
       set({ draggedItem: item });
+    },
+    canvasZoom: 1,
+    setCanvasZoom: (zoom) => {
+      set({ canvasZoom: zoom });
     },
     setPaletteOpen: (value) => {
       set({

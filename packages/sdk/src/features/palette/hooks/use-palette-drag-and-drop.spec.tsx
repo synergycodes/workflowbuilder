@@ -28,6 +28,14 @@ describe('usePaletteDragAndDrop', () => {
     expect(useStore.getState().draggedItem).toEqual({ type: 'second' });
   });
 
+  it('scales the drag preview with the canvas zoom before any drag starts', () => {
+    const { result } = renderHook(() => usePaletteDragAndDrop(true));
+
+    act(() => useStore.getState().setCanvasZoom(1.5));
+
+    expect(result.current.zoom).toBe(1.5);
+  });
+
   it('cancels the drag when dragging is off', () => {
     const { result } = renderHook(() => usePaletteDragAndDrop(false));
 
