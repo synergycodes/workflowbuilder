@@ -420,7 +420,7 @@ Temporal UI shows how the diagram maps onto Temporal. Each run of the diagram is
 
 ## Production
 
-Run against [Temporal Cloud](https://docs.temporal.io/cloud) or a [self-hosted Temporal Service](https://docs.temporal.io/self-hosted-guide). The Temporal plugin does not configure the connection. The address, TLS and API key go into `NativeConnection.connect` in your Worker and into `lazyClient` in your backend. A namespace other than `default` goes into `Worker.create` and into the second argument of `lazyClient`, `{ namespace }`.
+Run against [Temporal Cloud](https://docs.temporal.io/cloud) or a [self-hosted Temporal Service](https://docs.temporal.io/self-hosted-guide). The Temporal plugin does not configure the connection. The address, TLS and API key go into `NativeConnection.connect` in your Worker and into `lazyClient` in your backend. A namespace other than `default` goes into `Worker.create` and into the second argument of `lazyClient`, `{ namespace }`. If your backend runs on Node.js 25 or newer and reaches Temporal over TLS at an IP address, use Temporal SDK 1.27 or newer.
 
 Each executed node adds its `executeNode` Activity and two `emitEvent` Activities (node started, node completed or failed) to Event History, and a skipped node adds one `emitEvent`. The plugin does not use Continue-As-New, so size very large diagrams against Temporal's [Event History limits](https://docs.temporal.io/workflow-execution/limits).
 

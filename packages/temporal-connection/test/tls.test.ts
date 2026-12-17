@@ -5,6 +5,7 @@
 import { Client, Connection } from '@temporalio/client';
 import { TestWorkflowEnvironment } from '@temporalio/testing';
 import { NativeConnection, Worker } from '@temporalio/worker';
+import { lazyClient } from '@workflowbuilder/temporal/client';
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -24,8 +25,8 @@ const TASK_QUEUE = 'tls-probe';
 
 type Pki = { pki: TestPki; files: TestPkiFiles };
 
-function mint(name: string): Pki {
-  const pki = createTestPki(name);
+function mint(name: string, serverIp?: string): Pki {
+  const pki = createTestPki(name, serverIp);
   return { pki, files: writeTestPki(pki, name) };
 }
 
@@ -45,27 +46,37 @@ function connectWorker(address: string, env: NodeJS.ProcessEnv) {
   return NativeConnection.connect(temporalConfig({ TEMPORAL_ADDRESS: address, ...env }).connection);
 }
 
+// The backend connects through lazyClient, which is where an IP address gets its server name.
+async function connectLazyClient(address: string, env: NodeJS.ProcessEnv) {
+  const { connection } = temporalConfig({ TEMPORAL_ADDRESS: address, ...env });
+  const client = await lazyClient({ connectTimeout: '3s', ...connection })();
+  return client.connection;
+}
+
 const transports: Transport[] = [
   { name: '@temporalio/client (grpc-js)', connect: connectClient },
   { name: '@temporalio/worker (native core)', connect: connectWorker },
 ];
 
 let env: TestWorkflowEnvironment;
-// `trusted` is what the server presents and requires; `stranger` is a second, unrelated CA.
+// `trusted` is what the server presents and requires; `stranger` is a second, unrelated CA;
+// `elsewhere` is issued for an address the server does not listen on.
 let trusted: Pki;
 let stranger: Pki;
+let elsewhere: Pki;
 
 beforeAll(async () => {
-  [env, trusted, stranger] = await Promise.all([
+  [env, trusted, stranger, elsewhere] = await Promise.all([
     TestWorkflowEnvironment.createLocal({ server: { extraArgs: ['--namespace', NAMESPACE] } }),
     mint('trusted'),
     mint('stranger'),
+    mint('elsewhere', '192.0.2.1'),
   ]);
 }, 300_000);
 
 afterAll(async () => {
   await env?.teardown();
-  for (const minted of [trusted, stranger]) {
+  for (const minted of [trusted, stranger, elsewhere]) {
     if (minted) rmSync(minted.files.directory, { recursive: true, force: true });
   }
 });
@@ -138,6 +149,70 @@ describe.each(transports)('$name over TLS', ({ connect }) => {
       // the sink answers UNAUTHENTICATED on purpose; the header having arrived is the assertion
       await expect(
         connect(sink.address, { TEMPORAL_API_KEY: 'synthetic-key', TEMPORAL_TLS_CA_PATH: trusted.files.ca }),
+      ).rejects.toThrow();
+      expect(sink.authorizations).toContain('Bearer synthetic-key');
+    } finally {
+      await sink.close();
+    }
+  }, 60_000);
+});
+
+async function withServerAtIp(server: Pki, run: (address: string) => Promise<void>, clientCa?: string) {
+  const proxy = await startTlsProxy({ upstream: env.address, server: server.pki.server, clientCa });
+  try {
+    await run(proxy.address.replace('localhost', '127.0.0.1'));
+  } finally {
+    await proxy.close();
+  }
+}
+
+// Node 25 and newer refuse an IP address as the TLS server name, which is what grpc-js sends.
+describe.each<Transport>([
+  { name: 'lazyClient (backend)', connect: connectLazyClient },
+  { name: '@temporalio/worker (native core)', connect: connectWorker },
+])('$name over TLS to an IP address', ({ connect }) => {
+  it('connects when the certificate lists the address', async () => {
+    await withServerAtIp(trusted, async (address) => {
+      const connection = await connect(address, { TEMPORAL_TLS_CA_PATH: trusted.files.ca });
+      await connection.close();
+    });
+  }, 60_000);
+
+  it('authenticates with a client certificate', async () => {
+    await withServerAtIp(
+      trusted,
+      async (address) => {
+        const connection = await connect(address, {
+          TEMPORAL_TLS_CA_PATH: trusted.files.ca,
+          TEMPORAL_TLS_CERT_PATH: trusted.files.clientCert,
+          TEMPORAL_TLS_KEY_PATH: trusted.files.clientKey,
+        });
+        await connection.close();
+      },
+      trusted.pki.ca.cert,
+    );
+  }, 60_000);
+
+  it('refuses a certificate issued for another address', async () => {
+    await withServerAtIp(elsewhere, async (address) => {
+      await expect(connect(address, { TEMPORAL_TLS_CA_PATH: elsewhere.files.ca })).rejects.toThrow();
+    });
+  }, 60_000);
+
+  it('refuses a certificate from a CA it does not trust', async () => {
+    await withServerAtIp(trusted, async (address) => {
+      await expect(connect(address, { TEMPORAL_TLS_CA_PATH: stranger.files.ca })).rejects.toThrow();
+    });
+  }, 60_000);
+
+  it('sends TEMPORAL_API_KEY as a bearer token', async () => {
+    const sink = await startAuthorizationSink(trusted.pki.server);
+    try {
+      await expect(
+        connect(sink.address.replace('localhost', '127.0.0.1'), {
+          TEMPORAL_API_KEY: 'synthetic-key',
+          TEMPORAL_TLS_CA_PATH: trusted.files.ca,
+        }),
       ).rejects.toThrow();
       expect(sink.authorizations).toContain('Bearer synthetic-key');
     } finally {

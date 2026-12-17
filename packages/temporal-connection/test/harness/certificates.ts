@@ -5,7 +5,7 @@ import path from 'node:path';
 
 export type PemPair = { cert: string; key: string };
 
-/** A throwaway CA with one server leaf (SAN localhost / 127.0.0.1 / ::1) and one client leaf. */
+/** A throwaway CA with one server leaf (SAN localhost / `serverIp` / ::1) and one client leaf. */
 export type TestPki = { ca: PemPair; server: PemPair; client: PemPair };
 
 /** The PEM files a TEMPORAL_TLS_*_PATH-style config can point at; `directory` holds them all, for cleanup. */
@@ -35,7 +35,7 @@ function issue(commonName: string, issuer: Issued | null, extensions: object[]):
   };
 }
 
-export function createTestPki(name: string): TestPki {
+export function createTestPki(name: string, serverIp = '127.0.0.1'): TestPki {
   const ca = issue(`${name} test CA`, null, [
     { name: 'basicConstraints', cA: true, critical: true },
     { name: 'keyUsage', keyCertSign: true, cRLSign: true, critical: true },
@@ -49,7 +49,7 @@ export function createTestPki(name: string): TestPki {
       name: 'subjectAltName',
       altNames: [
         { type: 2, value: 'localhost' },
-        { type: 7, ip: '127.0.0.1' },
+        { type: 7, ip: serverIp },
         { type: 7, ip: '::1' },
       ],
     },
