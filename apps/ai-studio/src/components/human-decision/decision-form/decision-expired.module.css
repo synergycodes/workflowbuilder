@@ -1,0 +1,9 @@
+.expired {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.message {
+  margin: 0;
+}
