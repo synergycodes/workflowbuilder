@@ -212,6 +212,20 @@ describe('ExecutionLogPanel', () => {
       );
     });
 
+    it('adds the year to a due time in another year', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2027-03-01T12:00:00.000Z' } }));
+
+      const withYear = new Date('2027-03-01T12:00:00.000Z').toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      expect(nodeRow('card-1')?.textContent).toContain(`Waiting for decision — due ${withYear}`);
+    });
+
     it('reads a waiting step without a deadline as before', () => {
       renderAfter(event({ type: 'node_waiting', nodeId: 'card-1' }));
 
