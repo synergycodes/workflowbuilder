@@ -109,7 +109,7 @@ describe('sourceHintOf', () => {
       { error: 'ambiguous_predecessor' },
       1,
       [storedOnly],
-      'ambiguous',
+      'ambiguousDelay',
     ],
     ['a source that declares fields', { sourceNodeId: 'draft-1' }, 1, [declared, storedOnly], undefined],
     ['a source that declares none', { sourceNodeId: 'draft-1' }, 1, [storedOnly], 'noFields'],

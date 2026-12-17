@@ -445,13 +445,17 @@ describe('the decision fields control in the real properties panel', () => {
       expect(JSON.stringify(parsed.error?.issues)).toContain('source_missing');
     });
 
-    it('with several blocks leading into the Delay, the hint says several blocks lead in', async () => {
+    it('with several blocks leading into the Delay, a neutral hint says to keep one connection into the Delay', async () => {
       await renderPanel(
         [agent('draft-1', refundOutput), agent('draft-2', refundOutput), delay('wait-1'), human(stored)],
         [edge('draft-1', 'wait-1'), edge('draft-2', 'wait-1'), edge('wait-1')],
       );
 
-      expect(hints()).toEqual([SOURCE_HINTS.ambiguous]);
+      expect(hints()).toEqual([SOURCE_HINTS.ambiguousDelay]);
+      expect(SOURCE_HINTS.ambiguousDelay).toEqual({
+        variant: 'neutral',
+        text: 'Several blocks lead into the Delay in front of this block - keep one connection into the Delay so its output fields appear here.',
+      });
       expect(rowLabels()).toEqual(['Reply draft (not in the source)']);
     });
   });
