@@ -7,7 +7,7 @@
 > **Superseded in part (02.10.2026, noted 26.10.2026).** The separation from UI state stands. The claims that validation is "driven solely by the JSON Schema" and that the same schema can be checked externally "with a standard AJV validator" no longer hold. The form's verdict deviates from a standard validator in three places, all under `packages/sdk/src/utils/validation/workflow-builder-validator/`:
 >
 > 1. Blank text (`''` or whitespace) in a top-level property is a missing value, so `required` fires; where the property's `type` lists `null` it becomes `null`, so string keywords such as `minLength` and `format` do not apply (`utils/combine-validators.ts`).
-> 2. A whole-string variable reference (`{{global.email}}`) passes whatever the property's `type` or `format` says; its errors are stripped after validation (`utils/remove-reference-is-string-error.ts`).
+> 2. A whole-string variable reference (`{{global.email}}`) passes whatever the property's `type` or `format` says, unless its top-level property sets `variableReferences: false`; its errors are stripped after validation (`utils/remove-reference-is-string-error.ts`).
 > 3. `date`, `datetime` and `time` are accepted as property types; a standard validator fails every value of such a property (`workflow-builder-validator-for-custom-types.ts`).
 >
 > A standard validator run on the same schema and data is stricter on 1 and 2 and fails outright on 3. Details and limits: `variable-references-and-date-types.decision-log.md` next to those files.
@@ -42,6 +42,10 @@ We decided to **fully separate validation from UI state**. This means:
 - **Decoupled Design**: Keeps validation rules centralized in the schema and UI logic in the renderer.
 - **Flexibility**: Allows easy validation outside JSON Form (e.g., in API endpoints, batch processing) by reusing the schema with a standard AJV validator.
 - **Maintainability**: Easier to understand and modify validation rules without needing to manage complex interdependencies between schema and UI.
+
+### Blank text in the text controls (16.12.2026)
+
+`VariableText` and `VariableTextArea` store no value for blank text; `TextArea` stores `''`, because AI Studio's decision form reads its key and needs it present. Known difference: for a required property typed `["string", "null"]`, blank text passes in `TextArea` (the `''` becomes `null` and the key is present) and fails in `VariableText` (no key, so `required` fires).
 
 ## Rejected Alternatives
 

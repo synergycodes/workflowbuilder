@@ -2,12 +2,14 @@ import type { OutputUnit, ValidationResult } from '@cfworker/json-schema';
 
 import { getIsStringVariableReference } from '../../../../features/variables/utils/keys/get-is-string-variable-reference';
 import { getByPath } from '../../../object';
+import { encodePointerSegment } from './encode-pointer-segment';
 import { removeErrorFromErrorsList } from './remove-property-error-from-error-list';
 
 type Params = {
   result: ValidationResult;
   // From form;
   data: unknown;
+  propertiesWithoutReferences?: ReadonlySet<string>;
 };
 
 /** `#/to` and `#/to/...`, never `#/total`. */
@@ -28,16 +30,26 @@ const getArrayItemIndex = (error: OutputUnit, propertyName: string): number | un
 };
 
 /**
- * Strips schema errors whose value is a whole-string variable reference (`{{global.email}}`):
- * the real value is known only at run time, so the engine, not the form, judges it.
- * Mutates `result`. Scope and limits: variable-references-and-date-types.decision-log.md § 1.
+ * Strips errors of values that are one whole variable reference: the engine judges them at run time. Properties
+ * in `propertiesWithoutReferences` keep theirs. Mutates `result`. See variable-references-and-date-types.decision-log.md § 1.
  */
-export function removeReferenceIsStringErrors({ result, data }: Params): ValidationResult {
+export function removeReferenceIsStringErrors({ result, data, propertiesWithoutReferences }: Params): ValidationResult {
   if (result.valid) {
     return result;
   }
 
+  const isUnderOptedOut = (error: OutputUnit) =>
+    [...(propertiesWithoutReferences ?? [])].some((propertyName) =>
+      getIsLocatedUnder(error, encodePointerSegment(propertyName)),
+    );
+  const optedOutErrors = result.errors.filter(isUnderOptedOut);
+  result.errors = result.errors.filter((error) => !isUnderOptedOut(error));
+
   for (const [propertyName, value] of Object.entries(data || {})) {
+    if (propertiesWithoutReferences?.has(propertyName)) {
+      continue;
+    }
+
     if (typeof value === 'string') {
       const isSingleVariable = getIsStringVariableReference(value);
 
@@ -98,6 +110,8 @@ export function removeReferenceIsStringErrors({ result, data }: Params): Validat
       }
     }
   }
+
+  result.errors = [...result.errors, ...optedOutErrors];
 
   if (result.errors.length > 0) {
     // With the detailed errors gone, `allOf` / `if` leave only "does not match subschema" behind.

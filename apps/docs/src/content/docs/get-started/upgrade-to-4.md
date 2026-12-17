@@ -177,6 +177,11 @@ Automatic saves, after a change, on tab close and when the Root unmounts, write 
 changes, so an integration no longer receives a save when an untouched editor closes. If your backend relied on that save,
 call `save()` from `useWorkflowBuilderActions()` where it needs one.
 
+Unsaved means different from what the editor itself loaded or last saved. A write your host makes
+outside `save()` and `onDataSave` does not count: if the user then edits the canvas back to what that
+write held, no automatic save follows and the stored diagram keeps the host's version. Persist through
+`save()`.
+
 ### The initial load
 
 The initial load changes in three ways:
@@ -271,6 +276,11 @@ with a selection the header shows the selected node or edge, and `headerLabel` s
 panel region for screen readers. Render own header text that must stay visible with
 `PropertiesPanelHeaderContent`.
 
+### The header wraps below 768px
+
+Below a 768px container width the editor header wraps to two rows, so it is taller than one
+row.
+
 ## Forms and editors
 
 ### `RichText` keeps only inline formatting
@@ -305,6 +315,13 @@ editors.
 The form validator reports `instancePath` as a plain JSON Pointer, as Ajv does, instead of
 percent-encoded, so a validation error on a field whose name has a space, a non-ASCII letter or
 `%` now marks that field in the form. If you decoded `instancePath` yourself, remove that step.
+
+### Variable references and blank text in form validation
+
+The form no longer validates a value that is one whole `{{…}}` variable reference, such as
+`{{global.email}}` in an `email` field: the engine resolves it at run time, so the form cannot know
+it. Blank text counts as a missing value, so a required field holding only spaces is reported as
+missing.
 
 ## Date and time values
 
@@ -486,6 +503,9 @@ contains `error`), or `bySourceHandle.<handleId>`. Variable references keep thei
 `{{nodes.<nodeId>.result.status}}`, so saved workflows need no change once the definitions are
 rewritten. See
 [Use Variable Picker](/guides/use-variable-picker/) for the full format.
+
+The conditions dialog offers operators by the type of the variable on the left, and the output
+schema now gives each variable a type.
 
 ### Node spacing, width and stroke
 
@@ -816,6 +836,10 @@ the theme controlled: the editor shows that value and does not store its own. Ad
 ```
 
 Without `onThemeChange`, the theme is fixed at the value you pass.
+
+A host that draws its own screens outside the Root, such as a loading screen or an error
+boundary, has no editor element to read the theme from. Control the theme with `theme` and
+`onThemeChange`, so the value is yours to use there.
 
 ### Removed and renamed tokens, and `<html lang>`
 

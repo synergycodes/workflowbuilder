@@ -11,7 +11,7 @@ import {
 
 import { createWorkflowBuilderActions } from '../../../../../hooks/create-workflow-builder-actions';
 import type { WorkflowBuilderActions } from '../../../../../hooks/use-workflow-builder-actions';
-import type { OnSave } from '../../../../../types/integration';
+import type { DidSaveStatus, OnSave } from '../../../../../types/integration';
 import { trackFutureChange } from '../../../../changes-tracker/stores/use-changes-tracker-store';
 import { useUiExtensionRegistry } from '../../../../ui-extensions/ui-extension-context';
 import { useAutoSaveOnUnmount } from '../../../hooks/use-auto-save-on-unmount';
@@ -22,7 +22,7 @@ import {
   setStoreSavedData,
   setStoreSavingStatus,
 } from '../../../stores/use-integration-store';
-import { showSnackbarSaveErrorIfNeeded } from '../../../utils/show-snackbar';
+import { showSnackbarSaveErrorIfNeeded, showSnackbarSaveSuccessIfNeeded } from '../../../utils/show-snackbar';
 
 /*
   Context carries the Root's save and actions, so a save deep inside the application
@@ -52,10 +52,24 @@ export const IntegrationContext = createContext<IntegrationContextType>({
 
 type Props = PropsWithChildren<{ onSave: OnSave; autoSave: boolean }>;
 
-type Session = { onSave: OnSave; autoSave: boolean; isMounted: boolean; hasCrashed: boolean };
+type Session = {
+  onSave: OnSave;
+  autoSave: boolean;
+  isMounted: boolean;
+  hasCrashed: boolean;
+  inFlight: Promise<DidSaveStatus> | null;
+  next: Promise<DidSaveStatus> | null;
+};
 
 export function IntegrationContextWrapper({ onSave, autoSave, children }: Props) {
-  const sessionRef = useRef<Session>({ onSave, autoSave, isMounted: false, hasCrashed: false });
+  const sessionRef = useRef<Session>({
+    onSave,
+    autoSave,
+    isMounted: false,
+    hasCrashed: false,
+    inFlight: null,
+    next: null,
+  });
   const registry = useUiExtensionRegistry();
 
   useLayoutEffect(() => {
@@ -70,7 +84,7 @@ export function IntegrationContextWrapper({ onSave, autoSave, children }: Props)
       if (savingParams?.isAutoSave && !(sessionRef.current.autoSave && hasUnsavedChanges())) {
         return Promise.resolve('success');
       }
-      return saveThroughIntegration(sessionRef.current.onSave, savingParams, isActive);
+      return saveThroughIntegration(sessionRef.current, savingParams, isActive);
     };
 
     return {
@@ -136,7 +150,11 @@ class CrashMarker extends Component<PropsWithChildren<{ session: RefObject<Sessi
   This handler wraps the onSave function from the selected integration
   and adds support for pending status.
 */
-const saveThroughIntegration = async (onSave: OnSave, savingParams: Parameters<OnSave>[0], isActive: () => boolean) => {
+const saveThroughIntegration = async (
+  session: Session,
+  savingParams: Parameters<OnSave>[0],
+  isActive: () => boolean,
+): Promise<DidSaveStatus> => {
   const savingStatus = getStoreSavingStatus();
 
   // 'disabled' until loadData ran: a save before that would send the reset, empty store over the stored diagram.
@@ -150,13 +168,46 @@ const saveThroughIntegration = async (onSave: OnSave, savingParams: Parameters<O
   }
 
   if (savingStatus === 'saving') {
-    return 'alreadyStarted';
+    if (savingParams?.isAutoSave || !session.inFlight) {
+      return 'alreadyStarted';
+    }
+
+    session.next ??= session.inFlight
+      .catch(() => {})
+      .then(() => {
+        session.next = null;
+        return isActive() ? saveThroughIntegration(session, savingParams, isActive) : 'error';
+      });
+
+    return session.next;
   }
 
   setStoreSavingStatus('saving');
 
+  const inFlight = sendThroughIntegration(session.onSave, savingParams, isActive);
+  const forget = () => {
+    if (session.inFlight === inFlight) {
+      session.inFlight = null;
+    }
+  };
+  session.inFlight = inFlight;
+  inFlight.then(forget, forget);
+
+  return inFlight;
+};
+
+const sendThroughIntegration = async (
+  onSave: OnSave,
+  savingParams: Parameters<OnSave>[0],
+  isActive: () => boolean,
+): Promise<DidSaveStatus> => {
   const sentData = getStoreDataSnapshot();
-  const didSaveStatus = await onSave(savingParams);
+  let didSaveStatus: DidSaveStatus;
+  try {
+    didSaveStatus = await onSave(savingParams);
+  } catch {
+    didSaveStatus = 'error';
+  }
 
   if (!isActive()) {
     return didSaveStatus;
@@ -169,9 +220,14 @@ const saveThroughIntegration = async (onSave: OnSave, savingParams: Parameters<O
     if (!savingParams?.isAutoSave) {
       trackFutureChange('manualSave');
     }
+    showSnackbarSaveSuccessIfNeeded(savingParams);
   } else {
     // It doesn't show errors for autosaving, but you can make it do so if you wish.
-    setStoreSavingStatus(savingParams?.isAutoSave ? 'waiting' : 'notSaved');
+    const hasManualSaveFailed = didSaveStatus === 'error' && !savingParams?.isAutoSave;
+    setStoreSavingStatus(hasManualSaveFailed ? 'notSaved' : 'waiting');
+    if (hasManualSaveFailed) {
+      showSnackbarSaveErrorIfNeeded(savingParams);
+    }
   }
 
   return didSaveStatus;

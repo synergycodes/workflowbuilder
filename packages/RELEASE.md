@@ -132,7 +132,7 @@ This part Claude (or any contributor) handles per change — not the maintainer.
    **A breaking change gets its own `major` changeset.** It is any change that needs action in an app built on the last published version, whether or not TypeScript catches it: a removed or renamed name, a changed default, a behaviour an app relied on, a removed or renamed public CSS variable. The body starts with `**Breaking.**`, names what changed, and says what to do, in as many sentences as the step needs. Never put a breaking sentence in a `minor` or `patch` changeset: move it into a `major` one, so the additive part stays a plain entry. Every such changeset also gets a section, with the same names and the same step, in the SDK upgrade guide for the coming SDK major (`apps/docs/src/content/docs/get-started/upgrade-to-<SDK major>.md`), which also covers the `@workflowbuilder/ui` version released with it. A breaking change in `@workflowbuilder/temporal` gives its step in that package's README, § "Versioning and replay".
 
    Three cases are easy to file wrong:
-   - **A change that only alters how the editor looks** (size, spacing, colour) is not breaking, also when it comes from a public CSS variable's new default or new meaning. Moving or restyling a built-in control is the same case: its contract is the `builtInControls` key, the action and the state, not where it sits. It gets a plain `minor` or `patch` changeset and a line under "What looks different" in the upgrade guide.
+   - **A change that only alters how the editor looks** (size, spacing, colour) is not breaking, also when it comes from a public CSS variable's new default or new meaning. Moving or restyling a built-in control is the same case: its contract is the `builtInControls` key, the action and the state, not where it sits. It gets a plain `minor` or `patch` changeset and, when it ships with a major, a line under "What looks different" in the upgrade guide.
    - **A package below 1.0** (today `@workflowbuilder/temporal` and `@workflowbuilder/mcp`) takes a breaking change as its own `minor` changeset, which still starts with `**Breaking.**` and says what to do. A `major` changeset there would publish 1.0.0. The replay contract of `@workflowbuilder/temporal` has no such allowance.
    - **A change in `@workflowbuilder/ui` that SDK users also get**, because the SDK bundles UI, needs a changeset for each package, each written for that package's reader.
 
@@ -142,6 +142,8 @@ This part Claude (or any contributor) handles per change — not the maintainer.
    - Saved workflow data is not API: keep reading what a published version wrote, or give the conversion in the upgrade guide.
 
    **Write against the last published version, not against the branch.** A reader of the CHANGELOG upgrades from the released version straight to the next one, and never sees the intermediate states a long-lived branch passed through. Describe the net change and give migration steps only for names that were actually published. When a later commit on the same branch supersedes an earlier one, rewrite or delete the earlier changeset instead of adding a second entry, so one change produces one CHANGELOG bullet.
+
+   **After a major is released, a minor's additions go to their topic pages with a "Since X.Y" note, not into that major's upgrade guide.** The upgrade guide describes the step from the previous major to that major only.
 
 4. Commit code + changeset together. Conventional Commits format is enforced by `.husky/commit-msg`:
 

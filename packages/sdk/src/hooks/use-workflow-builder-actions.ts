@@ -48,7 +48,11 @@ export type LayoutChangeOptions = {
  * @category Hooks
  */
 export type WorkflowBuilderActions = {
-  /** Persist the current diagram through the active integration strategy. */
+  /**
+   * Persist the current diagram through the active integration strategy. While another save
+   * runs, it waits for that save and then saves the diagram as it is then. Do not call it from
+   * `onDataSave`: awaited, it never settles; not awaited, each save starts the next one.
+   */
   save: () => Promise<DidSaveStatus>;
   /** Open the built-in workflow settings modal. */
   openSettings: () => void;

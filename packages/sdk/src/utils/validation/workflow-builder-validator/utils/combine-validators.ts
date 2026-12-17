@@ -8,6 +8,7 @@ type Params = {
   validationCustomTypes?: (data: unknown) => ValidationResult;
   /** Top-level properties whose `type` lists `null`. */
   nullableProperties?: ReadonlySet<string>;
+  propertiesWithoutReferences?: ReadonlySet<string>;
 };
 
 const isBlank = (value: unknown) => typeof value === 'string' && value.trim() === '';
@@ -35,7 +36,12 @@ function dropBlankText(value: unknown, nullableProperties?: ReadonlySet<string>)
  * Builds a Validator-like object that runs the standard @cfworker validator together with
  * our custom-types validator (`date` / `datetime` / `time`) and strips variable-reference false positives.
  */
-export function combineValidators({ standardValidator, validationCustomTypes, nullableProperties }: Params): Validator {
+export function combineValidators({
+  standardValidator,
+  validationCustomTypes,
+  nullableProperties,
+  propertiesWithoutReferences,
+}: Params): Validator {
   return {
     validate: (data: unknown) => {
       // jsonforms passes the whole form here, but its rule engine also passes a single field value.
@@ -55,6 +61,7 @@ export function combineValidators({ standardValidator, validationCustomTypes, nu
       result = removeReferenceIsStringErrors({
         data,
         result,
+        propertiesWithoutReferences,
       });
 
       return result;

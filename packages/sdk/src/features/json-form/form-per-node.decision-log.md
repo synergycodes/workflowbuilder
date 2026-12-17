@@ -17,7 +17,7 @@ The `Select` part comes from Base UI. Once its trigger has been focused it keeps
 ## Decision
 
 1. `NodeProperties` keys the form by node id, so every node gets its own form instance and nothing inside it outlives the node.
-2. The operator `Select` in the conditions form is keyed by the type of the left operand. It is the one place inside a node where a value and its options change together.
+2. The operator `Select` in the conditions form is keyed by the type of the left operand. It is the one place inside a node where a value and its options change together. A saved operator that type does not offer stays among the options until the type changes, so picking another operator leaves the options as they were.
 
 ## Rejected alternatives
 

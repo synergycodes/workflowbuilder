@@ -98,6 +98,16 @@ For "value must be one of a fixed list", reach for the SDK's `options` array on 
 
 Validation runs on every edit; failures populate `NodeData.properties.errors` and surface in the property panel via the per-field error indicator. Override or suppress that indicator with `errorIndicatorEnabled: false` on the matching uischema control.
 
+**Since 4.1.** Blank text is not stored as written: `VariableText` and `VariableTextArea` store no value and `TextArea` stores `''`.
+
+A value that is one whole `{{…}}` variable reference passes these checks in the form, because its value is known only at run time.
+
+**Since 4.1.** For a property your executor reads as written, without resolving references, set `variableReferences: false` on its top-level schema: the form then validates a reference in it, or nested under it, like any other text. To keep authors from inserting variables there, use a `Text` control in the uischema: it has no variable picker.
+
+```ts
+slug: { type: 'string', pattern: '^[a-z-]+$', variableReferences: false },
+```
+
 For conditional shape changes (e.g. _if `method === 'POST'`, then `body` is required_), use the standard JSON Schema `if` / `then` / `else` keywords inside `allOf` — see [`NodeSchema`](/api/types/nodeschema/) for the supported subset.
 
 ## Pairing with `uischema.ts`

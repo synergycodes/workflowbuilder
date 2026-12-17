@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { connectExecutionStream } from '../adapters/execution-stream-adapter';
-import { patchDraft } from '../adapters/save-workflow-draft';
 import { BACKEND_URL } from '../config';
 import { getTurnstileToken } from '../security/turnstile';
 import {
@@ -20,13 +19,15 @@ async function isExecutionNotFound(response: Response): Promise<boolean> {
 }
 
 async function workflowToRun(nodes: unknown[], edges: unknown[], targetWorkflowId?: string): Promise<string> {
-  const response = await (targetWorkflowId === undefined
-    ? fetch(`${BACKEND_URL}/api/workflows`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: 'AI Studio Draft', draftJson: { nodes, edges } }),
-      })
-    : patchDraft(targetWorkflowId, nodes, edges));
+  if (targetWorkflowId !== undefined) {
+    return targetWorkflowId;
+  }
+
+  const response = await fetch(`${BACKEND_URL}/api/workflows`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'AI Studio Draft', draftJson: { nodes, edges } }),
+  });
 
   if (!response.ok) {
     const error = (await response.json()) as { message?: string };
@@ -69,7 +70,7 @@ export function useBackendExecution(onForget?: () => void) {
       nodes: unknown[],
       edges: unknown[],
       triggerPayload: Record<string, unknown> = {},
-      /** Saves the canvas into this workflow's draft instead of creating a workflow per run. */
+      /** Runs this workflow's stored draft, writing nothing, instead of creating a workflow per run. */
       targetWorkflowId?: string,
     ) => {
       // Not redundant with openStream's own close: left open, a stale stream could still mutate the

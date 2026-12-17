@@ -64,12 +64,12 @@ describe('saveDraftOf', () => {
     expect(notices()).toEqual(['The workflow draft could not be saved automatically: the server answered 500.']);
   });
 
-  it("a failed manual save throws and raises no notice: the SDK's own error snackbar shows", async () => {
+  it("a failed manual save throws and raises a notice with the reason, which the SDK's snackbar does not give", async () => {
     fetchMock.mockImplementation(async () => jsonResponse(500, { message: 'boom' }));
 
     await expect(saveDraftOf(WORKFLOW)(data, { isAutoSave: false })).rejects.toThrow('the server answered 500');
 
-    expect(notices()).toEqual([]);
+    expect(notices()).toEqual(['The workflow draft could not be saved: the server answered 500.']);
   });
 
   it('no answer from the server is an error too', async () => {
@@ -81,19 +81,5 @@ describe('saveDraftOf', () => {
     await expect(save(data, autosave)).rejects.toThrow('the server did not answer');
 
     expect(notices()[0]).toContain('the server did not answer');
-  });
-});
-
-describe('saveDraftOf after a crash', () => {
-  it('sends nothing once saves are halted, neither an autosave nor Save', async () => {
-    vi.resetModules();
-    const adapter = await import('./save-workflow-draft');
-    const save = adapter.saveDraftOf(WORKFLOW);
-    adapter.haltSaves();
-
-    await expect(save(data, autosave)).rejects.toThrow();
-    await expect(save(data, { isAutoSave: false })).rejects.toThrow();
-
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

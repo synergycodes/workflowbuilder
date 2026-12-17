@@ -52,6 +52,11 @@ export function ConditionsFormField(props: ConditionsFormFieldProps) {
   const isReadOnly = useStore((store) => store.isReadOnly);
   const { condition, onChange, onRemove, shouldShowOperator = false, shouldShowValidation, suggestionGroups } = props;
   const [{ xType, comparisonsOperators }, setTypeOptions] = useState(getTypeOptions(condition.x));
+  const [unofferedOperator, setUnofferedOperator] = useState(() =>
+    condition.comparisonOperator && !comparisonsOperators.includes(condition.comparisonOperator)
+      ? condition.comparisonOperator
+      : undefined,
+  );
   const suggestionGroupsForType = useMemo(
     () => filterSuggestionGroupsByType(suggestionGroups, [xType]),
     [suggestionGroups, xType],
@@ -70,16 +75,22 @@ export function ConditionsFormField(props: ConditionsFormFieldProps) {
 
     if (didTypeChange) {
       setTypeOptions(getTypeOptions(value as string));
+      setUnofferedOperator(undefined);
     }
   }
 
-  const errors = useMemo((): Partial<ConditionErrors> => {
-    if (!shouldShowValidation) {
-      return {};
-    }
+  const conditionErrors = useMemo(() => getConditionErrors(condition), [condition]);
+  const errors: Partial<ConditionErrors> = shouldShowValidation ? conditionErrors : {};
 
-    return getConditionErrors(condition);
-  }, [condition, shouldShowValidation]);
+  const savedOperator = condition.comparisonOperator;
+  const isOperatorMissing = conditionErrors.comparisonOperator && !savedOperator;
+  const isSavedOperatorUnfit =
+    conditionErrors.comparisonOperator && !!savedOperator && !comparisonsOperators.includes(savedOperator);
+  const operatorMessage =
+    isOperatorMissing || isSavedOperatorUnfit
+      ? t(isOperatorMissing ? 'conditions.operatorMissing' : 'conditions.operatorDoesNotFitType')
+      : undefined;
+  const operators = unofferedOperator ? [...comparisonsOperators, unofferedOperator] : comparisonsOperators;
 
   return (
     <>
@@ -114,17 +125,18 @@ export function ConditionsFormField(props: ConditionsFormFieldProps) {
             mentionProps={{ appendSpaceOnAdd: false }}
           />
           <Select
-            // Base UI resets a value it held before its options changed, so each operand type
-            // gets its own Select. See json-form/form-per-node.decision-log.md.
+            // Base UI resets a value it held before its options changed, so each
+            // set of options gets its own Select. See json-form/form-per-node.decision-log.md.
             key={xType}
             className={styles['input']}
             value={condition.comparisonOperator}
-            items={comparisonsOperators.map((operator) => ({
+            items={operators.map((operator) => ({
               label: t(`conditions.compare.${operator}`) as string,
               value: operator,
             }))}
             onValueChange={(value) => handleChange('comparisonOperator', value)}
-            state={shouldShowValidation && errors.comparisonOperator ? 'critical' : 'default'}
+            state={errors.comparisonOperator || operatorMessage ? 'critical' : 'default'}
+            helperText={operatorMessage}
             disabled={isReadOnly}
           />
           <DynamicTypedVariableOrInput

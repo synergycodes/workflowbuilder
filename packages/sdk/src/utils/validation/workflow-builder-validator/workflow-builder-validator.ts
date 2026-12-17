@@ -88,16 +88,28 @@ const allowsNull = (declaration: Schema | boolean): boolean =>
   typeof declaration !== 'boolean' &&
   (declaration.type === 'null' || (Array.isArray(declaration.type) && declaration.type.includes('null')));
 
+const isValidatedAsWritten = (declaration: Schema | boolean): boolean =>
+  typeof declaration !== 'boolean' && declaration.variableReferences === false;
+
 const getValidator = (object: object): Validator => {
   const schema = object as Schema;
   const properties = Object.entries(schema?.properties || {});
   const nullableProperties = new Set(properties.filter(([, value]) => allowsNull(value)).map(([key]) => key));
+  const propertiesWithoutReferences = new Set(
+    properties.filter(([, value]) => isValidatedAsWritten(value)).map(([key]) => key),
+  );
   const { standardSchema, customFields } = splitCustomTypes(schema);
 
   const standardValidator = new Validator(standardSchema, '7', false);
-  const validationCustomTypes = customFields.length > 0 ? getValidationForCustomTypes(customFields) : undefined;
+  const validationCustomTypes =
+    customFields.length > 0 ? getValidationForCustomTypes(customFields, propertiesWithoutReferences) : undefined;
 
-  return combineValidators({ standardValidator, validationCustomTypes, nullableProperties });
+  return combineValidators({
+    standardValidator,
+    validationCustomTypes,
+    nullableProperties,
+    propertiesWithoutReferences,
+  });
 };
 
 /**

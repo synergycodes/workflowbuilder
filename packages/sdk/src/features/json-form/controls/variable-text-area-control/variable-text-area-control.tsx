@@ -10,6 +10,7 @@ import {
 import { useNodeVariables } from '../../../variables/hooks/use-node-variables';
 import type { VariableTextAreaControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
+import { toStoredText } from '../../utils/to-stored-text';
 import { ControlWrapper } from '../control-wrapper';
 
 function VariableTextAreaControl(props: VariableTextAreaControlProps) {
@@ -32,7 +33,7 @@ function VariableTextAreaControl(props: VariableTextAreaControlProps) {
 
   const onBlur = useCallback(
     (value: string) => {
-      handleChange(path, value || undefined);
+      handleChange(path, toStoredText(value));
     },
     [handleChange, path],
   );
