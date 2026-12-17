@@ -27,7 +27,7 @@ export const DECISION_ISSUE_MESSAGES = {
   source_missing:
     'nothing leads into this node, so it has nothing to judge; connect the step whose output it judges, or, when a Delay is the only step in front, connect that step into the Delay',
   source_ambiguous:
-    'several steps lead into this node; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
+    'several steps lead into this node, or into the Delay in front of it; name the step it judges in proposalSourceNodeId, with a line from that step straight into this node, or keep one connection into the Delay',
   source_has_decision_request: "proposal source '{value}' carries its own decision request and cannot be re-run",
   delay_with_decision_request: 'a Delay waits for its period and takes no decision request',
   error_policy_continue:
