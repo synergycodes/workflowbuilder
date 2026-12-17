@@ -307,6 +307,34 @@ describe('POST /api/executions/:id/deadline-change - refusals before the engine'
     });
     expect(engineMock.changeNodeDeadline).not.toHaveBeenCalled();
   });
+
+  it('409 deadline_attempt_mismatch for an attempt older than the current one', async () => {
+    program(waitingExecution, 2);
+
+    const response = await change(buildApp(), { ...changeBody, attempt: 1 });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'deadline_attempt_mismatch', attempt: 2 });
+    expect(engineMock.changeNodeDeadline).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/executions/:id/deadline-change - the run id', () => {
+  // Postgres accepts a non-canonical uuid and answers with the canonical row; the engine's workflow name is case-sensitive.
+  it('delivers to the id the row carries, not the spelling the url used', async () => {
+    const canonical = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+    program({ ...waitingExecution, id: canonical });
+
+    const response = await buildApp().request(`/api/executions/${canonical.toUpperCase()}/deadline-change`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(changeBody),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ executionId: canonical });
+    expect(engineMock.changeNodeDeadline).toHaveBeenCalledWith(expect.objectContaining({ executionId: canonical }));
+  });
 });
 
 describe("POST /api/executions/:id/deadline-change - the engine's answers", () => {
