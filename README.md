@@ -156,7 +156,7 @@ Run diagrams on the Temporal you already operate, self-hosted or Temporal Cloud.
 npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @temporalio/client @temporalio/workflow @temporalio/plugin
 ```
 
-Requires Node.js 20.3 or newer, ESM. Tested against the `1.23` line of the Temporal TypeScript SDK.
+Requires Node.js 20.3 or newer, ESM. Tested against the `1.28` line of the Temporal TypeScript SDK.
 
 Declare your node types, then register one executor per node type and a store for run events:
 
