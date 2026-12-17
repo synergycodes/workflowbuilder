@@ -10,7 +10,7 @@ import { WorkflowBuilderRoot } from '../../workflow-builder-root/workflow-builde
 import type { WorkflowBuilderIntegration } from '../../workflow-builder-root/workflow-builder-root.types';
 import { trackFutureChange } from '../changes-tracker/stores/use-changes-tracker-store';
 import '../i18n/index';
-import { hasUnsavedChanges } from '../integration/stores/use-integration-store';
+import { getStoreSavingStatus, hasUnsavedChanges } from '../integration/stores/use-integration-store';
 
 vi.mock('../../utils/show-translated-snackbar', () => ({ showTranslatedSnackbar: vi.fn() }));
 
@@ -94,15 +94,15 @@ afterEach(() => {
 
 describe('the status onDataSave returns', () => {
   it.each([
-    { returns: 'success', result: 'success', success: 1, error: 0, unsaved: false },
-    { returns: 'error', result: 'error', success: 0, error: 1, unsaved: true },
-    { returns: 'alreadyStarted', result: 'alreadyStarted', success: 0, error: 0, unsaved: true },
-    { returns: undefined, result: 'error', success: 0, error: 1, unsaved: true },
-    { returns: '', result: 'error', success: 0, error: 1, unsaved: true },
-    { returns: true, result: 'error', success: 0, error: 1, unsaved: true },
+    { returns: 'success', result: 'success', success: 1, error: 0, unsaved: false, status: 'saved' },
+    { returns: 'error', result: 'error', success: 0, error: 1, unsaved: true, status: 'notSaved' },
+    { returns: 'alreadyStarted', result: 'alreadyStarted', success: 0, error: 0, unsaved: true, status: 'waiting' },
+    { returns: undefined, result: 'error', success: 0, error: 1, unsaved: true, status: 'notSaved' },
+    { returns: '', result: 'error', success: 0, error: 1, unsaved: true, status: 'notSaved' },
+    { returns: true, result: 'error', success: 0, error: 1, unsaved: true, status: 'notSaved' },
   ])(
-    '$returns from a manual save: save() gives $result, $success success and $error error snackbars',
-    async ({ returns, result, success, error, unsaved }) => {
+    '$returns from a manual save: save() gives $result, $success success and $error error snackbars, status $status',
+    async ({ returns, result, success, error, unsaved, status }) => {
       const onDataSave = vi.fn<OnSaveExternal>().mockResolvedValue(returns as never);
       await renderRoot({ strategy: 'props', onDataSave, autoSave: false });
       rename('Renamed');
@@ -111,6 +111,7 @@ describe('the status onDataSave returns', () => {
       expect(toasts('saveDiagramSuccess')).toBe(success);
       expect(toasts('saveDiagramError')).toBe(error);
       expect(hasUnsavedChanges()).toBe(unsaved);
+      expect(getStoreSavingStatus()).toBe(status);
     },
   );
 
@@ -223,5 +224,30 @@ describe('manual saves during a save in flight', () => {
 
     expect(calls.map((call) => call.data.name)).toEqual(['v1', 'v2']);
     expect(toasts('saveDiagramSuccess')).toBe(2);
+  });
+
+  it('a Save clicked during a follow-up save queues the next follow-up save', async () => {
+    const { calls, onDataSave } = deferredOnDataSave();
+    await renderRoot({ strategy: 'props', onDataSave, autoSave: false });
+    rename('v1');
+    const saves: Promise<DidSaveStatus>[] = [];
+    act(() => {
+      saves.push(actions.save());
+    });
+
+    for (const name of ['v2', 'v3', 'v4']) {
+      rename(name);
+      act(() => {
+        saves.push(actions.save());
+      });
+      await act(async () => calls.at(-1)?.settle('success'));
+      await settle();
+    }
+    await act(async () => calls.at(-1)?.settle('success'));
+    await act(async () => {
+      await Promise.all(saves);
+    });
+
+    expect(calls.map((call) => call.data.name)).toEqual(['v1', 'v2', 'v3', 'v4']);
   });
 });

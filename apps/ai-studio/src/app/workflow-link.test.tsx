@@ -225,6 +225,7 @@ describe('Run on a workflow link, on the real canvas', () => {
 
     expect(executeRequests()).toHaveLength(0);
     expect(document.body.textContent).toContain('The run did not start: the draft could not be saved.');
+    expect(document.body.textContent).toContain('The workflow draft could not be saved: the server answered 500.');
   });
 });
 

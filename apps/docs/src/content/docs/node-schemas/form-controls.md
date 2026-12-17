@@ -93,7 +93,9 @@ Composer for an array of comparison rows — used in nodes that branch on upstre
 
 The `x` and `y` operands accept literal strings or `{{nodes.<id>.<output>}}` placeholders that resolve against upstream node outputs at runtime.
 
-**Since 4.1.** The dialog offers operators by the type of the left operand. A saved condition whose operator does not fit that type, such as `contains` on a number, or that has no operator, opens with the operator marked and a message, and Confirm stays blocked until you pick one that fits. A variable whose type the editor cannot resolve, such as a `{{trigger.…}}` field, is not checked.
+The dialog offers operators by the type of the left operand.
+
+**Since 4.1.** A saved condition whose operator does not fit that type, such as `contains` on a number, or that has no operator, opens with the operator marked and a message, and Confirm stays blocked until you pick one that fits. A variable whose type the editor cannot resolve, such as a `{{trigger.…}}` field, is not checked.
 
 ```ts
 // schema.ts

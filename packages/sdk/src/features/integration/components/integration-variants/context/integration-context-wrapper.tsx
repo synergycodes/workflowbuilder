@@ -223,8 +223,9 @@ const sendThroughIntegration = async (
     showSnackbarSaveSuccessIfNeeded(savingParams);
   } else {
     // It doesn't show errors for autosaving, but you can make it do so if you wish.
-    setStoreSavingStatus(savingParams?.isAutoSave ? 'waiting' : 'notSaved');
-    if (didSaveStatus === 'error') {
+    const hasManualSaveFailed = didSaveStatus === 'error' && !savingParams?.isAutoSave;
+    setStoreSavingStatus(hasManualSaveFailed ? 'notSaved' : 'waiting');
+    if (hasManualSaveFailed) {
       showSnackbarSaveErrorIfNeeded(savingParams);
     }
   }

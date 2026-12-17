@@ -64,12 +64,12 @@ describe('saveDraftOf', () => {
     expect(notices()).toEqual(['The workflow draft could not be saved automatically: the server answered 500.']);
   });
 
-  it("a failed manual save throws and raises no notice: the SDK's own error snackbar shows", async () => {
+  it("a failed manual save throws and raises a notice with the reason, which the SDK's snackbar does not give", async () => {
     fetchMock.mockImplementation(async () => jsonResponse(500, { message: 'boom' }));
 
     await expect(saveDraftOf(WORKFLOW)(data, { isAutoSave: false })).rejects.toThrow('the server answered 500');
 
-    expect(notices()).toEqual([]);
+    expect(notices()).toEqual(['The workflow draft could not be saved: the server answered 500.']);
   });
 
   it('no answer from the server is an error too', async () => {

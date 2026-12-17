@@ -34,11 +34,12 @@ export function saveDraftOf(workflowId: string): OnSaveExternal {
   };
 }
 
-// The SDK shows nothing for a failed autosave; a manual Save gets its own error snackbar.
+// The SDK's error snackbar names no reason and is skipped for an autosave, so every failure gives one here.
 function failed(params: OnSaveParams | undefined, reason: string): never {
-  if (params?.isAutoSave) {
-    addNotice(`The workflow draft could not be saved automatically: ${reason}.`, 'critical');
-  }
+  addNotice(
+    `The workflow draft could not be saved${params?.isAutoSave ? ' automatically' : ''}: ${reason}.`,
+    'critical',
+  );
 
   throw new Error(`The workflow draft could not be saved: ${reason}.`);
 }

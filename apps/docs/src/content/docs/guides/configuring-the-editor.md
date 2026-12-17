@@ -320,7 +320,7 @@ The editor requests `load` once on mount and POSTs the diagram as JSON to `save`
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      // 'error' shows the error snackbar and keeps the changes unsaved.
+      // Since 4.1, 'error' shows the error snackbar and keeps the changes unsaved.
       return response.ok ? 'success' : 'error';
     },
   }}
@@ -340,7 +340,7 @@ type DidSaveStatus = 'success' | 'error' | 'alreadyStarted';
 
 [`IntegrationDataFormat`](/api/integration/integrationdataformat/) is the diagram as saved: its name, global variables, layout direction, nodes and edges.
 
-`'success'` marks the diagram saved. `'error'`, a thrown error or any other value is a failed save: a manual save shows the error snackbar, and the changes stay unsaved. `'alreadyStarted'` shows nothing. Do not call `save()` from `onDataSave`: awaited, it never settles; not awaited, each save starts the next one. See [Save result](/get-started/persistence/callback/#save-result).
+**Since 4.1.** `'success'` marks the diagram saved. `'error'`, a thrown error or any other value is a failed save: a manual save shows the error snackbar, and the changes stay unsaved. `'alreadyStarted'` shows nothing. Do not call `save()` from `onDataSave`: awaited, it never settles; not awaited, each save starts the next one. See [Save result](/get-started/persistence/callback/#save-result).
 
 ## Load behavior
 
