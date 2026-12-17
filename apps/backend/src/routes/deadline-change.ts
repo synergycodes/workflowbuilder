@@ -32,6 +32,10 @@ const deadlineChangeBodySchema = z.strictObject({
   dueAt: z.iso.datetime({ offset: true }),
 });
 
+// Expiring at once would reject the run in the timer's name, without the reason a person's reject requires.
+const DUE_TIME_PAST_REJECTS =
+  "A due time already past would reject the run; a person rejects with the node's reject action";
+
 // zod reports unknown keys as one issue at the object; the answer names each key where it sits.
 function bodyDetails(error: z.ZodError) {
   return error.issues.flatMap((issue) =>
@@ -79,8 +83,11 @@ export function createDeadlineChangeRoutes(assertAuthorized: AssertAuthorized): 
       });
       throw new Error(`stored snapshot of execution ${resolvedId} no longer parses`);
     }
-    if (!parsedSnapshot.data.nodes.some((node) => node.id === nodeId)) {
-      return refuse(c, 'node_not_found', { value: nodeId });
+    const node = parsedSnapshot.data.nodes.find((candidate) => candidate.id === nodeId);
+    if (node === undefined) return refuse(c, 'node_not_found', { value: nodeId });
+    if (node.data.properties?.decisionRequest?.deadline?.policy === 'reject' && Date.parse(dueAt) <= Date.now()) {
+      const details = [{ path: ['dueAt'], message: DUE_TIME_PAST_REJECTS, code: 'due_time_past_rejects' }];
+      return refuse(c, 'body_invalid', { extra: { details } });
     }
 
     // Checked here, not atomic with delivery, as for a decision: the engine keys its waits by node id

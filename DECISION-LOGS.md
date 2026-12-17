@@ -35,4 +35,4 @@
 - _13.11.2026, 19.11.2026 (waits outlive a fatal failure), 10.12.2026 (behind the `wb-event-scheduler` gate)_: [Event scheduling for the graph runner](./packages/execution-core/event-scheduling.decision-log.md)
 - _16.11.2026_: [One properties form per node](./packages/sdk/src/features/json-form/form-per-node.decision-log.md)
 - _19.11.2026_: [Icons registered by the app instead of lazy-loaded one by one](./packages/sdk/icon-registry.decision-log.md)
-- _11.12.2026_: [Moving a waiting step's due time over HTTP](./apps/backend/deadline-change.decision-log.md)
+- _11.12.2026, 17.12.2026 (a past due time on a reject deadline)_: [Moving a waiting step's due time over HTTP](./apps/backend/deadline-change.decision-log.md)
