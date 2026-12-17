@@ -1,5 +1,5 @@
 import type { ConnectionOptions } from '@temporalio/client';
-import { getCACertificates, rootCertificates, setDefaultCACertificates } from 'node:tls';
+import * as nodeTls from 'node:tls';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { supportIpAddressOverTls } from '../src/client/ip-address-tls';
@@ -7,6 +7,12 @@ import { supportIpAddressOverTls } from '../src/client/ip-address-tls';
 const NODE_24 = '24.24.0';
 const NODE_26 = '26.15.0';
 const CA = Buffer.from('private CA');
+
+// Added in Node 22.15 and 22.19.
+const { rootCertificates, getCACertificates, setDefaultCACertificates } = nodeTls as typeof nodeTls & {
+  getCACertificates?: (type: 'default') => string[];
+  setDefaultCACertificates?: (certificates: readonly string[]) => void;
+};
 
 describe('supportIpAddressOverTls', () => {
   it.each([
@@ -54,7 +60,9 @@ describe('supportIpAddressOverTls', () => {
     expect(Buffer.from(tls.serverRootCACertificate ?? []).toString()).toContain(rootCertificates[0]);
   });
 
-  it('trusts the CAs Node trusts by default, not only the bundled ones', () => {
+  it('trusts the CAs Node trusts by default, not only the bundled ones', ({ skip }) => {
+    if (!getCACertificates || !setDefaultCACertificates) return skip();
+
     const defaultCertificates = getCACertificates('default');
     onTestFinished(() => setDefaultCACertificates(defaultCertificates));
     setDefaultCACertificates(rootCertificates.slice(0, 1));

@@ -236,12 +236,12 @@ jobs:
             echo "::warning title=Missing changeset::packages/ui changed with no new changeset for @workflowbuilder/sdk. The SDK build inlines @workflowbuilder/ui, so anything SDK consumers can see needs a changeset for the SDK as well."
           fi
 
-      - name: Set up Node.js 24
+      - name: Set up Node.js 22.12
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 22.12.0
 
-      - name: Test on Node.js 24
+      - name: Test on Node.js 22.12
         # Consumers run this package on their own Node.js. Vitest is started directly, because
         # pnpm runs every script on the useNodeVersion pin.
         run: |
@@ -304,6 +304,18 @@ jobs:
         # Version pinned so a tool release cannot redden PRs on its own.
         working-directory: packages/mcp-server
         run: pnpm dlx publint@0.3.24
+
+      - name: Set up Node.js 22.12
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.12.0
+
+      - name: Test on Node.js 22.12
+        # Started directly: pnpm runs every script on the useNodeVersion pin.
+        working-directory: packages/mcp-server
+        run: |
+          node --version
+          node node_modules/vitest/vitest.mjs run
 
   deploy-compose:
     name: Deploy compose files parse
