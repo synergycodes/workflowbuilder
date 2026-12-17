@@ -50,7 +50,7 @@ export type ResolveNodeUpdateInput = {
 export const resolveNodeUpdate: ReturnType<typeof defineUpdate<void, [ResolveNodeUpdateInput]>> =
   defineUpdate(RESOLVE_NODE_UPDATE_NAME);
 
-export type ChangeNodeDeadlineUpdateInput = { nodeId: string; dueAt: string };
+export type ChangeNodeDeadlineUpdateInput = { nodeId: string; dueAt: string; changedBy?: string };
 export type ChangeNodeDeadlineUpdateResult = { dueAt: string };
 
 // No patch of its own: its commands appear only in a history that holds the Update (durable-pause.decision-log.md).
@@ -86,7 +86,7 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
 
     setHandler(
       changeNodeDeadlineUpdate,
-      ({ nodeId, dueAt }) => {
+      ({ nodeId, dueAt, changedBy }) => {
         // The validator rejects anything but a waiting step with a due time.
         const { dueAtMs: previousMs } = waits.get(nodeId) as { dueAtMs: number };
         const dueAtMs = Date.parse(dueAt);
@@ -97,7 +97,11 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
         void events.emitEvent(
           input.executionId,
           'node_deadline_changed',
-          { ...stored, previousDueAt: new Date(previousMs).toISOString() },
+          {
+            ...stored,
+            previousDueAt: new Date(previousMs).toISOString(),
+            ...(changedBy === undefined ? {} : { changedBy }),
+          },
           nodeId,
         );
         return stored;

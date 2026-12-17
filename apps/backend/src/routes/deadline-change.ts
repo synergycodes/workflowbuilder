@@ -98,7 +98,13 @@ export function createDeadlineChangeRoutes(assertAuthorized: AssertAuthorized): 
 
     const engine = getWorkflowEngine();
     if (engine.changeNodeDeadline === undefined) throw new Error('the workflow engine cannot change a due time');
-    const result = await engine.changeNodeDeadline({ executionId: resolvedId, nodeId, dueAt });
+    const changedBy = c.var.caller?.subject;
+    const result = await engine.changeNodeDeadline({
+      executionId: resolvedId,
+      nodeId,
+      dueAt,
+      ...(changedBy === undefined ? {} : { changedBy }),
+    });
     if (result.error !== undefined) {
       const refusal = DEADLINE_CHANGE_ENGINE_REFUSALS[result.error.code];
       if (refusal === 'fault') {

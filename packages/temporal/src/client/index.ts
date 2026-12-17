@@ -105,14 +105,19 @@ export class TemporalWorkflowEngine<TNode extends BaseNode = BaseNode> implement
   }
 
   // A timed-out change may still land; resending the same dueAt is safe, since the same time changes nothing.
-  async changeNodeDeadline({ executionId, nodeId, dueAt }: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult> {
+  async changeNodeDeadline({
+    executionId,
+    nodeId,
+    dueAt,
+    changedBy,
+  }: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult> {
     const client = await this.client();
     const handle = client.workflow.getHandle(executionWorkflowId(executionId));
     try {
       return await client.withDeadline(Date.now() + this.resolveTimeoutMs, () =>
         handle.executeUpdate<ChangeNodeDeadlineUpdateResult, [ChangeNodeDeadlineUpdateInput]>(
           CHANGE_NODE_DEADLINE_UPDATE_NAME,
-          { args: [{ nodeId, dueAt }] },
+          { args: [{ nodeId, dueAt, ...(changedBy === undefined ? {} : { changedBy }) }] },
         ),
       );
     } catch (error) {

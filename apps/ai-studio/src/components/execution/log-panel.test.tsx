@@ -219,6 +219,24 @@ describe('ExecutionLogPanel', () => {
       expect(nodeRow('card-1')?.textContent).not.toContain('due');
     });
 
+    it('names who changed a due time, when the change says', () => {
+      renderAfter(
+        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+        event({
+          type: 'node_deadline_changed',
+          nodeId: 'card-1',
+          payload: {
+            dueAt: '2026-09-15T12:30:00.000Z',
+            previousDueAt: '2026-09-15T12:20:00.000Z',
+            changedBy: 'user-42',
+          },
+        }),
+      );
+
+      const rows = [...container.querySelectorAll('[data-node-id="card-1"]')].map((row) => row.textContent);
+      expect(rows[1]).toContain(`was ${clock('2026-09-15T12:20:00.000Z')} · by user-42`);
+    });
+
     it('gives each change of a due time a line with the new time and the previous one', () => {
       renderAfter(
         event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),

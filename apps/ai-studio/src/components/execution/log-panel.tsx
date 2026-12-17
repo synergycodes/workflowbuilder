@@ -75,7 +75,8 @@ function eventMessage(event: ExecutionEvent, state: DiagramState): string {
     case 'node_deadline_changed': {
       const newDue = formatDueTime(event.payload.dueAt, event.timestamp);
       const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp);
-      return `${message} — now ${newDue}, was ${previousDue}`;
+      const by = event.payload.changedBy === undefined ? '' : ` · by ${event.payload.changedBy}`;
+      return `${message} — now ${newDue}, was ${previousDue}${by}`;
     }
     case 'branch_spawned': {
       const count = event.payload.childPathIds.length;

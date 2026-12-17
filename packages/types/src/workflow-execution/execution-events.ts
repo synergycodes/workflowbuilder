@@ -52,6 +52,8 @@ export type NodeWaitingPayload = {
 export type NodeDeadlineChangedPayload = {
   dueAt: string;
   previousDueAt: string;
+  /** Who asked for the change, when the caller named them. */
+  changedBy?: string;
 };
 
 export type BranchSpawnedPayload = {

@@ -2,7 +2,7 @@
 
 ### Proposed by: Dawid Aksamski
 
-### Date: 11.12.2026, 17.12.2026 (a past due time on a reject deadline)
+### Date: 11.12.2026, 17.12.2026 (a past due time on a reject deadline, changedBy)
 
 ## Context
 
@@ -21,6 +21,8 @@ What the route accepts and answers is in the README, "Moving a due time". This l
 7. **The engine's answers, mapped once.** `node_not_waiting`, `deadline_missing` (the step waits without a deadline) and `deadline_already_resolved` (a decision or the deadline closed the wait) answer 409 under their own names. `run_not_found` answers `409 execution_not_waiting`, as on the decision route. `delivery_timeout` answers `503 deadline_change_delivery_timeout` with `Retry-After: 5`, and the message says to send the same due time again: the change may have landed, and the engine records a resend of the same time once. `deadline_for_unknown_node` is the route's own bug, since it checked the step against the snapshot, and surfaces as 500. Each code and its status are written once in `src/routes/deadline-change-refusals.ts`, with one entry per situation that answers it, through the same `refusalWriter` as the decision route's. Tests: `$engine answers $status $code`, `a delivery timeout asks for a retry in five seconds`, `an unknown node from the engine is the route's own bug and answers 500`; in `src/routes/deadline-change-refusals.test.ts`, `every code is answered in at least one situation`.
 
 8. **A `reject` deadline refuses a time already past (17.12.2026).** Expiring at once would reject the run with `resolvedBy: 'timer'` on the word of whoever sent the change, and skip the reason the reject action may require. The route reads the policy from the step's `decisionRequest` in the snapshot, after the step check, and answers `400 validation_error` at `dueAt` with the detail code `due_time_past_rejects`; the engine knows no policy names, so the check stays here. A `route` deadline still takes a past time: its expiry path is the author's own branch, not a verdict. The comparison uses the backend's clock, so a time seconds ahead passes and expires moments later; the rule stops "reject now", not a short deadline. Tests: `400 validation_error at dueAt for a due time already past, and the engine is never asked`, `passes a due time still ahead to the engine`.
+
+9. **The change names who asked for it (17.12.2026).** The route passes the caller's `subject` from the auth port to the engine as `changedBy`, and `node_deadline_changed` records it, so the run's log says who moved a due time. An anonymous caller (the allow-all port's) names no one. It is added before the first release, while the event's shape is still free to change. Test: `names the caller's subject as changedBy, and no one for an anonymous caller`.
 
 ## Rejected
 

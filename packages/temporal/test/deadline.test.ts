@@ -141,8 +141,8 @@ describe('deadline on a parked node', () => {
   function engineFor(taskQueue: string, testEnv = env, resolveTimeoutMs?: number) {
     const engine = new TemporalWorkflowEngine<PauseTestNode>({ client: testEnv.client, taskQueue, resolveTimeoutMs });
     return {
-      changeDeadline: (nodeId: string, dueAt: string) =>
-        engine.changeNodeDeadline({ executionId: `${taskQueue}-execution`, nodeId, dueAt }),
+      changeDeadline: (nodeId: string, dueAt: string, changedBy?: string) =>
+        engine.changeNodeDeadline({ executionId: `${taskQueue}-execution`, nodeId, dueAt, changedBy }),
     };
   }
 
@@ -619,6 +619,21 @@ describe('deadline on a parked node', () => {
 
     const [changed] = deadlineChanges(store, 'gate');
     expect(changed?.payload).toEqual({ dueAt: iso(newDueAtMs), previousDueAt });
+  }, 120_000);
+
+  it('node_deadline_changed carries the changedBy the change names', async () => {
+    const { store } = await run(
+      'deadline-change-changed-by',
+      deadlineGateGraph({ afterMs: HOUR, onExpiry: ROUTE_EXPIRY }),
+      async (handle, store) => {
+        await whenAnnounced(store, 'gate');
+        const dueAt = iso(dueAtMsOf(store, 'gate') + 30 * MINUTE);
+        await engineFor('deadline-change-changed-by').changeDeadline('gate', dueAt, 'user-42');
+        await handle.executeUpdate(resolveNodeUpdate, { args: [{ nodeId: 'gate', resolution: RESUMED }] });
+      },
+    );
+
+    expect(deadlineChanges(store, 'gate')[0]?.payload).toMatchObject({ changedBy: 'user-42' });
   }, 120_000);
 
   it('a change and the timer in the same moment', async () => {

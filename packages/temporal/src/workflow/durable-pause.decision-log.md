@@ -168,7 +168,9 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
   rows as its `attempt`; a second row would move the attempt and announce a wait that did not
   start. `node_deadline_changed` carries `{ dueAt, previousDueAt }` and goes through the run's
   sequenced emitter, so it is ordered with the run's other events. It writes no status: the
-  step still waits. Test: `node_deadline_changed carries dueAt and previousDueAt`.
+  step still waits. Test: `node_deadline_changed carries dueAt and previousDueAt`. From 17.12.2026 it
+  also carries the change's optional `changedBy`, an opaque string the caller names, so the run's
+  log says who moved the time. Test: `node_deadline_changed carries the changedBy the change names`.
 - **The handler does not wait for the event write** (17.12.2026, below). It stores the due time,
   starts the `node_deadline_changed` write and answers. A write cancelled because the run was
   cancelled, or failed on every attempt, leaves the change in effect with no row in the store.
