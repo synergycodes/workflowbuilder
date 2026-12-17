@@ -5,11 +5,13 @@ import { Suspense, useRef, useState } from 'react';
 import styles from './visualize-card.module.css';
 
 import { useAdaptedVisualization } from '../../hooks/use-adapted-visualization';
+import { isDelayNode } from '../../nodes/delay';
 import { VISUALIZE_MODES } from '../../nodes/visualize/schema';
 import { useExecutionStore } from '../../stores/use-execution-store';
 import { type VisualizeRenderer, detectFormat } from '../../utils/detect-format';
 import { downloadPng } from '../../utils/export-visualization';
 import { extractOutputText } from '../../utils/extract-output-text';
+import { resolveProposalSource } from '../../utils/human-decision/proposal-source';
 import { CopyResultButton } from './copy-result-button';
 import { RENDERER_LABELS, getRenderer } from './renderers';
 import { VisualizeModal } from './visualize-modal';
@@ -58,9 +60,16 @@ export function VisualizeCard({ props }: Props) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   // Nodes/edges are static during a run, so snapshot reads are fine.
-  const node = getStoreNodes().find((entry) => entry.id === nodeId);
+  const nodes = getStoreNodes();
+  const edges = getStoreEdges();
+  const node = nodes.find((entry) => entry.id === nodeId);
   const isVisualizeNode = node?.data.type === 'ai-studio/visualize';
-  const sourceId = getStoreEdges().find((edge) => edge.target === nodeId)?.source;
+  const firstSourceId = edges.find((edge) => edge.target === nodeId)?.source;
+  // A Delay passes the run on unchanged, so the card shows the step in front of it, as a decision step does.
+  const sourceId =
+    firstSourceId !== undefined && isDelayNode(nodes, firstSourceId)
+      ? resolveProposalSource(nodes, edges, nodeId, firstSourceId).sourceNodeId
+      : firstSourceId;
 
   const selfStatus = useExecutionStore((state) => state.nodeStates[nodeId]?.status);
   const sourceOutput = useExecutionStore((state) => (sourceId ? state.nodeStates[sourceId]?.output : undefined));
