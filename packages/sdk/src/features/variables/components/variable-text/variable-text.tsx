@@ -270,8 +270,6 @@ export function VariableText({
 
   const { onBlur: onMentionsInputBlur, ...restMentionsInputProps } = mentionsInputProps ?? {};
   const { rows, style } = restMentionsInputProps;
-  // The library owns the textarea's inline style, so the row count reaches the CSS through the container.
-  const containerStyle = rows === undefined ? style : ({ ...style, '--wb-variable-text-rows': rows } as CSSProperties);
 
   // `event.target.value` holds the display text (labels, "Missing node" placeholders),
   // not the `{{id}}` markup — the controlled `value` prop is the only source of truth.
@@ -311,7 +309,8 @@ export function VariableText({
     <MentionsInput
       suggestionsPortalHost={portal}
       {...restMentionsInputProps}
-      style={containerStyle}
+      // The library owns the textarea's inline style, so the row count reaches the CSS through the container.
+      style={{ ...style, '--wb-variable-text-rows': rows } as CSSProperties}
       key={key}
       className={clsx(styles['container'], classNameWrapper)}
       value={value}

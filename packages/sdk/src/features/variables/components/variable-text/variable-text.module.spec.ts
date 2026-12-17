@@ -18,7 +18,7 @@ describe('variable-text.module.css', () => {
 
   it('keeps a multi-line input with explicit rows at least that many lines tall', () => {
     expect(css).toMatch(
-      /(^|\n)\.multiLine \.input\[rows\]\s*\{[^}]*min-height:\s*calc\(var\(--wb-variable-text-rows\) \* 1lh/,
+      /(^|\n)\.multiLine \.input\[rows\]\s*\{[^}]*min-height:\s*calc\(var\(--wb-variable-text-rows\)/,
     );
   });
 

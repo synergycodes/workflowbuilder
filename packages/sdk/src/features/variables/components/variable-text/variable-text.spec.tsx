@@ -50,4 +50,19 @@ describe('VariableText', () => {
     const option = await screen.findByRole('option');
     expect(option.textContent).toBe('B');
   });
+
+  it('hands explicit rows to the CSS through the container', () => {
+    render(
+      <VariableText
+        variant="text-area"
+        value=""
+        onChange={() => {}}
+        suggestionGroups={suggestionGroups}
+        mentionsInputProps={{ rows: 4 }}
+      />,
+    );
+    const container = screen.getByRole('combobox').closest<HTMLElement>('div[data-multi-line]');
+
+    expect(container?.style.getPropertyValue('--wb-variable-text-rows')).toBe('4');
+  });
 });
