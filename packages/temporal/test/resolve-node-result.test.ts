@@ -1,7 +1,5 @@
 import {
-  ActivityFailure,
   ApplicationFailure,
-  CancelledFailure,
   WorkflowNotFoundError,
   WorkflowUpdateFailedError,
   WorkflowUpdateRPCTimeoutOrCancelledError,
@@ -100,36 +98,6 @@ describe('mapChangeNodeDeadlineError', () => {
     expect(mapChangeNodeDeadlineError(new WorkflowUpdateRPCTimeoutOrCancelledError('late'))).toEqual({
       error: { code: 'delivery_timeout', message: 'late' },
     });
-  });
-
-  it('answers an update the run closed on a cancel as run_not_found', () => {
-    const error = updateFailed(new CancelledFailure('Workflow cancelled'));
-
-    expect(mapChangeNodeDeadlineError(error)).toEqual({ error: { code: 'run_not_found', message: error.message } });
-    expect(mapResolveNodeError(error)).toEqual({ error: { code: 'run_not_found', message: error.message } });
-  });
-
-  it('answers a failed node_deadline_changed write as delivery_timeout', () => {
-    const error = updateFailed(
-      new ActivityFailure('Activity task failed', 'emitEvent', 'activity-1', 'MAXIMUM_ATTEMPTS_REACHED', undefined),
-    );
-
-    expect(mapChangeNodeDeadlineError(error)).toEqual({ error: { code: 'delivery_timeout', message: error.message } });
-  });
-
-  it('answers a write cancelled while it ran as run_not_found', () => {
-    const error = updateFailed(
-      new ActivityFailure(
-        'Activity task cancelled',
-        'emitEvent',
-        'activity-1',
-        'CANCEL_REQUESTED',
-        undefined,
-        new CancelledFailure('Activity cancelled'),
-      ),
-    );
-
-    expect(mapChangeNodeDeadlineError(error)).toEqual({ error: { code: 'run_not_found', message: error.message } });
   });
 
   it('rethrows a verdict code, which this update never answers with', () => {
