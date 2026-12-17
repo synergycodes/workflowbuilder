@@ -46,7 +46,7 @@ export default defineConfig(() => {
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./vitest.setup.ts'],
-      // Node 25+ defines a global localStorage, which hides jsdom's from Vitest 3.
+      // Node 25+ has its own localStorage, undefined by default, and Vitest 3 keeps it over jsdom's.
       poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
     },
   };
