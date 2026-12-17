@@ -138,6 +138,7 @@ describe.each([
 ])('the Deadline section of $name', ({ item, request }) => {
   const { panel, input } = mountPanelPerTest(item);
   const expiresAfter = () => input(EXPIRES_AFTER_PLACEHOLDER);
+  const warning = () => panel.container.querySelector('[data-deadline-unwired]')?.textContent;
 
   it('a node saved before deadlines opens with Expires after empty', () => {
     expect(expiresAfter().value).toBe('');
@@ -184,6 +185,27 @@ describe.each([
     await settle();
 
     expect(expiresAfter().value).toBe('');
+  });
+
+  it('warns while the Expired output has no path, and stops once an edge leaves it', async () => {
+    expect(warning()).toBeUndefined();
+
+    commit(expiresAfter(), '3d');
+    await settle();
+
+    expect(warning()).toBe('"Expired" has no path yet, so a run whose deadline passes ends as incomplete.');
+
+    const expiredEdge = {
+      id: 'e-expired',
+      source: HUMAN,
+      sourceHandle: EXPIRED_PORT,
+      target: 'next-1',
+      targetHandle: 'target',
+    };
+    act(() => useStore.setState({ edges: [{ ...expiredEdge, type: 'labelEdge', data: {} }] }));
+    await settle();
+
+    expect(warning()).toBeUndefined();
   });
 
   it.each(['soon', '0s', '3 days', '{{ trigger.days }}d'])('marks %j, which publish would refuse', async (value) => {
