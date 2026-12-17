@@ -104,6 +104,13 @@ async function pressTab({ shift = false } = {}) {
   await waitUntil(() => document.activeElement !== next);
 }
 
+// A Tab row proves a wrap only while Close and OK are the ends of the modal's tab order.
+function expectCloseFirstAndOkLast() {
+  const inside = [...(document.querySelector('[role="dialog"]')?.querySelectorAll<HTMLElement>('button, input') ?? [])];
+  expect(inside.at(0)).toBe(element('Close'));
+  expect(inside.at(-1)).toBe(element('OK'));
+}
+
 describe('Modal focus by default', () => {
   it('with onClose, focus lands on the Close button on open', async () => {
     await openModal();
@@ -119,6 +126,7 @@ describe('Modal focus by default', () => {
 
   it('Tab from the last element in the modal moves focus to the first one', async () => {
     await openModal();
+    expectCloseFirstAndOkLast();
     act(() => element('OK').focus());
 
     await pressTab();
@@ -128,6 +136,7 @@ describe('Modal focus by default', () => {
 
   it('Shift+Tab from the first element in the modal moves focus to the last one', async () => {
     await openModal();
+    expectCloseFirstAndOkLast();
     act(() => element('Close').focus());
 
     await pressTab({ shift: true });
@@ -174,6 +183,7 @@ describe('Modal initialFocus', () => {
   it('Tab and Shift+Tab from the focused dialog stay inside the modal', async () => {
     await openModal({ focus: 'dialog' });
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+    expectCloseFirstAndOkLast();
 
     await pressTab();
     expect(document.activeElement).toBe(element('Close'));
@@ -187,6 +197,7 @@ describe('Modal initialFocus', () => {
     await openModal({ focus: 'field' });
     const opener = element('Open');
     expect(document.activeElement).toBe(element('Name'));
+    expectCloseFirstAndOkLast();
 
     act(() => element('OK').focus());
     await pressTab();
@@ -208,6 +219,7 @@ describe('Modal initialFocus', () => {
 
   it('false leaves Tab free until it reaches the modal, which then keeps it inside', async () => {
     await openModalKeepingFocus({ initialFocus: false });
+    expectCloseFirstAndOkLast();
 
     await pressTab();
     expect(document.activeElement).toBe(element('OK'));
