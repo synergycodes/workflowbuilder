@@ -234,6 +234,19 @@ jobs:
             echo "::warning title=Missing changeset::packages/ui changed with no new changeset for @workflowbuilder/sdk. The SDK build inlines @workflowbuilder/ui, so anything SDK consumers can see needs a changeset for the SDK as well."
           fi
 
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Test on Node.js 24
+        # Consumers run this package on their own Node.js. Vitest is started directly, because
+        # pnpm runs every script on the useNodeVersion pin.
+        run: |
+          node --version
+          (cd packages/temporal && node node_modules/vitest/vitest.mjs run)
+          (cd packages/temporal-connection && node node_modules/vitest/vitest.mjs run)
+
   mcp-server:
     name: MCP docs server lint + typecheck + test + build + smoke
     runs-on: ubuntu-latest
