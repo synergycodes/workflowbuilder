@@ -32,7 +32,8 @@ export function executeHumanDecision(
   const after = resolveTemplate(deadline.after, context);
   const afterMs = parseDuration(after);
   if (afterMs === undefined) {
-    throw invalidDeadline(node.id, `'${after}' is not a duration such as '5d' or '90m'`);
+    // The template, not what it resolved to: run-log redaction matches keys, never text inside a message.
+    throw invalidDeadline(node.id, `'${deadline.after}' gives no duration such as '5d' or '90m'`);
   }
   return { waiting: true, deadline: { afterMs, onExpiry: expiryCompletion(node.id, request, deadline) } };
 }
