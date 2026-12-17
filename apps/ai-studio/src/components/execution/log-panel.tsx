@@ -58,7 +58,8 @@ function formatTime(isoTimestamp: string) {
 function formatDueTime(dueAt: string, eventTimestamp: string) {
   const due = new Date(dueAt);
   if (due.toDateString() === new Date(eventTimestamp).toDateString()) return formatTime(dueAt);
-  return due.toLocaleString([], { day: 'numeric', month: 'short', ...TIME_FORMAT });
+  const year = due.getFullYear() === new Date(eventTimestamp).getFullYear() ? {} : { year: 'numeric' as const };
+  return due.toLocaleString([], { day: 'numeric', month: 'short', ...year, ...TIME_FORMAT });
 }
 
 // Branch names and join counts come from the diagram until the events carry them (follow-up: execution-log-branch-payloads).
