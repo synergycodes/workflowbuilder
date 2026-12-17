@@ -12,8 +12,9 @@ name: PR Check
 # apps/docs has its own path-filtered workflow (pr-check-docs.yml); demo and
 # ai-studio are not linted or type-checked here — they're internal and have their
 # own broken-state tolerances — but their CSS goes through the style lint below
-# like every other workspace's. ai-studio is built and driven in a browser by the
-# e2e job, on the full stack (backend, Temporal, worker) with a fake LLM.
+# like every other workspace's. ai-studio's unit tests run in the ai-studio job, and
+# it is built and driven in a browser by the e2e job, on the full stack (backend,
+# Temporal, worker) with a fake LLM.
 
 # PRs into main and release get checks. Add an integration branch here for
 # the time it is the base of stacked PRs.
@@ -412,6 +413,33 @@ jobs:
 
       - name: Test
         run: pnpm --filter @workflow-builder/execution-core --filter @workflow-builder/ai-config --filter @workflow-builder/temporal-connection --filter @workflow-builder/backend --filter @workflow-builder/execution-worker test
+
+  ai-studio:
+    name: AI Studio unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Enable Corepack
+        run: npm i -g corepack@latest
+
+      - name: Install pnpm
+        run: corepack prepare
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        # Runs against packages/sdk/src, so an SDK change can fail it: keep this job free of path filters.
+        run: pnpm --filter @workflow-builder/ai-studio test
 
   e2e:
     name: AI Studio end-to-end
