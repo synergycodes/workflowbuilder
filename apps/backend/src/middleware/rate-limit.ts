@@ -60,8 +60,7 @@ export function createRateLimitMiddleware(options: RateLimitOptions): Middleware
       }
     }
 
-    // Without a client address, not the leftmost entry as Express takes: the client wrote it. The
-    // socket puts every client in one bucket, which an operator with TRUST_PROXY too high notices.
+    // No fallback to the leftmost entry, as Express does: the client wrote it.
     const ip = clientAddress(c, trustProxy) ?? socketAddress(c) ?? 'unknown';
     let state = states.get(ip);
     if (!state) {
