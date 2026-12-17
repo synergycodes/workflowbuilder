@@ -116,7 +116,7 @@ The provider's own error is attached as `cause`, and `node_failed` reports the d
 - With `policy: 'route'`, `onExpiry` completes the node with `{ expired: true, resolvedBy: 'timer' }` on the deadline's `port`.
 - With `policy: 'reject'`, it completes the node as the reject action would, with `resolvedBy: 'timer'`, on the reject action's port, and declares the run's outcome `rejected` by `timer`.
 
-The backend refuses a deadline its rules do not allow before a run starts, so the executor's own checks guard a graph that reached the worker another way. A period that resolves to no duration (a sign, an exponent, more than 3652500 days, or a template whose value is empty), a `route` deadline without a port, a `reject` deadline without a reject action and an unknown policy fail the node permanently with `deadline_invalid` (a period above 100 years is accepted, but the Temporal server ends the wait after 100 years); a template whose value the run lacks fails with `template_unresolved`, as in any other field. Tests: `src/executors/human-decision.test.ts`, "a deadline on a %s node".
+The backend refuses a deadline its rules do not allow before a run starts, so the executor's own checks guard a graph that reached the worker another way. A period that resolves to no duration (a sign, an exponent, more than 3652500 days, or a template whose value is empty), a `route` deadline without a port, a `reject` deadline without a reject action and an unknown policy fail the node permanently with `deadline_invalid`; a template whose value the run lacks fails with `template_unresolved`, as in any other field. Tests: `src/executors/human-decision.test.ts`, "a deadline on a %s node".
 
 ## Template references
 
