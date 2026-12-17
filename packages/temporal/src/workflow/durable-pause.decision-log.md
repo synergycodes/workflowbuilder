@@ -114,9 +114,9 @@ absolute `dueAtMs` (workflow time) in the step's wait state, puts it in `node_wa
   the server refuses a longer timer. Otherwise the step fails with `deadline_invalid` and emits no
   `node_waiting`. Test: `an afterMs %s fails the node before it parks`.
 - **The server caps a timer at 100 years (14.12.2026).** A timer longer than 36500 days is
-  recorded as `3153600000s` (seen on server 1.29.3, for a deadline and for a moved due time), so
-  the step expires then while `dueAt` still names the later time. Both checks keep the protobuf
-  ceiling: no step waits a century, and a second limit would buy nothing. No test covers it.
+  recorded as `3153600000s` (seen on server 1.29.3, for a deadline and for a moved due time). When
+  it fires the wait loop below finds the due time not yet reached and arms another timer, so the
+  step still expires at `dueAt`. Both checks keep the protobuf ceiling. No test covers it.
 - **The wait is a loop, and the state decides.** Each turn re-reads `dueAtMs` from the wait
   state: a state no longer `waiting` stops the loop, a due time already reached writes the
   expiry, and otherwise `condition()` waits for a verdict or a changed due time, at most until
