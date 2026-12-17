@@ -1,7 +1,15 @@
 import xIcon from '@iconify-icons/ph/x';
 import { NavButton, usePortalContainer } from '@workflowbuilder/ui';
 import clsx from 'clsx';
-import { type ReactElement, type ReactNode, cloneElement, useCallback, useMemo, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mention, type MentionDataItem, MentionsInput, type MentionsInputProps } from 'react-mentions-ts';
 
@@ -261,6 +269,9 @@ export function VariableText({
   );
 
   const { onBlur: onMentionsInputBlur, ...restMentionsInputProps } = mentionsInputProps ?? {};
+  const { rows, style } = restMentionsInputProps;
+  // The library owns the textarea's inline style, so the row count reaches the CSS through the container.
+  const containerStyle = rows === undefined ? style : ({ ...style, '--wb-variable-text-rows': rows } as CSSProperties);
 
   // `event.target.value` holds the display text (labels, "Missing node" placeholders),
   // not the `{{id}}` markup — the controlled `value` prop is the only source of truth.
@@ -300,6 +311,7 @@ export function VariableText({
     <MentionsInput
       suggestionsPortalHost={portal}
       {...restMentionsInputProps}
+      style={containerStyle}
       key={key}
       className={clsx(styles['container'], classNameWrapper)}
       value={value}

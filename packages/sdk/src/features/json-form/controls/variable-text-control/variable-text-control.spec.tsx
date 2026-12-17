@@ -79,16 +79,22 @@ describe.each([
   );
 });
 
+function rowsVariable(input: HTMLElement) {
+  return input.closest<HTMLElement>('div[data-multi-line]')?.style.getPropertyValue('--wb-variable-text-rows');
+}
+
 describe('VariableTextArea minRows', () => {
-  it('sets the textarea rows', () => {
+  it('sets the textarea rows and hands them to the CSS minimum height', () => {
     const { input } = renderField(variableTextAreaControlRenderer, { type: 'VariableTextArea', minRows: 4 });
 
     expect(input.getAttribute('rows')).toBe('4');
+    expect(rowsVariable(input)).toBe('4');
   });
 
   it('leaves rows unset without minRows', () => {
     const { input } = renderField(variableTextAreaControlRenderer, { type: 'VariableTextArea' });
 
     expect(input.hasAttribute('rows')).toBe(false);
+    expect(rowsVariable(input)).toBe('');
   });
 });

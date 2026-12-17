@@ -16,8 +16,10 @@ describe('variable-text.module.css', () => {
     expect(css).toMatch(/(^|\n)\.multiLine \.input,\s*\.multiLine \.highlighter\s*\{[^}]*scrollbar-gutter:\s*stable/);
   });
 
-  it('lets explicit rows size the multi-line input below its default min-height', () => {
-    expect(css).toMatch(/(^|\n)\.multiLine \.input\[rows\]\s*\{[^}]*min-height:\s*auto/);
+  it('keeps a multi-line input with explicit rows at least that many lines tall', () => {
+    expect(css).toMatch(
+      /(^|\n)\.multiLine \.input\[rows\]\s*\{[^}]*min-height:\s*calc\(var\(--wb-variable-text-rows\) \* 1lh/,
+    );
   });
 
   it('keeps the scroll off the base input rule, which the single-line variant uses', () => {
