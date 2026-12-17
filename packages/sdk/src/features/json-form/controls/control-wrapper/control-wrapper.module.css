@@ -1,0 +1,11 @@
+.with-error-message {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.error-message {
+  composes: wb-text-body-s from global;
+  margin: 0;
+  color: var(--wb-ds-ui-text-critical-default);
+}

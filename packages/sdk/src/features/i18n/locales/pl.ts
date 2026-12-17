@@ -240,5 +240,14 @@ export const pl = {
       nodesWithoutDefinition: 'Nieobsługiwane węzły: {{nodesIds}}',
       nodesWithErrors: 'Węzły z błędami: {{nodesIds}}',
     },
+    fields: {
+      required: 'Wymagane.',
+      requiredNumber: 'Musi być liczbą.',
+      requiredEmail: 'Musi być adresem e-mail.',
+      tooLong: 'Za długa wartość.',
+      tooLongWithLength: 'Za długa wartość ({{length}}/{{maxLength}}).',
+      shouldBeGreaterThan: 'Musi wynosić co najmniej {{minimum}}.',
+      numberShouldBeInteger: 'Musi być liczbą całkowitą.',
+    },
   },
 } as const satisfies DefaultTranslationMap;

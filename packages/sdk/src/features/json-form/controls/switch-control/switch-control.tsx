@@ -4,7 +4,7 @@ import styles from './switch-control.module.css';
 
 import type { SwitchControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
-import { ControlWrapper } from '../control-wrapper';
+import { ControlWrapper } from '../control-wrapper/control-wrapper';
 
 function SwitchControl(props: SwitchControlProps) {
   const { data, handleChange, path, enabled, uischema } = props;
