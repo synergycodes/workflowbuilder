@@ -55,11 +55,15 @@ the field the user fills in first:
 import { Input, Modal } from '@workflowbuilder/ui';
 import { useRef } from 'react';
 
-const nameRef = useRef<HTMLInputElement>(null);
+function RenameModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const nameRef = useRef<HTMLInputElement>(null);
 
-<Modal open={open} onClose={close} title="Rename workflow" initialFocus={nameRef}>
-  <Input ref={nameRef} aria-label="Name" />
-</Modal>;
+  return (
+    <Modal open={open} onClose={onClose} title="Rename workflow" initialFocus={nameRef}>
+      <Input ref={nameRef} aria-label="Name" />
+    </Modal>
+  );
+}
 ```
 
 To focus the dialog itself, pass the same ref to `ref` and `initialFocus`:
@@ -67,7 +71,7 @@ To focus the dialog itself, pass the same ref to `ref` and `initialFocus`:
 ```tsx
 const dialogRef = useRef<HTMLDivElement>(null);
 
-<Modal ref={dialogRef} initialFocus={dialogRef} open={open} onClose={close} title="Welcome">
+<Modal ref={dialogRef} initialFocus={dialogRef} open={open} onClose={onClose} title="Welcome">
   Modal body content.
 </Modal>;
 ```
