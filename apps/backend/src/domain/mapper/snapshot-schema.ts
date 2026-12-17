@@ -7,7 +7,7 @@ import { isDeadlineAfter } from '@workflow-builder/execution-core';
 
 import { type DecisionIssueCode, decisionIssue } from '../decision/decision-issues';
 import { deadlineIssues, decisionRequestSchema } from '../decision/decision-request-schema';
-import { type UnresolvedSourceReason, resolveProposalSource } from '../decision/proposal-source';
+import { type UnresolvedSourceReason, proposalSourceResolver } from '../decision/proposal-source';
 import { DELAY_NODE_TYPE } from '../delay/delay-node';
 import { rejectingOwnProtoKey } from '../schema/own-proto-key';
 
@@ -51,6 +51,7 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
         decisionRequest: node.data.properties?.decisionRequest,
       }));
       const edges = snapshot.edges.map((edge) => ({ sourceNodeId: edge.source, targetNodeId: edge.target }));
+      const resolveProposalSource = proposalSourceResolver(nodes, edges);
 
       for (const [index, node] of snapshot.nodes.entries()) {
         const request = node.data.properties?.decisionRequest;
@@ -64,7 +65,7 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
         const declaresRerun = request.actions.some((action) => action.effect === 'rerun-source');
 
         const path = ['nodes', index, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'];
-        const resolution = resolveProposalSource(nodes, edges, node.id);
+        const resolution = resolveProposalSource(node.id);
         if (resolution.error !== undefined) {
           context.addIssue(decisionIssue(SOURCE_ISSUE_BY_REASON[resolution.error], path, request.proposalSourceNodeId));
           continue;

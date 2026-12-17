@@ -407,6 +407,29 @@ describe('workflowSnapshotSchema: decision requests', () => {
     ]);
   });
 
+  // Publish runs unauthenticated on the public demo, so a crafted flow under the 1 MB body limit must not stall it.
+  it('checks a chain of 800 Delays with a decision step behind each within a second', () => {
+    const waits = Array.from({ length: 800 }, (_, index) => `wait-${index}`);
+    const snapshot = {
+      nodes: [
+        node('a'),
+        ...waits.map((id) => delayNode(id, { after: '1d' })),
+        ...waits.map((id) => decisionNode(`review-${id}`, { actions: [approve] })),
+      ],
+      edges: [
+        edge('a', waits[0]!),
+        ...waits.slice(1).map((id, index) => edge(waits[index]!, id)),
+        ...waits.map((id) => edge(id, `review-${id}`)),
+      ],
+    };
+
+    const begun = performance.now();
+    const issues = issuesOf(snapshot);
+
+    expect(issues).toEqual([]);
+    expect(performance.now() - begun).toBeLessThan(1000);
+  });
+
   function withErrorPolicy(deciding: ReturnType<typeof decisionNode>, errorPolicy: string) {
     return { ...deciding, data: { ...deciding.data, properties: { ...deciding.data.properties, errorPolicy } } };
   }
