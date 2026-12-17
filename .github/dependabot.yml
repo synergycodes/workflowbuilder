@@ -49,7 +49,7 @@ updates:
       - dependency-name: '@fontsource/*'
         update-types: ['version-update:semver-minor', 'version-update:semver-patch']
     ignore:
-      # Follows the Node line pinned in engines.node, which is bumped by hand.
+      # Bumped by hand: engines.node sets the line, except in temporal and mcp-server (packages/RELEASE.md, Node).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
