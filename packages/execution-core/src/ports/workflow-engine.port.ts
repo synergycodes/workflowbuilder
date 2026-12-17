@@ -53,6 +53,8 @@ export type ChangeNodeDeadlineInput = {
   executionId: string;
   nodeId: string;
   dueAt: string;
+  /** Who asked for the change, as the caller identifies them; the engine records it unread. */
+  changedBy?: string;
 };
 
 export type ChangeNodeDeadlineResult =

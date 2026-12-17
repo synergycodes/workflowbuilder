@@ -6,13 +6,14 @@ import type { NodeWaitState } from './verdict-validation';
 export const DEADLINE_CHANGE_REJECTION_MESSAGES = {
   not_an_object: {
     code: 'deadline_change_malformed',
-    message: 'update input must be a { nodeId, dueAt } object',
+    message: 'update input must be a { nodeId, dueAt, changedBy? } object',
   },
   node_id_blank: { code: 'deadline_change_malformed', message: 'nodeId must be a non-empty string' },
   due_at_invalid: {
     code: 'deadline_change_malformed',
     message: 'dueAt must be an ISO 8601 date and time with Z or an offset',
   },
+  changed_by_blank: { code: 'deadline_change_malformed', message: 'changedBy must be a non-empty string when given' },
   unknown_node: { code: 'deadline_for_unknown_node', message: "no node '{value}' in this run" },
   not_waiting: { code: 'node_not_waiting', message: "node '{value}' is not waiting" },
   already_resolved: { code: 'deadline_already_resolved', message: "node '{value}' is already resolved" },
@@ -53,16 +54,19 @@ export function validateDeadlineChange(
   if (typeof input !== 'object' || input === null) {
     throw reject('not_an_object');
   }
-  if (Object.keys(input).some((key) => key !== 'nodeId' && key !== 'dueAt')) {
+  if (Object.keys(input).some((key) => key !== 'nodeId' && key !== 'dueAt' && key !== 'changedBy')) {
     throw reject('not_an_object');
   }
-  const { nodeId, dueAt } = input as { nodeId?: unknown; dueAt?: unknown };
+  const { nodeId, dueAt, changedBy } = input as { nodeId?: unknown; dueAt?: unknown; changedBy?: unknown };
   if (typeof nodeId !== 'string' || nodeId.length === 0) {
     throw reject('node_id_blank');
   }
   const dueAtMs = typeof dueAt === 'string' ? parseInstant(dueAt) : Number.NaN;
   if (Number.isNaN(dueAtMs)) {
     throw reject('due_at_invalid');
+  }
+  if ('changedBy' in input && (typeof changedBy !== 'string' || changedBy.length === 0)) {
+    throw reject('changed_by_blank');
   }
   if (!knownNodes.has(nodeId)) {
     throw reject('unknown_node', nodeId);

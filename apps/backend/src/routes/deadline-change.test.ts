@@ -34,8 +34,11 @@ function chainResolving<T>(value: T): Promise<T> {
   });
 }
 
-function buildApp(authorize: AuthPort['authorize'] = vi.fn(async () => true)) {
-  const port: AuthPort = { identify: vi.fn(async () => null), authorize };
+function buildApp(
+  authorize: AuthPort['authorize'] = vi.fn(async () => true),
+  identify: AuthPort['identify'] = vi.fn(async () => null),
+) {
+  const port: AuthPort = { identify, authorize };
   const app = new Hono<{ Variables: AuthVariables }>();
   app.use('*', createAuthMiddleware(port));
   app.onError((error, c) =>
@@ -131,6 +134,21 @@ describe('POST /api/executions/:id/deadline-change', () => {
       nodeId: 'review-1',
       dueAt: '2026-12-14T10:00:00+01:00',
     });
+  });
+
+  it("names the caller's subject as changedBy, and no one for an anonymous caller", async () => {
+    program(waitingExecution);
+    await change(
+      buildApp(undefined, async () => ({ subject: 'user-42' })),
+      changeBody,
+    );
+    program(waitingExecution);
+    await change(buildApp(), changeBody);
+
+    expect(engineMock.changeNodeDeadline.mock.calls.map(([input]) => input)).toEqual([
+      { executionId: 'e-1', nodeId: 'review-1', dueAt: changeBody.dueAt, changedBy: 'user-42' },
+      { executionId: 'e-1', nodeId: 'review-1', dueAt: changeBody.dueAt },
+    ]);
   });
 
   it.each([

@@ -34,6 +34,16 @@ describe('validateDeadlineChange', () => {
     expect(rejection({ nodeId: 'gate', dueAt: '2026-11-03T10:01:00.000Z' })).toBeUndefined();
   });
 
+  it('accepts the changedBy a caller names', () => {
+    expect(rejection({ nodeId: 'gate', dueAt: IN_AN_HOUR, changedBy: 'user-42' })).toBeUndefined();
+  });
+
+  it('refuses a changedBy that is not a non-empty string with deadline_change_malformed', () => {
+    expect(rejection({ nodeId: 'gate', dueAt: IN_AN_HOUR, changedBy: '' })).toBe('deadline_change_malformed');
+    expect(rejection({ nodeId: 'gate', dueAt: IN_AN_HOUR, changedBy: 42 })).toBe('deadline_change_malformed');
+    expect(rejection({ nodeId: 'gate', dueAt: IN_AN_HOUR, changedBy: null })).toBe('deadline_change_malformed');
+  });
+
   it('accepts an offset other than Z and a leap day', () => {
     expect(rejection({ nodeId: 'gate', dueAt: '2026-11-03T12:00:00+01:00' })).toBeUndefined();
     expect(rejection({ nodeId: 'gate', dueAt: '2028-02-29T00:00:00Z' })).toBeUndefined();
