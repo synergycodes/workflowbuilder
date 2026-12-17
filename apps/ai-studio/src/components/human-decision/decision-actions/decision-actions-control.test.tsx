@@ -18,6 +18,7 @@ import { trackFutureChangeDecorator } from '../../../plugins/undo-redo/functions
 import { undo, useUndoRedoStore } from '../../../plugins/undo-redo/stores/use-undo-redo-store';
 import { executionEvent as event } from '../../../stores/execution-event.fixture';
 import { applyEvent, resetExecution, setExecutionStarted } from '../../../stores/use-execution-store';
+import { EXPIRED_PORT } from '../../../utils/human-decision/deadline';
 import { decisionFieldsRenderer } from '../decision-fields/decision-fields-control';
 import { decisionFormRenderer } from '../decision-form/decision-form-control';
 import { OUTPUT_HINTS, decisionActionsRenderer } from './decision-actions-control';
@@ -231,6 +232,14 @@ describe('the decider actions control in the real properties panel', () => {
     expect(storedRequest()).toEqual(defaultDecisionRequest);
     expect(isOn('reject')).toBe(true);
     expect(useUndoRedoStore.getState().past).toEqual([]);
+  });
+
+  it('with Reject off and a deadline, names the Expired output beside Approved', async () => {
+    const deadline = { after: '3d', policy: 'route', port: EXPIRED_PORT };
+    await renderPanel([human({ ...withoutReject, deadline })]);
+
+    expect(descriptionOf('reject')).toBe('approve only');
+    expect(hints()).toEqual([OUTPUT_HINTS.expiring]);
   });
 
   it('turning Reject on is one undo step and adds it back on the fixed Rejected port, a reason required', async () => {
