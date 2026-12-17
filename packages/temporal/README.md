@@ -181,6 +181,8 @@ const { error } = await engine.resolveNode({
 
 On Node.js 25 and newer, `lazyClient` needs Temporal SDK 1.27 or newer to connect over TLS to an IP address such as `10.0.0.5:7233`. Host names and the Worker's own connection have no such limit.
 
+For an IP address on those Node.js versions, pass a private CA as `tls.serverRootCACertificate` or through `NODE_EXTRA_CA_CERTS`. `lazyClient` does not read `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` or the OpenSSL CA store there.
+
 The engine and the worker default to the same task queue (`workflow-execution`). Override it in both places together, or leave both alone.
 
 ## What the plugin does not do
