@@ -90,7 +90,16 @@ async function pressTab({ shift = false } = {}) {
     (candidate) => candidate.tabIndex >= 0 && !candidate.matches(':disabled') && !candidate.closest('[inert]'),
   );
   const from = document.activeElement as HTMLElement;
-  const next = tabbables[tabbables.indexOf(from) + (shift ? -1 : 1)];
+  // Position in the tree, not in the list: focus can sit on the dialog itself, which is not tabbable.
+  const before = tabbables.filter(
+    (candidate) => from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_PRECEDING,
+  );
+  const next = shift
+    ? before.at(-1)
+    : tabbables.find((candidate) => from.compareDocumentPosition(candidate) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (!next) {
+    throw new Error(`No tabbable element ${shift ? 'before' : 'after'} the focused one`);
+  }
   act(() => next.focus());
   await waitUntil(() => document.activeElement !== next);
 }
@@ -135,6 +144,18 @@ describe('Modal focus by default', () => {
 
     expect(document.activeElement).toBe(opener);
   });
+
+  it('closing with Escape returns focus to the element that opened it', async () => {
+    await openModal();
+    const opener = element('Open');
+
+    act(() => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await waitUntil(() => document.activeElement === opener);
+
+    expect(document.activeElement).toBe(opener);
+  });
 });
 
 describe('Modal initialFocus', () => {
@@ -148,6 +169,18 @@ describe('Modal initialFocus', () => {
     await openModal({ focus: 'dialog' });
 
     expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
+  });
+
+  it('Tab and Shift+Tab from the focused dialog stay inside the modal', async () => {
+    await openModal({ focus: 'dialog' });
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+
+    await pressTab();
+    expect(document.activeElement).toBe(element('Close'));
+
+    act(() => dialog?.focus());
+    await pressTab({ shift: true });
+    expect(document.activeElement).toBe(element('OK'));
   });
 
   it('keeps focus inside while open and returns it to the opener on close', async () => {
