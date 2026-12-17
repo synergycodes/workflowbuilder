@@ -669,7 +669,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
   });
 
   it.each([{ name: 'no source' }, { name: 'the Delay as its source', proposalSourceNodeId: 'wait' }])(
-    'refuses a decision step behind a Delay that several steps lead into, naming $name, and says to draw those lines into it',
+    'refuses a decision step behind a Delay that several steps lead into, naming $name, and says to keep one connection into the Delay',
     async ({ proposalSourceNodeId }) => {
       const draftJson = decisionBehindDelaySnapshot({ stepsInFront: 2, proposalSourceNodeId });
       databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
@@ -683,12 +683,28 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
           path: ['nodes', 3, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'],
           domainCode: 'source_ambiguous',
           message:
-            'several steps lead into this node; name the one it judges in proposalSourceNodeId, or, when a Delay with several steps behind it is the only step in front, draw their lines into this node instead',
+            'several steps lead into this node, or into the Delay in front of it; name the step it judges in proposalSourceNodeId, with a line from that step straight into this node, or keep one connection into the Delay',
         }),
       ]);
       expect(databaseMock.update).not.toHaveBeenCalled();
     },
   );
+
+  it('publishes and executes a decision step behind a Delay that several steps lead into, once it names a step drawn straight into it', async () => {
+    const snapshot = decisionBehindDelaySnapshot({ stepsInFront: 2, proposalSourceNodeId: 'a' });
+    const draftJson = { ...snapshot, edges: [...snapshot.edges, { id: 'e-a-review', source: 'a', target: 'review' }] };
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
+    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, publishedJson: draftJson }]));
+    captureExecuteInsert();
+
+    const publishResponse = await publish(allowAllApp());
+    const executeResponse = await jsonRequest(allowAllApp(), '/api/workflows/w-1/execute', 'POST', {
+      sourceVersion: 'draft',
+    });
+
+    expect(publishResponse.status).toBe(200);
+    expect(executeResponse.status).toBe(202);
+  });
 
   it('refuses a decision step behind a Delay that nothing leads into, and says to connect the step into the Delay', async () => {
     const draftJson = decisionBehindDelaySnapshot({ stepsInFront: 0 });
