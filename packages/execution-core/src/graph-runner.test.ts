@@ -1948,6 +1948,23 @@ describe('runGraph — node_started payload', () => {
     });
   });
 
+  it('a skipped ancestor is not among the visible outputs', async () => {
+    const runner = makeRunner({ D: { nextPort: 'X' } });
+    const events = makeEvents();
+
+    await runGraph(
+      makeInput(
+        [start('D'), trigger('B'), trigger('C'), trigger('E')],
+        [edge('e1', 'D', 'B', 'X'), edge('e2', 'D', 'C', 'Y'), edge('e3', 'B', 'E'), edge('e4', 'C', 'E')],
+      ),
+      runner.port,
+      events.port,
+    );
+
+    expect(skipsFrom(events.events).map((skip) => skip.nodeId)).toEqual(['C']);
+    expect(startedPayload(events.events, 'E')).toEqual({ config: {}, visibleNodeIds: ['D', 'B'] });
+  });
+
   it("reconstructs the absorbed error output of an upstream 'continue' node from its node_failed event", async () => {
     const runner = makeRunner({ Boom: { throws: 'boom' } });
     const events = makeEvents();
