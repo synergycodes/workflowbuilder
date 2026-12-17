@@ -140,11 +140,11 @@ Repeater control for the `tools` array on AI-agent nodes — each row is `{ id, 
 
 Single-line text input that **also accepts `{{nodes.<id>.<output>}}` placeholders**. Renders an inline picker that suggests upstream node outputs as the user types `{{`. Bound to a `string` property.
 
-| Prop                 | Type             | Required | Notes                                                                                                                                                                                                                             |
-| -------------------- | ---------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `placeholder`        | string           | no       | Empty-state hint.                                                                                                                                                                                                                 |
-| `variablesTypes`     | `VariableType[]` | no       | Variable types the picker offers. Default: every type except `object`, `array` and `boolean`; a property with `type: 'number'` in the schema defaults to `number` only.                                                           |
-| `spaceAfterVariable` | boolean          | no       | Whether a variable picked from the suggestions is followed by a space. Default: `true`. Set `false` when a reference must be followed directly by other text, such as a key or a URL segment. Values already saved do not change. |
+| Prop                 | Type             | Required | Notes                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `placeholder`        | string           | no       | Empty-state hint.                                                                                                                                                                                                                                                                                            |
+| `variablesTypes`     | `VariableType[]` | no       | Variable types the picker offers. Default: every type except `object`, `array` and `boolean`; a property with `type: 'number'` in the schema defaults to `number` only.                                                                                                                                      |
+| `spaceAfterVariable` | boolean          | no       | Whether a variable picked from the suggestions is followed by a space. Default: `true`. Set `false` when a reference must be followed directly by other text, as in `{{nodes.<id>.baseUrl}}/users`. The suggestions open where `{{` starts the field or follows a space. Values already saved do not change. |
 
 ```ts
 { type: 'VariableText', scope: '#/properties/url', label: 'URL', placeholder: 'https://...' }
@@ -159,7 +159,7 @@ Multi-line variant of `VariableText`. Same `{{...}}` placeholder behaviour.
 | Prop                 | Type             | Required | Notes                                                                                    |
 | -------------------- | ---------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `placeholder`        | string           | no       | Empty-state hint.                                                                        |
-| `minRows`            | number           | no       | Minimum visible rows before scroll appears.                                              |
+| `minRows`            | number           | no       | Rows the field shows before it scrolls. The field does not grow with its content.        |
 | `variablesTypes`     | `VariableType[]` | no       | Variable types the picker offers, as in `VariableText`.                                  |
 | `spaceAfterVariable` | boolean          | no       | Whether a picked variable is followed by a space, as in `VariableText`. Default: `true`. |
 

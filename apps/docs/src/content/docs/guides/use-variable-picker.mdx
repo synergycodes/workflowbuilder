@@ -179,7 +179,7 @@ In the node's UI schema, use `VariableText` (single-line) or `VariableTextArea` 
 
 The control behaves like the matching plain control, except `{{` opens the suggestions panel.
 
-For a field that holds exactly one reference, such as an id or a lookup key, use [`VariableDynamic`](/node-schemas/form-controls/#variabledynamic) instead. Where a reference sits inside other text and must not be followed by a space, set `spaceAfterVariable: false`.
+For a field that holds exactly one reference, such as an id or a lookup key, use [`VariableDynamic`](/node-schemas/form-controls/#variabledynamic) instead. Where a reference must be followed directly by other text, as in `{{nodes.<id>.baseUrl}}/users`, set `spaceAfterVariable: false`. The suggestions open where `{{` starts the field or follows a space.
 
 ### Expose the node's outputs to downstream pickers
 
