@@ -69,17 +69,15 @@ describe('guardExecution behind a listening server', () => {
     server = undefined;
   });
 
-  function guardOverHttp(forwardedFor: string): Promise<void> {
+  async function guardOverHttp(forwardedFor: string): Promise<void> {
     const app = new Hono();
     app.post('/', async (c) => (await guardExecution(c)) ?? c.json({ ok: true }));
-    return new Promise((resolve) => {
-      server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, async ({ port }) => {
-        await fetch(`http://127.0.0.1:${port}/`, {
-          method: 'POST',
-          headers: { 'cf-turnstile-token': 'token', 'x-forwarded-for': forwardedFor, connection: 'close' },
-        });
-        resolve();
-      });
+    const port = await new Promise<number>((resolve) => {
+      server = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => resolve(info.port));
+    });
+    await fetch(`http://127.0.0.1:${port}/`, {
+      method: 'POST',
+      headers: { 'cf-turnstile-token': 'token', 'x-forwarded-for': forwardedFor, connection: 'close' },
     });
   }
 
