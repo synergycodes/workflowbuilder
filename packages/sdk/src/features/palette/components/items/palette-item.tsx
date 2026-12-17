@@ -22,6 +22,8 @@ export function PaletteItem({ item, onDragStart, onPointerDown, isDisabled = fal
         [styles['disabled']]: isDisabled,
       })}
       onPointerDown={() => onPointerDown(item.type)}
+      // Safari skips pointerdown on the press after a finished drag (WebKit bug 202287).
+      onMouseDown={() => onPointerDown(item.type)}
       onDragStart={(event) => onDragStart(event, item.type)}
     >
       <NodePreviewContainer type={item.type} disabled={isDisabled} />

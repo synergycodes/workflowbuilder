@@ -7,7 +7,7 @@ import { dataFormat } from '../../../utils/consts';
 export function usePaletteDragAndDrop(canDrag: boolean) {
   const setDraggedItem = useStore((state) => state.setDraggedItem);
   const draggedItem = useStore((state) => state.draggedItem);
-  const zoom = useStore((state) => state.canvasZoom);
+  const zoom = useStore((state) => state.reactFlowInstance?.getZoom() || 1);
 
   const ref = useRef<HTMLDivElement>(null);
 

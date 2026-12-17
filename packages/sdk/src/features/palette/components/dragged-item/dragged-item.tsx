@@ -17,6 +17,7 @@ export const DraggedItem = forwardRef<HTMLDivElement, PropsWithChildren<DraggedI
     const portal = usePortalContainer();
     const scaledRef = useRef<HTMLDivElement>(null);
 
+    // Safari crops the drag image to the untransformed box, so the box takes the scaled size.
     useLayoutEffect(() => {
       const scaled = scaledRef.current;
       const box = scaled?.parentElement;
