@@ -173,6 +173,22 @@ describe('Modal initialFocus', () => {
     expect(document.activeElement).toBe(element('Open'));
   });
 
+  it('false leaves Tab free until it reaches the modal, which then keeps it inside', async () => {
+    await openModalKeepingFocus({ initialFocus: false });
+
+    await pressTab();
+    expect(document.activeElement).toBe(element('OK'));
+
+    await pressTab();
+    expect(document.activeElement).toBe(element('Close'));
+  });
+
+  it('a ref that is still empty on open falls back to the default', async () => {
+    await openModal({ initialFocus: { current: null } });
+
+    expect(document.activeElement).toBe(element('Close'));
+  });
+
   it("a function always receives '', because Modal opens through `open`, not a Base UI trigger", async () => {
     const openTypes: string[] = [];
 

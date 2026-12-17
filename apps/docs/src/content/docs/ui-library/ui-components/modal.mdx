@@ -47,8 +47,9 @@ function Example() {
 ## Focus on open
 
 When a modal opens, keyboard focus moves to its first tabbable element (the
-Close button when `onClose` is set), or to the dialog itself when it has none. Pass `initialFocus` to choose another
-element, such as the field the user fills in first:
+Close button when `onClose` is set), or to the dialog itself when it has none.
+Pass `initialFocus` a ref to another focusable element inside the modal, such as
+the field the user fills in first:
 
 ```tsx
 import { Input, Modal } from '@workflowbuilder/ui';
@@ -72,9 +73,10 @@ const dialogRef = useRef<HTMLDivElement>(null);
 ```
 
 While focus is inside the modal, Tab and Shift+Tab keep it there. With
-`initialFocus={false}` focus stays where it was, outside the modal, so move it
-in yourself. When the modal closes, focus returns to the element that had it
-before the modal opened.
+`initialFocus={false}` focus stays where it was, outside the modal, while the
+page behind it is hidden from screen readers, so move it in yourself. When the
+modal closes, focus returns to the element that had it before the modal opened,
+unless focus has since moved to another element outside the modal.
 
 ## Props
 
