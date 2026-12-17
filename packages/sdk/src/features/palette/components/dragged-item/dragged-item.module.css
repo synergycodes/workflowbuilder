@@ -6,3 +6,8 @@
   z-index: 2;
   top: 100%;
 }
+
+.scaled {
+  width: max-content;
+  transform-origin: top left;
+}
