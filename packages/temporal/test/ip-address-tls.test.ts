@@ -1,6 +1,6 @@
 import type { ConnectionOptions } from '@temporalio/client';
-import { rootCertificates } from 'node:tls';
-import { describe, expect, it } from 'vitest';
+import { getCACertificates, rootCertificates, setDefaultCACertificates } from 'node:tls';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { supportIpAddressOverTls } from '../src/client/ip-address-tls';
 
@@ -52,6 +52,22 @@ describe('supportIpAddressOverTls', () => {
     if (typeof tls !== 'object' || tls === null) throw new Error('expected a TLS config');
     expect(tls.verificationServerNames).toEqual(['10.0.0.5']);
     expect(Buffer.from(tls.serverRootCACertificate ?? []).toString()).toContain(rootCertificates[0]);
+  });
+
+  it('trusts the CAs Node trusts by default, not only the bundled ones', () => {
+    const defaultCertificates = getCACertificates('default');
+    onTestFinished(() => setDefaultCACertificates(defaultCertificates));
+    setDefaultCACertificates(rootCertificates.slice(0, 1));
+
+    const { tls } = supportIpAddressOverTls({ address: '10.0.0.5:7233', tls: true }, NODE_26);
+
+    expect(tls).toMatchObject({ serverRootCACertificate: Buffer.from(getCACertificates('default').join('\n')) });
+  });
+
+  it('applies from Node 25.0.0', () => {
+    const { tls } = supportIpAddressOverTls({ address: '10.0.0.5:7233', tls: true }, '25.0.0');
+
+    expect(tls).toMatchObject({ verificationServerNames: ['10.0.0.5'] });
   });
 
   it('keeps the names the caller wants the certificate checked against', () => {
