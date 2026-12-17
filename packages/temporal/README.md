@@ -261,7 +261,7 @@ This package hands Temporal:
 - The arguments of every `updateStatus` call, including the `errorMessage` of a failed run and the `outcome` a verdict declares.
 - The payload of every `emitEvent` call `runGraph` makes. This is the only one that `execution-core` redacts first.
 - The Temporal Summary of every labelled node activity, taken from `node.label` and clamped (see [`event-history-labels.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/event-history-labels.md)).
-- Every failure: the error's message, type and stack, and the run's own final failure. A classified error also carries a `NodeErrorEnvelope` in `details` and the original error in `cause`.
+- Every failure: the error's message, type and stack, and the run's own final failure. From Temporal SDK 1.24 it also carries the error's whole `cause` chain, and `node_failed` and the run's `errorMessage` show the deepest message in it. A classified error also carries a `NodeErrorEnvelope` in `details`.
 
 ### Secrets
 
