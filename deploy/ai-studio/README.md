@@ -246,8 +246,8 @@ The `web` container speaks plain HTTP on the internal port. Pick one:
   read timeout above 60s (the stream heartbeats every 15s).
 - **Standalone VM**: run a host-level [Caddy](https://caddyserver.com)
   (`reverse_proxy localhost:8080` — automatic Let's Encrypt, SSE-safe out of
-  the box) or certbot'd nginx in front, and firewall everything except
-  80/443.
+  the box) or certbot'd nginx in front, set `WEB_BIND=127.0.0.1`, and
+  firewall everything except 80/443.
 
 Keep 8233 (Temporal UI) and the Postgres ports unreachable from outside —
 this compose never publishes them; don't undo that.
@@ -264,15 +264,15 @@ outermost proxy wrote. Everything left of it is whatever the client sent.
 Set `TRUST_PROXY` in `.env` to the number of proxies in front of the backend
 that write the header, this stack's nginx included:
 
-| In front of `web`                                                                   | `TRUST_PROXY`                                 |
-| ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| Nothing                                                                             | `1` (the default)                             |
-| Caddy, default configuration                                                        | `2`                                           |
-| nginx that sets `X-Forwarded-For` to `$proxy_add_x_forwarded_for` or `$remote_addr` | `2`                                           |
-| nginx that does not set it                                                          | Not safe at any value: add the line, then `2` |
-| Azure Application Gateway                                                           | `2`                                           |
-| Azure Front Door                                                                    | `2`                                           |
-| Azure Front Door, then Application Gateway                                          | `3`                                           |
+| In front of `web`                                                                   | `TRUST_PROXY`                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Nothing                                                                             | `1` (the default)                                        |
+| Caddy, default configuration                                                        | `2`                                                      |
+| nginx that sets `X-Forwarded-For` to `$proxy_add_x_forwarded_for` or `$remote_addr` | `2`                                                      |
+| nginx that does not set it                                                          | `1` (one shared bucket) until you add the line, then `2` |
+| Azure Application Gateway                                                           | `2`                                                      |
+| Azure Front Door                                                                    | `2`                                                      |
+| Azure Front Door, then Application Gateway                                          | `3`                                                      |
 
 Ubuntu's `/etc/nginx/proxy_params` carries the `$proxy_add_x_forwarded_for`
 line, so an nginx site that includes it is covered. The nginx and Caddy rows
@@ -284,26 +284,37 @@ the value is how many do.
 A wrong value fails in two different ways:
 
 - **Too low** is safe but strict. The backend takes a proxy's address for the
-  client's, so all visitors share one bucket and are throttled together.
+  client's, so all visitors share one bucket and are throttled together. One
+  client can then use up everyone's daily allowance, at the defaults in five
+  minutes.
 - **Too high** is not safe. The backend reads an entry the client wrote, so
   every request can claim a new address and get a fresh bucket. Never count a
   proxy that leaves the header alone: an nginx with no `X-Forwarded-For` line
-  passes the client's header through and adds nothing of its own.
+  passes the client's header through and adds nothing of its own. A request
+  whose header holds fewer entries than the value falls back to the socket
+  address, so too high can look like too low until a client sends a longer
+  header. The backend tells them apart: only too high logs
+  `no client address at the trusted X-Forwarded-For position`.
 
 The count holds only for requests that pass every proxy it counts. One that
 reaches `WEB_PORT` around the ingress arrives an entry short, so with
 `TRUST_PROXY=2` the backend reads the entry that client wrote. Close that path:
 `WEB_BIND=127.0.0.1` when the ingress is on the same host, a firewall rule for
-`WEB_PORT` otherwise.
+`WEB_PORT` otherwise. Make it a rule outside the host, such as a cloud network
+security group: Docker forwards published ports before ufw on the same host
+filters them.
 
 The same goes for every proxy in the count, not only the last one: each must
 accept traffic only from the proxy in front of it. With Front Door, then
 Application Gateway, and `TRUST_PROXY=3`, a client that calls the gateway
 directly arrives an entry short and picks its own bucket. Let the gateway take
-requests only from Front Door: allow only the `AzureFrontDoor.Backend` service
-tag in the network security group of its subnet, and add a WAF custom rule that
-checks `X-Azure-FDID` against the ID of your Front Door, because the service
-tag covers every Front Door profile and not only yours.
+requests only from Front Door: for client traffic allow only the
+`AzureFrontDoor.Backend` service tag in the network security group of its
+subnet, keeping the
+[rules the gateway itself needs](https://learn.microsoft.com/en-us/azure/application-gateway/configuration-infrastructure#network-security-groups),
+and add a WAF custom rule that checks `X-Azure-FDID` against the ID of your
+Front Door, because the service tag covers every Front Door profile and not
+only yours.
 
 Application Gateway writes each address with its port (`203.0.113.7:51234`).
 The backend drops the port from an IPv4 address and from a bracketed IPv6 one.
@@ -314,12 +325,14 @@ IPv6 frontend therefore needs a rewrite rule that sets
 without ports.
 
 **Check it.** Send more requests than the per-minute limit allows, each
-claiming a different address:
+claiming a different address, five entries deep so that a value up to five too
+high still reads one of them:
 
 ```bash
 for i in $(seq 1 12); do
+  f="203.0.113.$i"
   curl -s -o /dev/null -w '%{http_code}\n' -X POST \
-    -H 'Content-Type: application/json' -H "X-Forwarded-For: 203.0.113.$i" \
+    -H 'Content-Type: application/json' -H "X-Forwarded-For: $f, $f, $f, $f, $f" \
     -d '{}' https://<your-host>/api/workflows/check/execute
 done
 ```
@@ -338,9 +351,11 @@ The loop cannot show two things, so check them as well:
   can go around the ingress. With two proxies in front, run it against the
   second one's own address too: it must not connect, or the proxy must refuse
   it.
-- A value that is too low gives the same output. Right after the loop, send
-  one request from another network, a phone's hotspot for instance. It must
-  not answer `429`; if it does, the two of you share a bucket.
+- A shared bucket gives the same output. Right after the loop, send one
+  request from another network, a phone's hotspot for instance. It must not
+  answer `429`; if it does, the two of you share a bucket. The backend log
+  says why: the warning above means the value is too high, no warning means
+  too low.
 
 ## Security headers
 
@@ -483,7 +498,10 @@ and `docker-compose.override.yml` from the repo to the VM, writes the VM's
 pushed as `RUNTIME_IMAGE` / `WEB_IMAGE`), and runs compose there. Because the
 tags live in `.env`, every later compose command on the VM
 (`docker compose up -d worker`, `--profile debug`) resolves the deployed
-images, not the local `ai-studio-*` build names. The VM's compose files and
+images, not the local `ai-studio-*` build names. It writes `TRUST_PROXY=2` and
+`WEB_BIND=127.0.0.1`, unlike the compose defaults: the VM's host nginx appends
+to `X-Forwarded-For` and proxies to `localhost:8080`. Repository variables of
+the same names override both. The VM's compose files and
 `.env` are both that copy — change them in the repo or the GitHub settings,
 never on the VM: the next deploy overwrites a hand edit.
 
