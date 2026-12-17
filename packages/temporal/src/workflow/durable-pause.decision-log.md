@@ -2,7 +2,7 @@
 
 ### Proposed by: Piotr Błaszczyk
 
-### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (the deadline under the gate, one due-time change at a time per step), 14.12.2026 (the server's 100-year timer cap)
+### Date: 08.09.2026 (pause), 21.09.2026 (outcome), 03.11.2026 (deadline, due-time change), 05.11.2026 (a resend after a failed change write, superseded 17.12.2026), 13.11.2026 (an abandoned wait), 19.11.2026 (a fatal failure keeps the wait, except one that yields to it), 11.12.2026 (the deadline under the gate, one due-time change at a time per step, superseded 17.12.2026), 14.12.2026 (the server's 100-year timer cap), 17.12.2026 (the change handler does not wait for its event write)
 
 Context: a node executor can return `{ waiting: true }`; the graph runner parks that
 step on `ActivityRunnerPort.awaitResolution` and resumes with the completion the
@@ -169,14 +169,10 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
   start. `node_deadline_changed` carries `{ dueAt, previousDueAt }` and goes through the run's
   sequenced emitter, so it is ordered with the run's other events. It writes no status: the
   step still waits. Test: `node_deadline_changed carries dueAt and previousDueAt`.
-- **The handler waits for the event write.** An emit nobody awaits would surface a failed write
-  as an unhandled rejection in the sandbox; awaited, it fails only the Update. The due time is
-  stored before the write, so a failed write still leaves the change in effect: the client
-  answers it as `delivery_timeout`, and a resend records it (05.11.2026, below). A write
-  cancelled because the run was cancelled answers `run_not_found`. Tests:
-  `a resend after a failed node_deadline_changed write records the change`, and for the client's
-  mapping `answers a failed node_deadline_changed write as delivery_timeout`,
-  `answers a write cancelled while it ran as run_not_found`.
+- **The handler does not wait for the event write** (17.12.2026, below). It stores the due time,
+  starts the `node_deadline_changed` write and answers. A write cancelled because the run was
+  cancelled, or failed on every attempt, leaves the change in effect with no row in the store.
+  Test: `a failed node_deadline_changed write still moves the due time`.
 - **Refusal order.** Shape and date first (`deadline_change_malformed`), then unknown step
   (`deadline_for_unknown_node`), no wait state (`node_not_waiting`), resolved
   (`deadline_already_resolved`, by a verdict or by the timer), no due time (`deadline_missing`:
@@ -200,21 +196,25 @@ answers with results, not throws, as `resolveNode` does. Tests: `an extension mo
   records the path, and every recorded set replays
   (`replays every history recorded before the current code`).
 
-## 05.11.2026: a resend after a failed change write
+## 05.11.2026 and 11.12.2026: waiting for the change's write (superseded 17.12.2026)
 
-A change whose `node_deadline_changed` write failed is in effect, but the store never saw it.
-The wait state therefore keeps the last recorded time (`announcedDueAtMs`) from the start of a
-change's write until the write succeeds. A resend of the same time then finds the time in force
-but not recorded, and records the change, with the last recorded time as `previousDueAt`. Test:
-`a resend after a failed node_deadline_changed write records the change`.
+The handler awaited the `node_deadline_changed` write, so a failed write failed the Update
+(`delivery_timeout`), and a resend of the same time recorded the change. That needed a second
+recorded time in the wait state (`announcedDueAtMs`), and from 11.12.2026 a queue of changes
+per step with a second validation after each, because a resend let in while the first write
+still retried recorded the change twice.
 
-11.12.2026: **one change at a time per step.** The handler first let a resend in while the first
-write was still being retried, and that resend recorded the change a second time if the first
-write landed too. Changes to one step now run one after another: each waits for the one before
-it to settle, then validates again against the state it left, since the step may have closed in
-between. A resend that waited for a write that landed is then a no-op. A different time that waited
-for it records that change's time as its `previousDueAt`. Tests: `a resend while the first write still retries records the change once`,
-`a change sent while the previous one's write still retries names that change as its previous due time`.
+## 17.12.2026: the change handler does not wait for its event write
+
+The reason for waiting did not hold: an emit nobody awaits does not surface as an unhandled
+rejection, because the sequenced emitter attaches a `catch` to every write it returns. The
+handler is now synchronous, like the verdict's: it stores the time, starts the write and
+answers. The price is the audit trail under a failing store: a change whose write fails on
+every attempt stays in effect and the store never sees it, and a resend of the same time is a
+no-op. A synchronous handler cannot be interrupted by a cancel, so the client's mapping of a
+cancelled or failed write to `run_not_found` and `delivery_timeout` went with the queue. No
+release recorded the old handler, so no patch: only `v0-deadline-changed` was re-recorded.
+Test: `a failed node_deadline_changed write still moves the due time`.
 
 ## 13.11.2026: dropping a wait the runner abandons
 

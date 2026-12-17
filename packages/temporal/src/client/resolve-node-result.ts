@@ -1,7 +1,5 @@
 import {
-  ActivityFailure,
   ApplicationFailure,
-  CancelledFailure,
   WorkflowNotFoundError,
   WorkflowUpdateFailedError,
   WorkflowUpdateRPCTimeoutOrCancelledError,
@@ -30,10 +28,6 @@ function mapDeliveryError<TCode extends string>(
       return { error: { code: type as TCode, message } };
     }
   }
-  // A cancel landing while the update's event is written fails the update with this cause.
-  if (error instanceof WorkflowUpdateFailedError && error.cause instanceof CancelledFailure) {
-    return { error: { code: 'run_not_found', message: error.message } };
-  }
   if (error instanceof WorkflowNotFoundError) {
     return { error: { code: 'run_not_found', message: error.message } };
   }
@@ -48,11 +42,5 @@ export function mapResolveNodeError(error: unknown): ResolveNodeResult {
 }
 
 export function mapChangeNodeDeadlineError(error: unknown): ChangeNodeDeadlineResult {
-  // The node_deadline_changed write failed after the handler had stored the new due time;
-  // a cancel landing while it runs ends it the same way, with the cancel as its cause.
-  if (error instanceof WorkflowUpdateFailedError && error.cause instanceof ActivityFailure) {
-    const code = error.cause.cause instanceof CancelledFailure ? 'run_not_found' : 'delivery_timeout';
-    return { error: { code, message: error.message } };
-  }
   return mapDeliveryError(error, CHANGE_NODE_DEADLINE_REJECTIONS);
 }
