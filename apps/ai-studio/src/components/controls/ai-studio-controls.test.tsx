@@ -71,13 +71,13 @@ const latestNotice = () => useNoticesStore.getState().notices.at(-1)?.text ?? ''
 
 const PERIOD_MESSAGE = "must be a duration such as '30s' or '3d'";
 
-function refusingExecute(detail: Record<string, unknown>) {
+function refusingExecute(...details: Record<string, unknown>[]) {
   return async (url: string) =>
     url.endsWith('/execute')
       ? jsonResponse(400, {
           code: 'invalid_snapshot',
           message: 'Workflow snapshot failed validation',
-          details: [detail],
+          details,
         })
       : jsonResponse(201, { id: 'w-1' });
 }
@@ -213,6 +213,52 @@ describe('AiStudioControls', () => {
       await clickIcon('Play');
 
       expect(noticeTexts()).toEqual([`The run did not start: step "Wait two days", after: ${PERIOD_MESSAGE}.`]);
+    });
+
+    it('adds the step id when another step has the same title', async () => {
+      act(() =>
+        useStore.setState({
+          nodes: [
+            labelledNode('start', 'Start'),
+            labelledNode('wait-1', 'Delay'),
+            labelledNode('wait-2', 'Delay'),
+          ] as never,
+        }),
+      );
+      fetchMock.mockImplementation(
+        refusingExecute({ path: ['nodes', 2, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+      );
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual([`The run did not start: step "Delay" (wait-2), after: ${PERIOD_MESSAGE}.`]);
+    });
+
+    it('names an untitled step by its id and keeps the field', async () => {
+      act(() => useStore.setState({ nodes: [labelledNode('start', 'Start'), labelledNode('wait', '')] as never }));
+      fetchMock.mockImplementation(
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+      );
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual([`The run did not start: step wait, after: ${PERIOD_MESSAGE}.`]);
+    });
+
+    it('counts the issues after the first', async () => {
+      fetchMock.mockImplementation(
+        refusingExecute(
+          { path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE },
+          { path: ['nodes', 0, 'data', 'properties', 'after'], message: PERIOD_MESSAGE },
+          { path: ['edges', 0, 'source'], message: 'Invalid input' },
+        ),
+      );
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual([
+        `The run did not start: step "Wait two days", after: ${PERIOD_MESSAGE} (and 2 more).`,
+      ]);
     });
 
     it('gives the message alone for an issue on no step', async () => {
