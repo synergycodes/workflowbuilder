@@ -41,6 +41,10 @@ export const SOURCE_HINTS = {
     variant: 'neutral',
     text: 'Several blocks lead into this one - keep one connection before it so its output fields appear here.',
   },
+  ambiguousDelay: {
+    variant: 'neutral',
+    text: 'Several blocks lead into the Delay in front of this block - keep one connection into the Delay so its output fields appear here.',
+  },
   noFields: {
     variant: 'warning',
     text: 'The block before this one declares no output fields the form can show (text, number, yes/no) - for an AI step, pick a structured Response format.',
