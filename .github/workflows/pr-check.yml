@@ -118,7 +118,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          # The oldest line the Temporal sample's README promises, not the repo's own pin.
+          node-version: 22
           cache: npm
           cache-dependency-path: examples/workflow-builder-starter/package-lock.json
 
@@ -140,7 +141,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 26
+          # The oldest line the Temporal sample's README promises, not the repo's own pin.
+          node-version: 22
           cache: npm
           cache-dependency-path: |
             examples/workflow-builder-temporal/worker/package-lock.json
