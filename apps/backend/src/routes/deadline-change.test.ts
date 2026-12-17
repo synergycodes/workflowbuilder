@@ -148,6 +148,41 @@ describe('POST /api/executions/:id/deadline-change', () => {
   });
 });
 
+function withRejectDeadline() {
+  const [start, review] = snapshot.nodes;
+  const request = review.data.properties.decisionRequest!;
+  const reject = { name: 'reject', label: 'Reject', effect: 'reject', port: 'rejected', reasonRequired: true };
+  const decisionRequest = {
+    ...request,
+    actions: [...request.actions, reject],
+    deadline: { after: '3d', policy: 'reject' },
+  };
+  const node = { ...review, data: { ...review.data, properties: { decisionRequest } } };
+  return { ...waitingExecution, workflowSnapshotJson: { ...snapshot, nodes: [start, node] } };
+}
+
+describe('POST /api/executions/:id/deadline-change - a reject deadline', () => {
+  it('400 validation_error at dueAt for a due time already past, and the engine is never asked', async () => {
+    program(withRejectDeadline());
+
+    const response = await change(buildApp(), { ...changeBody, dueAt: '2020-01-01T00:00:00.000Z' });
+
+    expect(response.status).toBe(400);
+    const body = (await bodyOf(response)) as Body & { details: { path: string[]; code: string }[] };
+    expect(body.code).toBe('validation_error');
+    expect(body.details).toEqual([expect.objectContaining({ path: ['dueAt'], code: 'due_time_past_rejects' })]);
+    expect(engineMock.changeNodeDeadline).not.toHaveBeenCalled();
+  });
+
+  it('passes a due time still ahead to the engine', async () => {
+    program(withRejectDeadline());
+
+    const response = await change(buildApp(), { ...changeBody, dueAt: '2100-01-01T00:00:00.000Z' });
+
+    expect(response.status).toBe(200);
+  });
+});
+
 describe('POST /api/executions/:id/deadline-change - authorization', () => {
   it('asserts executions:decide with the row attributes the port scopes by', async () => {
     const authorize = vi.fn(async () => true);
