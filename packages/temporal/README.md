@@ -254,7 +254,7 @@ This package hands Temporal:
 
 - The workflow input. It carries the whole graph definition, so every node is in the record before the first node runs: its `config`, `label` and `decisionRequest` included.
 - The arguments and the return value of every `executeNode` call. The arguments are the node, `variables`, `global`, `triggerPayload`, and the output of each of the node's ancestors, the nodes from which a path of edges leads to it. A run started before 0.5.0 passes the output of every node that finished before the current wave started.
-- The input of every accepted `resolveNodeUpdate`: the whole `resolution`, including anything a person typed into it. A rejected verdict is not recorded. An accepted one's `output` then travels in every later `executeNode` argument set like any other node output.
+- The input of every accepted `resolveNodeUpdate`: the whole `resolution`, including anything a person typed into it. A rejected verdict is not recorded. An accepted one's `output` then travels like any other node output, in the `executeNode` arguments of the nodes it leads to.
 - The arguments of every `updateStatus` call, including the `errorMessage` of a failed run and the `outcome` a verdict declares.
 - The payload of every `emitEvent` call `runGraph` makes. This is the only one that `execution-core` redacts first.
 - The Temporal Summary of every labelled node activity, taken from `node.label` and clamped (see [`event-history-labels.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/event-history-labels.md)).
