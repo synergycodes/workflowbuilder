@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionEvent } from '@workflow-builder/types/workflow-execution/execution-events';
 
 import { executionEvent as event } from '../../stores/execution-event.fixture';
-import { applyEvent, resetExecution, setExecutionStarted } from '../../stores/use-execution-store';
+import { applyConnectionLost, applyEvent, resetExecution, setExecutionStarted } from '../../stores/use-execution-store';
 import { ExecutionLogPanel } from './log-panel';
 
 const sdk = vi.hoisted(() => ({
@@ -301,8 +301,19 @@ describe('ExecutionLogPanel', () => {
         event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
       );
 
-      expect(header()).toContain('Waiting');
+      expect(header()).toContain('Waiting for timer');
       expect(header()).not.toContain('decision');
+    });
+
+    it('reads Disconnected, not Waiting for timer, once the stream is lost while only Delays wait', () => {
+      renderAfter(
+        event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }),
+        event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+      );
+      act(() => applyConnectionLost());
+
+      expect(header()).toContain('Disconnected');
+      expect(header()).not.toContain('Waiting for timer');
     });
 
     it('names the decision in the run status while a decision step waits beside a Delay', () => {

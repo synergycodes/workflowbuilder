@@ -184,6 +184,42 @@ describe('node run status decorators', () => {
       expect(badge()?.textContent).toBe(`Waiting until ${dated}`);
     });
 
+    it('adds the year to a due time in another year', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' } },
+          events: [waitingUntil('2027-03-01T12:00:00.000Z')],
+        }),
+      );
+      const withYear = new Date('2027-03-01T12:00:00.000Z').toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      expect(badge()?.textContent).toBe(`Waiting until ${withYear}`);
+    });
+
+    it('shows its own due time while another Delay waits with a later one', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' }, 'node-2': { status: 'waiting' } },
+          events: [
+            waitingUntil('2026-11-06T08:20:00.000Z'),
+            {
+              ...waiting(2, '2026-11-06T08:01:00.000Z'),
+              nodeId: 'node-2',
+              payload: { dueAt: '2026-11-06T10:00:00.000Z' },
+            },
+          ],
+        }),
+      );
+
+      expect(badge()?.textContent).toBe(`Waiting until ${clock('2026-11-06T08:20:00.000Z')}`);
+    });
+
     it.each([
       ['running', 'Running'],
       ['completed', 'Completed'],

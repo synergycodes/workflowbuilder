@@ -163,6 +163,14 @@ describe('the Delay properties panel', () => {
     expect(container.querySelectorAll('button')).toHaveLength(0);
   });
 
+  // A run locks the canvas through isReadOnly (use-run-locks-canvas.ts).
+  it('locks Wait for while the canvas is read-only during a run', async () => {
+    act(() => useStore.setState({ isReadOnly: true }));
+    await settle();
+
+    expect(waitFor().disabled).toBe(true);
+  });
+
   it.each(['2d', '90m', '{{trigger.waitDays}}d'])('takes %j without a mark', async (value) => {
     commit(waitFor(), value);
     await settle();
