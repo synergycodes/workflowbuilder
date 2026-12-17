@@ -100,7 +100,7 @@ export async function runGraph<TNode extends BaseNode>(
     livePruneKind: new Map(),
   };
 
-  const ancestors = computeAncestors(input.definition.nodes, input.definition.edges);
+  const ancestorsOf = ancestorLookup(input.definition.nodes, input.definition.edges);
   const outputs = new Map<string, unknown>();
   const deadEndOf = new Map<string, DeadEnd>();
   const outcomeOf = new Map<string, ExecutionOutcomeRecord>();
@@ -109,7 +109,7 @@ export async function runGraph<TNode extends BaseNode>(
 
   const contextFor = (node: TNode): ExecutionContext => {
     const nodeOutputs: Record<string, unknown> = {};
-    for (const id of ancestors.get(node.id) ?? []) {
+    for (const id of ancestorsOf(node.id)) {
       if (outputs.has(id)) nodeOutputs[id] = outputs.get(id);
     }
     return {
@@ -235,8 +235,7 @@ export async function runGraph<TNode extends BaseNode>(
 
   // On one path the earlier step declares first; definition order settles only steps with no path between them.
   const outcomeNode = input.definition.nodes.find(
-    (node) =>
-      outcomeOf.has(node.id) && !(ancestors.get(node.id) ?? []).some((id) => id !== node.id && outcomeOf.has(id)),
+    (node) => outcomeOf.has(node.id) && !ancestorsOf(node.id).some((id) => id !== node.id && outcomeOf.has(id)),
   );
   const outcome = outcomeNode && outcomeOf.get(outcomeNode.id);
   if (outcome === undefined) {
@@ -585,27 +584,23 @@ function computeInDegrees<TNode extends BaseNode>(
 }
 
 // Per node: every node with a path of edges to it, of any kind, in `nodes` order.
-function computeAncestors<TNode extends BaseNode>(
+// Asked per step as it starts: listing every step's ancestors up front costs quadratic time before the first step.
+function ancestorLookup<TNode extends BaseNode>(
   nodes: TNode[],
   edges: WorkflowEdgeDefinition[],
-): Map<string, string[]> {
+): (nodeId: string) => string[] {
   const predecessors = new Map<string, string[]>(nodes.map((node) => [node.id, []]));
   for (const edge of edges) predecessors.get(edge.targetNodeId)?.push(edge.sourceNodeId);
 
-  const ancestors = new Map<string, string[]>();
-  for (const node of nodes) {
+  return (nodeId) => {
     const reached = new Map<string, true>();
-    const queue = [...(predecessors.get(node.id) ?? [])];
+    const queue = [...(predecessors.get(nodeId) ?? [])];
     while (queue.length > 0) {
       const id = queue.shift()!;
       if (reached.has(id)) continue;
       reached.set(id, true);
       queue.push(...(predecessors.get(id) ?? []));
     }
-    ancestors.set(
-      node.id,
-      nodes.filter((candidate) => reached.has(candidate.id)).map((candidate) => candidate.id),
-    );
-  }
-  return ancestors;
+    return nodes.filter((candidate) => reached.has(candidate.id)).map((candidate) => candidate.id);
+  };
 }
