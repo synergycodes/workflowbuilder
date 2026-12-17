@@ -547,7 +547,10 @@ decision, as `outcome` was) wants the reverse: workers before the backend. This 
 cannot express it, since the backend is the migrator and the worker waits for it to be
 healthy, so `docker compose up -d --build` recreates the backend first. Until the worker
 is recreated, seconds later, a rejection answers 500. Accepted for the reference
-deployment; the worker README ("Temporal specifics") has the reasoning.
+deployment; the worker README ("Temporal specifics") has the reasoning. The deadline of
+`@workflowbuilder/temporal` 0.5.0 has the same window: a run started with a deadline
+before the worker is recreated runs on the old worker's code, so its deadline never
+fires and the step waits for a decision.
 
 ## Known limitations (accepted for the lean MVP)
 
