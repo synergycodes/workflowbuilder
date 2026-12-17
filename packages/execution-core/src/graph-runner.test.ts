@@ -3114,4 +3114,18 @@ describe('runGraph: steps start as soon as they are ready', () => {
     });
     expect(events.events.at(-1)?.type).toBe('execution_failed');
   });
+
+  // Temporal fails workflow code that runs about 2 s without yielding, so the first step must start quickly.
+  it('a chain of 6000 steps runs its first step without first listing every step’s ancestors', async () => {
+    const ids = Array.from({ length: 6000 }, (_, index) => `n${index}`);
+    const nodes = ids.map((id, index) => (index === 0 ? start(id) : trigger(id)));
+    const edges = ids.slice(1).map((id, index) => edge(`e${index}`, ids[index]!, id));
+    const runner = makeRunner({ n0: { throws: 'stop here' } });
+
+    const begun = performance.now();
+    const outcome = await runGraph(makeInput(nodes, edges), runner.port, makeEvents().port);
+
+    expect(outcome).toEqual({ status: 'failed', error: { message: 'stop here' } });
+    expect(performance.now() - begun).toBeLessThan(1000);
+  });
 });
