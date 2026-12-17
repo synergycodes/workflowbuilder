@@ -1833,6 +1833,24 @@ describe('runGraph: outcomes', () => {
     expect(outcome).toEqual({ status: 'completed', outcome: { ...rejected, nodeId: 'A' } });
   });
 
+  it("outcomes of a step and a later one on its path, with a silent step between: the earlier step's is the run's", async () => {
+    const escalated = { value: 'escalated', resolvedBy: 'policy' };
+    const runner = makeRunner({
+      A: { output: 'first', outcome: rejected },
+      B: { output: 'second', nextPort: 'gone', outcome: escalated },
+    });
+    const events = makeEvents();
+
+    const outcome = await runGraph(
+      makeInput([trigger('B'), trigger('M'), start('A')], [edge('e1', 'A', 'M'), edge('e2', 'M', 'B')]),
+      runner.port,
+      events.port,
+    );
+
+    expect(runner.callOrder).toEqual(['A', 'M', 'B']);
+    expect(outcome).toEqual({ status: 'completed', outcome: { ...rejected, nodeId: 'A' } });
+  });
+
   it('two parked nodes resolved in reverse order: definition order picks the winner', async () => {
     const escalated = { value: 'escalated', resolvedBy: 'policy' };
     const runner = makeGatedRunner({ B: { waits: true }, C: { waits: true } });
