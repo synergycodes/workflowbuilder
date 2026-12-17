@@ -10,7 +10,7 @@ const ajv = createAjv();
 function visibleScopes(data: unknown): Set<string> {
   const scopes = new Set<string>();
   const walk = (element: Element, parentVisible: boolean) => {
-    const visible = parentVisible && isVisible(element, data, '', ajv);
+    const visible = parentVisible && isVisible(element, data, '', ajv, {});
     if (visible && element.scope) scopes.add(element.scope);
     for (const child of element.elements ?? []) walk(child, visible);
   };
