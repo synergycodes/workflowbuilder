@@ -30,9 +30,9 @@ const HAND_WRITTEN_FORMS = [
   { name: 'glued to :where()', selector: (head: string) => `${head}:where(.workflow-builder-root)` },
 ];
 
-describe.each(['ui', 'sdk'] as const)('checkStylesheet on a selector with the %s head', (rung) => {
-  it.each(HAND_WRITTEN_FORMS)('accepts it as scoped $name, also minified', ({ selector }) => {
-    const written = selector(HEAD[rung]);
+describe.each(['ui', 'sdk'] as const)('checkStylesheet on a selector with the %s head', (strength) => {
+  it.each(HAND_WRITTEN_FORMS)('accepts it as scoped $name in the SDK bundle, also minified', ({ selector }) => {
+    const written = selector(HEAD[strength]);
     const minified = written.replaceAll(', ', ',');
     expect(problems(`@layer wb-ui.base;\n${written} { color: red }`, sdk)).toBe('');
     expect(problems(`@layer wb-ui.base;${minified}{color:red}`, sdk)).toBe('');

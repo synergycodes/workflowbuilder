@@ -25,9 +25,9 @@ async function run(css: string, strength: PrefixStrength, from = '/fake/componen
   return result.css;
 }
 
-describe.each(['ui', 'sdk'] as const)('postcss-scope-prefix on a selector with the %s head', (rung) => {
+describe.each(['ui', 'sdk'] as const)('postcss-scope-prefix on a selector with the %s head', (strength) => {
   it.each(HAND_WRITTEN_FORMS)('leaves it untouched $name', async ({ selector }) => {
-    const css = `${selector(HEAD[rung])} { color: red }`;
+    const css = `${selector(HEAD[strength])} { color: red }`;
     expect(await run(css, 'ui')).toBe(css);
     expect(await run(css, 'sdk')).toBe(css);
   });

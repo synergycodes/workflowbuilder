@@ -94,11 +94,12 @@ depending on stylesheet order. Host rules without an id or `!important` lose to 
 vendored rules.
 
 The plugin leaves alone: rules inside `@layer`, `@keyframes` and `@font-face`; `:root…` and bare
-`[data-wb-theme…]` variable blocks; selectors that already carry a prefix (compared without
-whitespace, since the UI dist the SDK re-reads is minified); and the scoped resets that start
-with the bare root class followed by a descendant or child combinator (`.workflow-builder-root
-button`). Rules on the editor box itself are written with the glued prefix by hand
-(`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`), since a descendant prefix would
+`[data-wb-theme…]` variable blocks; selectors that start with the head of a prefix, its
+`:is(…)` or `:where(…)` part (compared without whitespace, since the UI dist the SDK re-reads is
+minified); and the scoped resets that start with the bare root class followed by a descendant or
+child combinator (`.workflow-builder-root button`). Rules on the editor box itself are written
+with the glued prefix by hand (`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`),
+since a descendant prefix would
 never match the box: the plugin fails the build on a selector that starts with
 `.workflow-builder-root-shell`, `.wb-portal`, or the bare root with a state or a sibling
 combinator. A `[data-wb-theme…] .x` selector gets the
