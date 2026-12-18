@@ -153,8 +153,10 @@ Variable defaults and `@font-face` sit in one cascade layer, `@layer wb-ui.base;
 unlayered overrides on `.workflow-builder-root` win whatever the load order.
 
 Variables are the supported way to customize. To override a component rule directly, outweigh
-it with an id of your own plus the class, for example
-`#app .workflow-builder-root .my-input { … }`, or use `!important`. Component class names are
+it with an id of your own plus the class written twice, for example
+`#app .workflow-builder-root.workflow-builder-root .my-input { … }`, or use `!important`. That
+form beats every component rule with up to two classes, in any order, and the SDK's single-class
+rules when the components run inside the editor. Component class names are
 generated and can change between releases.
 
 ## Prop naming
