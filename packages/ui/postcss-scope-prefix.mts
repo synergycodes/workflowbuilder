@@ -22,8 +22,23 @@ export const PREFIX: Record<PrefixStrength, string> = {
   sdk: `${HEAD.sdk}.workflow-builder-root `,
 };
 
-// Whitespace-free: the UI dist the SDK build re-reads is minified.
-const HEADS = Object.values(HEAD).map((head) => head.replaceAll(/\s/g, ''));
+// Minified CSS drops the spaces around `(`, `,` and `)`; the spaces in `x x x` are combinators and must stay.
+function compact(selector: string): string {
+  return selector
+    .trim()
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/\s*([(),])\s*/g, '$1');
+}
+
+const COMPACT_HEADS = (Object.entries(HEAD) as [PrefixStrength, string][]).map(
+  ([strength, head]) => [strength, compact(head)] as const,
+);
+
+// The rung a prefixed selector belongs to, read from its head; undefined when it starts with none.
+export function rungOf(selector: string): PrefixStrength | undefined {
+  const text = compact(selector);
+  return COMPACT_HEADS.find(([, head]) => text.startsWith(head))?.[0];
+}
 
 // The bare root class followed by a descendant or child combinator: the scoped resets (`.workflow-builder-root
 // button`). A sibling combinator would reach the host's elements next to the editor, so it does not count.
@@ -33,8 +48,7 @@ export function startsWithBareRoot(selector: string): boolean {
 
 // Shared with the built-CSS checker so what the plugin leaves alone and what the checker accepts never drift apart.
 export function isScoped(selector: string): boolean {
-  const compact = selector.replaceAll(/\s/g, '');
-  return HEADS.some((head) => compact.startsWith(head)) || startsWithBareRoot(selector);
+  return rungOf(selector) !== undefined || startsWithBareRoot(selector);
 }
 
 // The editor box or the popup container at the start of a selector, including the bare root with a state or a
