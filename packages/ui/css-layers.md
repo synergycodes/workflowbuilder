@@ -69,6 +69,10 @@ keep `:root` for design tokens; the build only wraps them in the layer
 (`postcss-layer-root-defaults.mts` for component CSS, the token-copy transform in
 `vite.config.mts` for the generated token files).
 
+Inside the layer the later declaration of a name wins, so a default the SDK and the UI both
+declared would follow whichever copy of the UI CSS loads later. The SDK therefore declares no
+default the UI declares; `packages/sdk/layered-defaults.spec.mts` enforces it.
+
 ## Why painting rules are unlayered
 
 A layered rule loses to every unlayered rule on the page, so a host reset (`button { all: unset }`,
