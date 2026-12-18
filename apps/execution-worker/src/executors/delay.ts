@@ -16,7 +16,8 @@ export function executeDelay(node: DelayNode, context: ExecutionContext): NodeEx
   const after = resolveTemplate(written, context);
   const afterMs = parseDuration(after);
   if (afterMs === undefined) {
-    throw invalidPeriod(node.id, `'${after}' is not a duration such as '2d' or '90m'`);
+    // The template, not what it resolved to: run-log redaction matches keys, never text inside a message.
+    throw invalidPeriod(node.id, `'${written}' gives no duration such as '2d' or '90m'`);
   }
   return { waiting: true, yieldsToFailure: true, deadline: { afterMs, onExpiry: { output: { resolvedBy: 'timer' } } } };
 }
