@@ -886,8 +886,9 @@ element directly, use an id of your own plus the editor's class written twice, o
 ```
 
 That selector beats the SDK's single-class rules and every UI rule with up to two classes, in any
-order. Against an SDK rule with a state or a second class (`:hover`, `.a.b`), repeat the root class
-once more or use `!important`. Popups (menus, selects, tooltips, modals, date pickers) render in a
+order. Against an SDK rule with more class-level selectors (classes, attributes, states such as
+`:hover`) than your own selector, add the root class once more for each extra one, or use
+`!important`. Popups (menus, selects, tooltips, modals, date pickers) render in a
 container under `<body>`, outside `#app`, so this selector does not reach them; use `!important`
 for an element inside a popup.
 

@@ -673,8 +673,9 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   (1,2,3) in every order; on 4.0.0 it tied and won when the host's CSS loaded later. The path with one
   ID and no `!important` stays, with the root class doubled:
   `#app .workflow-builder-root.workflow-builder-root .x` (1,3,0) beats the SDK's single-class rules and
-  every UI rule with up to two classes, in any order, on 4.0.0 as well. Against an SDK rule with a state
-  or a second class, the root class is repeated once more or `!important` is used. AI Studio's nine
+  every UI rule with up to two classes, in any order, on 4.0.0 as well. Against an SDK rule with more
+  class-level selectors than the override's own part, the root class is repeated once more for each
+  extra one, or `!important` is used. AI Studio's nine
   page-ID overrides moved to the doubled form. The same holds for every host override with an ID that
   tied with an SDK rule on 4.0.0 or beat it by fewer than three element-level selectors: a rule on the
   editor element (`#app .workflow-builder-root`, (1,1,0) against the box rule's (1,1,3)), an element
