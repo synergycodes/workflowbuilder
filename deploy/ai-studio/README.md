@@ -201,11 +201,11 @@ the file that holds it; the Postgres tag appears in both compose files.
 deploy time. At runtime the stack has three optional egress paths, each behind
 one setting. Zero egress means all three are closed:
 
-| Path                                | Destination                        | Closed when                                                                                                                                                                  |
-| ----------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LLM calls (backend + worker)        | whatever `AI_BASE_URL` names       | `AI_BASE_URL` points at an OpenAI-compatible endpoint inside your network ("Pointing at a different LLM" under Configuration)                                                |
-| AI Agent web-search tool (worker)   | `api.tavily.com`, not configurable | `TAVILY_API_KEY` is empty — agents with web search toggled on still run, just without the tool                                                                               |
-| Turnstile bot check (SPA + backend) | `challenges.cloudflare.com`        | Always, in this deployment: the Dockerfile has no `VITE_TURNSTILE_SITE_KEY` build arg and compose passes no `TURNSTILE_SECRET_KEY`, so neither side ever contacts Cloudflare |
+| Path                                | Destination                                                              | Closed when                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| LLM calls (backend + worker)        | whatever `AI_BASE_URL` names                                             | `AI_BASE_URL` points at an OpenAI-compatible endpoint inside your network ("Pointing at a different LLM" under Configuration)                                                |
+| AI Agent web-search tool (worker)   | `api.keenable.ai`, or `api.tavily.com` when only `TAVILY_API_KEY` is set | `KEENABLE_API_KEY` and `TAVILY_API_KEY` are empty — agents with web search toggled on still run, just without the tool                                                       |
+| Turnstile bot check (SPA + backend) | `challenges.cloudflare.com`                                              | Always, in this deployment: the Dockerfile has no `VITE_TURNSTILE_SITE_KEY` build arg and compose passes no `TURNSTILE_SECRET_KEY`, so neither side ever contacts Cloudflare |
 
 The SPA itself loads nothing external: Poppins is bundled with the build and
 served as `/assets/*.woff2` by the `web` container, so the browser talks only

@@ -37,7 +37,7 @@ terminal).
 | 6   | AI Studio | `vite build` into `apps/e2e/dist/ai-studio`, then `vite preview`                | `Local:`, then the page answers    |
 
 The database is dropped in teardown. The backend and the worker get their configuration through the process
-environment only: their `.env` files are not read, and `AI_*`, `TEMPORAL_*`, `TAVILY_*`, `TURNSTILE_*`, `RATE_LIMIT_*`
+environment only: their `.env` files are not read, and `AI_*`, `TEMPORAL_*`, `KEENABLE_*`, `TAVILY_*`, `TURNSTILE_*`, `RATE_LIMIT_*`
 and `VITE_*` variables of your shell are not passed on.
 
 The worker and the backend import `packages/temporal/dist`, and the app uses `packages/ui/dist`. Both are built on

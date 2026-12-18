@@ -279,7 +279,7 @@ AI_BASE_URL=https://openrouter.ai/api/v1
 AI_MODEL=mistralai/mistral-small-3.2-24b-instruct
 ```
 
-None of the three has a built-in default. Any OpenAI-compatible endpoint works: set `AI_BASE_URL` to a gateway or to a model hosted inside your own network, `AI_MODEL` to an id that endpoint understands, and model requests stay inside it. That covers the model only: the optional web-search tool calls Tavily's API when `TAVILY_API_KEY` is set, so leave it unset if nothing may call out. If the model id is wrong, the first AI node fails at runtime and the error shows up in the run log.
+None of the three has a built-in default. Any OpenAI-compatible endpoint works: set `AI_BASE_URL` to a gateway or to a model hosted inside your own network, `AI_MODEL` to an id that endpoint understands, and model requests stay inside it. That covers the model only: the optional web-search tool calls Keenable's API when `KEENABLE_API_KEY` is set (or Tavily's when only `TAVILY_API_KEY` is), so leave both unset if nothing may call out. If the model id is wrong, the first AI node fails at runtime and the error shows up in the run log.
 
 <details>
 <summary><b>Expected output and troubleshooting</b></summary>

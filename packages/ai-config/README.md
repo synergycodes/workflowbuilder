@@ -26,7 +26,7 @@ const ai = aiConfig(); // reads process.env when called; never throws
 retiredAiVariables(); // ['OPENROUTER_API_KEY'] while the old name is still set, else []
 ```
 
-`TAVILY_API_KEY` is not part of this contract. It is a worker-only, independently optional key that enables the AI Agent's web-search tool on nodes that ask for it, and the one other outbound call an AI Agent node can make — an internal `AI_BASE_URL` keeps model requests in your network, but only an unset Tavily key keeps the search from calling out — see [`apps/execution-worker/README.md`](../../apps/execution-worker/README.md).
+`KEENABLE_API_KEY` / `TAVILY_API_KEY` are not part of this contract. They are worker-only, independently optional keys that enables the AI Agent's web-search tool on nodes that ask for it, and the one other outbound call an AI Agent node can make — an internal `AI_BASE_URL` keeps model requests in your network, but only unset search keys keep the search from calling out — see [`apps/execution-worker/README.md`](../../apps/execution-worker/README.md).
 
 ## What happens when it is unavailable
 

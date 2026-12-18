@@ -11,11 +11,12 @@ type AiAgentExecutorOptions = {
   // unavailable, so a graph of Trigger/Decision/Visualize nodes runs fine.
   ai: AiConfigResult;
   logger?: LoggerPort;
+  keenableApiKey?: string;
   tavilyApiKey?: string;
 };
 
 export function createAiAgentExecutor(options: AiAgentExecutorOptions): NodeExecutor<AiAgentNode> {
-  const { ai, logger, tavilyApiKey } = options;
+  const { ai, logger, keenableApiKey, tavilyApiKey } = options;
 
   if (!ai.available) {
     const missing = ai.missing.join(', ');
@@ -36,5 +37,5 @@ export function createAiAgentExecutor(options: AiAgentExecutorOptions): NodeExec
   const provider = createOpenAICompatible({ name: 'ai', baseURL, apiKey, supportsStructuredOutputs: true });
   const model = provider.chatModel(modelId);
 
-  return (node, context) => executeAiAgent(node, context, { model, logger, tavilyApiKey });
+  return (node, context) => executeAiAgent(node, context, { model, logger, keenableApiKey, tavilyApiKey });
 }
