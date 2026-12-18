@@ -1,10 +1,16 @@
-import { closeSnackbar, showSnackbar, useSetSelection, useStore } from '@workflowbuilder/sdk';
+import {
+  closeSnackbar,
+  showSnackbar,
+  useSetSelection,
+  useStore,
+  useWorkflowBuilderActions,
+} from '@workflowbuilder/sdk';
 import { useEffect, useState } from 'react';
 
 import { attemptOf } from '../../../hooks/use-node-decision';
 import { isDecidable, requestDecisionFocus, useExecutionStore, waitKey } from '../../../stores/use-execution-store';
 
-/** Tells the person the run waits for them until the wait ends or they close it; it steps aside while a waiting node alone is selected. */
+/** Tells the person the run waits for them until the wait ends or they close it; it steps aside while a waiting node alone is selected and its form is open. */
 export function DecisionWaitingSnackbar() {
   const executionId = useExecutionStore((state) => state.executionId);
   const isRunDecidable = useExecutionStore((state) => isDecidable(state.status));
@@ -22,6 +28,7 @@ export function DecisionWaitingSnackbar() {
     state.selectedNodesIds.length === 1 && state.selectedEdgesIds.length === 0 ? state.selectedNodesIds[0] : undefined,
   );
   const setSelection = useSetSelection();
+  const { setPropertiesPanelOpen } = useWorkflowBuilderActions();
   // Closing hides the waits it showed: another node parking, or one parking again, shows it anew, and so does a reload.
   const [dismissedWaits, setDismissedWaits] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -31,7 +38,10 @@ export function DecisionWaitingSnackbar() {
       : waitingIds.map((nodeId) => waitKey({ executionId, nodeId, attempt: attemptOf(events, nodeId) }));
   // One string for the effect's dependencies; JSON, since a node id may hold any character.
   const waitKeysJson = JSON.stringify(waitKeys);
-  const isWaitingNodeSelected = selectedNodeId !== undefined && waitingIds.includes(selectedNodeId);
+  // The form shows only in an open properties panel, and a run start collapses it.
+  const isPropertiesPanelOpen = useStore((state) => state.isPropertiesPanelOpen);
+  const isWaitingNodeSelected =
+    isPropertiesPanelOpen && selectedNodeId !== undefined && waitingIds.includes(selectedNodeId);
   const isShown = isRunDecidable && waitKeys.some((key) => !dismissedWaits.has(key)) && !isWaitingNodeSelected;
   const waitingCount = waitingIds.length;
 
@@ -45,8 +55,10 @@ export function DecisionWaitingSnackbar() {
       autoHideDuration: null,
       onClose: () => setDismissedWaits((dismissed) => new Set([...dismissed, ...shownWaits])),
     } as const;
+    // The form lives in the properties panel, which the run start or the header toggle may have collapsed.
     const decide = (nodeId: string) => {
       if (setSelection({ nodeIds: [nodeId] })) {
+        setPropertiesPanelOpen(true);
         requestDecisionFocus(nodeId);
       }
     };
@@ -67,7 +79,16 @@ export function DecisionWaitingSnackbar() {
           },
     );
     return () => closeSnackbar(key);
-  }, [isShown, waitKeysJson, onlyWaitingId, waitingCount, label, isOnlyWaitingNodeOnCanvas, setSelection]);
+  }, [
+    isShown,
+    waitKeysJson,
+    onlyWaitingId,
+    waitingCount,
+    label,
+    isOnlyWaitingNodeOnCanvas,
+    setSelection,
+    setPropertiesPanelOpen,
+  ]);
 
   return null;
 }
