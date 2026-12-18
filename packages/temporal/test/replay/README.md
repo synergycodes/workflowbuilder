@@ -42,14 +42,31 @@ only ever runs the current code.
 One file per path through the sandbox code. A change that leaves one path alone can still
 move the commands on another, so every scenario replays on every run.
 
-| File                               | Graph                             | Path it protects                                                                                                                                                                                                                             |
-| ---------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<version>-parallel-wave.json`     | `start → (left, right) → join`    | The happy path. A fan-out is the only shape that puts two commands in a single workflow task, where the runner's `Promise.all` becomes visible to Temporal.                                                                                  |
-| `<version>-fail-policy.json`       | `start → (fail, sibling) → join`  | A node failing under the default `fail` policy: the wave still finishes, the join is never reached, `execution_failed` closes the run and the Workflow Execution fails.                                                                      |
-| `<version>-incomplete-branch.json` | `start → route ─[yes]→ taken`     | `route` names a port with no edge: `taken` is skipped as `branch_not_taken`, the run closes `incomplete` and the Workflow Execution completes.                                                                                               |
-| `<version>-cancel-mid-run.json`    | `start → block`                   | A cancel while `block` is in flight: the non-cancellable cleanup emits `execution_cancelled` and the Workflow Execution closes as Canceled.                                                                                                  |
-| `<version>-parked-decision.json`   | `start → gate → after`            | A node that parks the run and a verdict that resumes it: the accepted `resolveNode` update, the `node_waiting` emit, the `waiting`/`running` status writes and the resume. The other scenarios stay green when a command moves on this path. |
-| `<version>-parked-pair.json`       | `start → (gate-a, gate-b) → join` | Two nodes park in one wave and take their verdicts one after the other. The first verdict completes its node while the other still waits, so the run writes one `waiting`/`running` pair and the join runs once.                             |
+| File                                | Graph                                   | Path it protects                                                                                                                                                                                                                                 |
+| ----------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<version>-parallel-wave.json`      | `start → (left, right) → join`          | The happy path. A fan-out is the only shape that puts two commands in a single workflow task, where the wave runner's `Promise.all`, or the scheduler starting every ready step, becomes visible to Temporal.                                    |
+| `<version>-fail-policy.json`        | `start → (fail, sibling) → join`        | A node failing under the default `fail` policy: the sibling still finishes, the join is never reached, `execution_failed` closes the run and the Workflow Execution fails.                                                                       |
+| `<version>-incomplete-branch.json`  | `start → route ─[yes]→ taken`           | `route` names a port with no edge: `taken` is skipped as `branch_not_taken`, the run closes `incomplete` and the Workflow Execution completes.                                                                                                   |
+| `<version>-cancel-mid-run.json`     | `start → block`                         | A cancel while `block` is in flight: the non-cancellable cleanup emits `execution_cancelled` and the Workflow Execution closes as Canceled.                                                                                                      |
+| `<version>-parked-decision.json`    | `start → gate → after`                  | A node that parks the run and a verdict that resumes it: the accepted `resolveNode` update, the `node_waiting` emit, the `waiting`/`running` status writes and the resume. The other scenarios stay green when a command moves on this path.     |
+| `<version>-parked-pair.json`        | `start → (gate-a, gate-b) → join`       | Two nodes park side by side and take their verdicts one after the other. The first verdict completes its node while the other still waits, so the run writes one `waiting`/`running` pair and the join runs once.                                |
+| `<version>-fatal-beside-park.json`  | `start → (gate, fail)`                  | A fatal failure while a node waits: `fail` throws after `gate` has parked, `gate` still takes its verdict and completes, then `execution_failed` closes the run. Recorded from the event scheduler on.                                           |
+| `<version>-branch-beside-park.json` | `start → (gate → after, side → beyond)` | A branch beside a waiting node. On the event scheduler `side` and `beyond` complete while `gate` waits, then the verdict resumes `after`; the 0.4.0 recording, made on the wave runner after that release, runs `beyond` only after the verdict. |
+
+Which runner a set replays on follows from the `wb-event-scheduler` marker in it. The released
+sets, 0.1.0 to 0.4.0, carry none and replay on the frozen wave runner in
+`execution-core/src/wave-runner.ts`; the `v0-` set carries it and replays on the event scheduler,
+as does every set from the release that ships the scheduler on.
+
+Most scenarios issue the same commands on both runners, so the released sets alone would still
+replay if the gate sent them to the scheduler. `0.4.0-branch-beside-park.json` is the exception:
+recorded from the 0.4.0 tag after that release, it is a wave-runner run whose commands differ on
+the scheduler. Its driver sent the verdict once `gate` had written `waiting` and `side` had
+completed, since on that runner `beyond` waits for the verdict. `a history recorded before the
+event scheduler fails when the gate sends it there` replays every set without the marker on a
+bundle whose gate always answers yes, and expects exactly that file to fail with a nondeterminism
+error. `fatal-beside-park` has no released set until the release that ships the scheduler records
+one.
 
 The cancel scenario parks its executor until the driver has cancelled the run, so the
 recording always catches the activity open. The late completion then meets a closed run,
@@ -65,8 +82,8 @@ deploy lands.
 
 ## Recording a history
 
-From the harness, which is what the committed files come from. Name the scenario so the
-others keep guarding what they recorded:
+From the harness, which is what the committed files come from (`0.4.0-branch-beside-park.json`
+aside, see above). Name the scenario so the others keep guarding what they recorded:
 
 ```bash
 UPDATE_REPLAY_HISTORIES=<scenario>[,<scenario>] pnpm --filter @workflowbuilder/temporal test
