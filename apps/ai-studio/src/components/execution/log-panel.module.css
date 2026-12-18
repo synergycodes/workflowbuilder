@@ -86,8 +86,7 @@
   }
 }
 
-/* Over the `wb-text-*` role on the same element. The page id and the doubled root class outweigh the SDK's
-   single-class rules and UI rules with up to two classes, in any load order. */
+/* Over the `wb-text-*` role; outweighs SDK single-class rules and UI rules with up to two classes, in any order. */
 :global(#root .workflow-builder-root.workflow-builder-root) .toggle {
   font-size: var(--wb-ds-font-size-162);
   line-height: 1;
@@ -111,7 +110,7 @@
   transform: rotate(180deg);
 }
 
-/* Over the Chip's own variant rule, with the page id and the doubled root class as on the toggle. */
+/* Over the Chip's own variant rule, in any load order. */
 :global(#root .workflow-builder-root.workflow-builder-root) .chip {
   color: var(--ai-studio-status-color--tone);
   background: color-mix(in srgb, var(--ai-studio-status-color--tone), transparent 88%);
