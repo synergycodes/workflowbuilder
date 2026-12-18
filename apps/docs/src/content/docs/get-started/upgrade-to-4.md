@@ -900,8 +900,8 @@ The same rule applies to a class you pass through `className` to the UI library'
 or Radio. 4.0 restates their `margin`, `min-width` and `min-height` to block host resets, so a plain
 `.save-button { margin-top: 1rem }` no longer reaches them; write it as
 `#app .workflow-builder-root.workflow-builder-root .save-button { … }`. Icons that use
-`fill="currentColor"` are restated the same way, shapes inside them included, so tint them through `color`; a direct `fill` or
-`stroke` on such an icon or on its paths (`.my-icon path { fill: red }`) needs the id form too.
+`fill="currentColor"` are restated the same way, shapes inside them included, so tint them
+through `color`; a direct `fill` or `stroke` on such an icon or on its paths (`.my-icon path { fill: red }`) needs the id form too.
 To colour single shapes without a rule, give the shape its own `fill` attribute or an inline style.
 
 Class names inside the editor are generated and can change between releases, so prefer your
