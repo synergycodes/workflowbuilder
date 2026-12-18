@@ -31,7 +31,7 @@
 - _02.10.2026 (recorded 26.10.2026)_: [Variable references and date types in form validation](./packages/sdk/src/utils/validation/workflow-builder-validator/variable-references-and-date-types.decision-log.md)
 - _21.10.2026_: [One vocabulary for the public API of `@workflowbuilder/sdk` 4.0](./packages/sdk/public-api-naming.decision-log.md)
 - _02.11.2026 (recorded 03.11.2026)_: [Date and time values are zone-less wall time](./packages/sdk/src/utils/time-iso.decision-log.md)
-- _08.11.2026_: [Style boundary between the editor and the host page](./packages/ui/style-boundary.decision-log.md)
+- _08.11.2026 (SDK prefix revised 18.12.2026)_: [Style boundary between the editor and the host page](./packages/ui/style-boundary.decision-log.md)
 - _13.11.2026, 19.11.2026 (waits outlive a fatal failure), 10.12.2026 (behind the `wb-event-scheduler` gate)_: [Event scheduling for the graph runner](./packages/execution-core/event-scheduling.decision-log.md)
 - _16.11.2026_: [One properties form per node](./packages/sdk/src/features/json-form/form-per-node.decision-log.md)
 - _17.11.2026, 18.11.2026 (the one type name the backend knows), 14.12.2026 (the AI Studio node)_: [The Delay step, a wait with a period that nobody acts on](./apps/execution-worker/src/executors/delay.decision-log.md)
