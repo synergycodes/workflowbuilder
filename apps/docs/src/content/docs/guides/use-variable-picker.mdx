@@ -84,7 +84,7 @@ A global variable defined in the editor's Settings modal, keyed by the variable'
 {{global.3f2a9c1e-...}}
 ```
 
-The editor only stores the reference and the variable's definition (`globalVariables` in the saved diagram). It is your backend's job to hand the values to the run as `global` when it submits it; the reference backend in this repo submits `global: {}` today, so a `global.*` reference fails such a run with `Unresolved template reference`. The variable's `defaultValue` is a hint for that mapping, nothing reads it at run time.
+The editor only stores the reference and the variable's definition (`globalVariables` in the saved diagram). It is your backend's job to hand the values to the run as `global` when it submits it; the execution backend in this repo submits `global: {}` today, so a `global.*` reference fails such a run with `Unresolved template reference`. The variable's `defaultValue` is a hint for that mapping, nothing reads it at run time.
 
 ### `trigger.<path>`
 
@@ -103,7 +103,7 @@ Typing `{{` opens the suggestions panel, which lists only global variables and a
 
 ### `variables.<path>`
 
-Non-secret server-side run config that your backend sets when it submits the run; the reference backend sends an empty object. Keep secrets out. Every value here is recorded in the run's execution history. **Manual entry only - not surfaced in the picker today.** Type the reference yourself:
+Non-secret server-side run config that your backend sets when it submits the run; the execution backend sends an empty object. Keep secrets out. Every value here is recorded in the run's execution history. **Manual entry only - not surfaced in the picker today.** Type the reference yourself:
 
 ```
 {{variables.apiBaseUrl}}

@@ -1,6 +1,6 @@
 # Workflow Builder
 
-Visual workflow editor SDK (React) with a reference backend and Temporal-based execution. Monorepo with pnpm workspaces.
+Visual workflow editor SDK (React) with an execution backend and Temporal-based execution. Monorepo with pnpm workspaces.
 
 ## Quick Reference
 

@@ -1,6 +1,6 @@
 # @workflow-builder/ai-config
 
-Private, source-only. The one place that says what "AI is configured" means for the reference backend and execution worker.
+Private, source-only. The one place that says what "AI is configured" means for the execution backend and execution worker.
 
 ## The contract
 

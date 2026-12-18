@@ -44,7 +44,7 @@ Ready to try it? Start with the [Quick Start guide](/get-started/quick-start/sta
 
 ## Scope
 
-The SDK is the editor. It outputs the diagram as JSON (nodes and edges) that your own backend consumes and executes. For in-editor execution, the optional [Flow Runner](/plugins/flow-runner/) plugin (Enterprise) can traverse the workflow graph and run node functions directly. The [`@workflowbuilder/temporal`](https://www.npmjs.com/package/@workflowbuilder/temporal) plugin runs diagrams as durable Temporal Workflow Executions, see [Run on Temporal](/guides/use-with-temporal/).
+The SDK is the editor. It outputs the diagram as JSON (nodes and edges). Running it is a separate layer. The [`@workflowbuilder/temporal`](https://www.npmjs.com/package/@workflowbuilder/temporal) plugin runs the diagram as a durable Temporal Workflow Execution on your Temporal, with the [execution backend](https://github.com/synergycodes/workflowbuilder/tree/main/apps/backend) in front of it for versions, runs and live run events, see [Run on Temporal](/guides/use-with-temporal/). You can also hand the JSON to an engine of your own. For in-editor execution, the optional [Flow Runner](/plugins/flow-runner/) plugin (Enterprise) can traverse the workflow graph and run node functions directly.
 
 ## Typical use cases
 
@@ -57,11 +57,12 @@ Workflow Builder is commonly used to:
 
 ## Live demo
 
-[Open the live demo](https://app.workflowbuilder.io) to try Workflow Builder in your browser. To read and edit the code, open the <a href={STARTER_FORK_URL} target="_blank" rel="noopener noreferrer">runnable starter in StackBlitz</a> — a minimal React app that embeds the SDK. For a guided walkthrough, [contact us](https://www.workflowbuilder.io/contact).
+[Open the editor demo](https://app.workflowbuilder.io) to try the editor in your browser, or [run a workflow in AI Studio](https://aistudio.workflowbuilder.io) to see a run end to end, with a human decision, no install and no sign-up. To read and edit the code, open the <a href={STARTER_FORK_URL} target="_blank" rel="noopener noreferrer">runnable starter in StackBlitz</a> — a minimal React app that embeds the SDK. For a guided walkthrough, [contact us](https://www.workflowbuilder.io/contact).
 
 ## See also
 
-- [Architecture](/overview/architecture/) - tech stack, monorepo layout, plugin system, data model
+- [Architecture](/overview/architecture/) - tech stack, monorepo layout, plugin system, data model, execution
+- [Run on Temporal](/guides/use-with-temporal/) - run what people draw as durable Temporal Workflow Executions
 - [Built-in Nodes](/nodes/) - all built-in node types
 - [Plugins](/plugins/) - optional plugins that extend Workflow Builder
 - [Videos](/videos/) - walkthroughs and live coding sessions
