@@ -37,13 +37,13 @@ checker's verdict comes from `pnpm build:lib` instead, run before a push and aga
 
 ## Wrong prefix strength
 
-**What breaks** - Two prefix strengths come from filename lists (`VENDORED_FILES` and `SDK_FILES` in `postcss-pipeline.mts`); base styles take theirs from the `:where()` they write in source. Vendored CSS at component weight beats our theming; a base style without `:where()` gets full component weight and beats the variants that should override it.
+**What breaks** - Two prefix strengths come from filename lists (`VENDORED_FILES` and `SDK_FILES` in `postcss-pipeline.mts`); base styles take theirs from the `:where()` they write in source; the SDK's hand-glued selectors (editor box, shell, popup container) take theirs from the head they write in source. Vendored CSS at component weight beats our theming; a base style without `:where()` gets full component weight and beats the variants that should override it. A hand-written head the plugin does not recognise, through a typo or a later change to `HEAD`, is prefixed again, and the rule matches nothing.
 
 **Why it is silent** - Every weight is a valid prefix, so `Unprefixed built CSS` accepts any of them on any rule.
 
 **How to spot it** - Check a known selector per class in the output: the base button behind `:where()`, react-day-picker and `@xyflow` behind `:where(.workflow-builder-root)`, a component module at full weight.
 
-**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths.
+**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths. `packages/sdk/hand-written-prefix.spec.mts` requires every made-up-id head in SDK source to be the SDK head, or the UI head in front of `:where()`.
 
 ## SDK prefix in the UI dist
 
