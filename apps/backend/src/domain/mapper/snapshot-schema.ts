@@ -52,6 +52,14 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
       }));
       const edges = snapshot.edges.map((edge) => ({ sourceNodeId: edge.source, targetNodeId: edge.target }));
       const resolveProposalSource = proposalSourceResolver(nodes, edges);
+      // The first node of a repeated id wins, as in the resolver.
+      const decidingIds = new Set<string>();
+      const seenIds = new Set<string>();
+      for (const candidate of nodes) {
+        if (seenIds.has(candidate.id)) continue;
+        seenIds.add(candidate.id);
+        if (candidate.decisionRequest !== undefined) decidingIds.add(candidate.id);
+      }
 
       for (const [index, node] of snapshot.nodes.entries()) {
         const request = node.data.properties?.decisionRequest;
@@ -70,10 +78,7 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
           context.addIssue(decisionIssue(SOURCE_ISSUE_BY_REASON[resolution.error], path, request.proposalSourceNodeId));
           continue;
         }
-        const sourceHasRequest = nodes.some(
-          (other) => other.id === resolution.sourceNodeId && other.decisionRequest !== undefined,
-        );
-        if (declaresRerun && sourceHasRequest) {
+        if (declaresRerun && decidingIds.has(resolution.sourceNodeId)) {
           context.addIssue(decisionIssue('source_has_decision_request', path, resolution.sourceNodeId));
         }
       }

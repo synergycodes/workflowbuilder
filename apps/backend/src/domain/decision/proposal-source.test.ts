@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DecisionRequest } from '@workflow-builder/types/workflow-execution/decision-request';
 
-import { resolveProposalSource } from './proposal-source';
+import { proposalSourceResolver, resolveProposalSource } from './proposal-source';
 
 function request(proposalSourceNodeId?: string): DecisionRequest {
   return {
@@ -196,6 +196,47 @@ describe('resolveProposalSource', () => {
       const edges = [edge('start', 'wait'), edge('wait', 'review'), edge('review', 'wait')];
 
       expect(resolveProposalSource(nodes, edges, 'review')).toEqual({ sourceNodeId: 'start' });
+    });
+
+    // One resolver checks every decision step of a flow and remembers what lies behind a run of Delays.
+    it.each([
+      ['review-1', 'review-2'],
+      ['review-2', 'review-1'],
+    ])('answers each decision step behind shared Delays as alone, %s checked first', (first, second) => {
+      const nodes = [
+        delay('wait-1'),
+        delay('wait-2'),
+        { id: 'review-1', type: 'product/any', decisionRequest: request() },
+        { id: 'review-2', type: 'product/any', decisionRequest: request() },
+      ];
+      // review-2 is all that leads into the Delays, so it judges nothing and review-1 judges review-2.
+      const edges = [
+        edge('review-2', 'wait-1'),
+        edge('wait-1', 'wait-2'),
+        edge('wait-2', 'review-1'),
+        edge('wait-2', 'review-2'),
+      ];
+      const expected: Record<string, unknown> = {
+        'review-1': { sourceNodeId: 'review-2' },
+        'review-2': { error: 'no_predecessor' },
+      };
+      const resolve = proposalSourceResolver(nodes, edges);
+
+      expect(resolve(first!)).toEqual(expected[first!]);
+      expect(resolve(second!)).toEqual(expected[second!]);
+    });
+
+    it('takes the first node of a repeated id, as the rest of the backend does', () => {
+      const nodes = [
+        { id: 'a', type: 'product/any' },
+        delay('wait'),
+        { id: 'wait', type: 'product/any' },
+        { id: 'review', type: 'product/any', decisionRequest: request() },
+      ];
+
+      expect(resolveProposalSource(nodes, [edge('a', 'wait'), edge('wait', 'review')], 'review')).toEqual({
+        sourceNodeId: 'a',
+      });
     });
 
     it('looks through no node of another type, whatever its name', () => {

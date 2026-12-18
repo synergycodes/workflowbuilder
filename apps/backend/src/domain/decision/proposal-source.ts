@@ -26,12 +26,16 @@ export function resolveProposalSource(
   return proposalSourceResolver(nodes, edges)(nodeId);
 }
 
-// Indexes the graph once, so checking every decision step of a flow stays linear in its Delays.
+// Reads the graph once per flow, so checking every decision step stays linear in its nodes and edges.
 export function proposalSourceResolver(
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
 ): (nodeId: string) => ProposalSourceResolution {
-  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const nodeById = new Map<string, GraphNode>();
+  for (const node of nodes) {
+    // The first node of a repeated id wins, as everywhere else in the backend.
+    if (!nodeById.has(node.id)) nodeById.set(node.id, node);
+  }
   const predecessorsById = new Map<string, Set<string>>();
   for (const edge of edges) {
     // A self-loop is not a predecessor.
@@ -42,6 +46,7 @@ export function proposalSourceResolver(
   }
   const predecessorsOf = (id: string) => [...(predecessorsById.get(id) ?? [])];
   const isDelay = (id: string) => nodeById.get(id)?.type === DELAY_NODE_TYPE;
+  const stepsBehind = stepsBehindEachDelay(predecessorsById, isDelay);
 
   return (nodeId) => {
     const node = nodeById.get(nodeId);
@@ -52,16 +57,47 @@ export function proposalSourceResolver(
     if (explicit !== undefined && !predecessors.includes(explicit)) {
       return { error: 'explicit_source_not_a_predecessor' };
     }
-    let resolution = explicit === undefined ? onlyOf(predecessors) : { sourceNodeId: explicit };
-
-    // A Delay passes the run on unchanged, so the decision judges the step before it.
-    const visited = new Set([nodeId]);
-    while (resolution.sourceNodeId !== undefined && isDelay(resolution.sourceNodeId)) {
-      visited.add(resolution.sourceNodeId);
-      resolution = onlyOf(predecessorsOf(resolution.sourceNodeId).filter((id) => !visited.has(id)));
-    }
-    return resolution;
+    const resolution = explicit === undefined ? onlyOf(predecessors) : { sourceNodeId: explicit };
+    if (resolution.sourceNodeId === undefined || !isDelay(resolution.sourceNodeId)) return resolution;
+    // A Delay passes the run on unchanged, so the decision judges the one step that reaches it through Delays alone.
+    return onlyOf((stepsBehind.get(resolution.sourceNodeId) ?? []).filter((id) => id !== nodeId));
   };
+}
+
+// For each Delay, up to three steps that reach it through Delays alone: enough to tell none, one and several apart
+// once the decision step itself is left out. Each list grows at most three times, so this is linear in the edges.
+function stepsBehindEachDelay(
+  predecessorsById: ReadonlyMap<string, ReadonlySet<string>>,
+  isDelay: (id: string) => boolean,
+): Map<string, string[]> {
+  const stepsBehind = new Map<string, string[]>();
+  const delaysAfter = new Map<string, string[]>();
+  for (const [target, predecessors] of predecessorsById) {
+    if (!isDelay(target)) continue;
+    const steps: string[] = [];
+    for (const predecessor of predecessors) {
+      if (isDelay(predecessor)) {
+        const after = delaysAfter.get(predecessor) ?? [];
+        after.push(target);
+        delaysAfter.set(predecessor, after);
+      } else if (steps.length < 3) {
+        steps.push(predecessor);
+      }
+    }
+    stepsBehind.set(target, steps);
+  }
+  const pending = [...stepsBehind.keys()];
+  while (pending.length > 0) {
+    const delayId = pending.pop()!;
+    const from = stepsBehind.get(delayId) ?? [];
+    for (const next of delaysAfter.get(delayId) ?? []) {
+      const into = stepsBehind.get(next)!;
+      const before = into.length;
+      for (const step of from) if (into.length < 3 && !into.includes(step)) into.push(step);
+      if (into.length > before) pending.push(next);
+    }
+  }
+  return stepsBehind;
 }
 
 function onlyOf(predecessors: readonly string[]): ProposalSourceResolution {
