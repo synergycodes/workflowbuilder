@@ -894,8 +894,9 @@ for an element inside a popup.
 
 Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI
 rule has two or more classes more than it, and that UI rule then wins in any order too. SDK 4.x
-goes with `@workflowbuilder/ui` 2.x; with any other version, token and variable defaults follow
-whichever copy loads later.
+bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a different version, what both
+copies declare under the same selector (token and variable defaults, the `wb-text-*` typography
+classes) follows whichever copy loads later.
 
 The same rule applies to a class you pass through `className` to the UI library's Button, Checkbox
 or Radio. 4.0 restates their `margin`, `min-width` and `min-height` to block host resets, so a plain
