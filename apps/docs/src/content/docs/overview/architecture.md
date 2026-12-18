@@ -19,7 +19,7 @@ All libraries are open-source with no additional license purchase required.
 
 ## Repository layout
 
-The project is a pnpm workspace. The editor is `packages/sdk`, published on npm as `@workflowbuilder/sdk`, and `packages/temporal`, published as `@workflowbuilder/temporal`, runs what people draw on Temporal. Everything in `apps/` is a consumer of the SDK, the reference backend with its Temporal Worker, or developer tooling. The main folders:
+The project is a pnpm workspace. The editor is `packages/sdk`, published on npm as `@workflowbuilder/sdk`, and `packages/temporal`, published as `@workflowbuilder/temporal`, runs what people draw on Temporal. Everything in `apps/` is a consumer of the SDK, the execution backend with its Temporal Worker, or developer tooling. The main folders:
 
 ```
 packages/
@@ -32,13 +32,13 @@ packages/
 apps/
 ├── demo/              # Reference React host that consumes the SDK
 ├── ai-studio/         # Reference AI workflow product: editor, live run view, decision panel
-├── backend/           # Reference backend: versions, runs, live run events, human decisions
+├── backend/           # Execution backend: versions, runs, live run events, human decisions
 ├── execution-worker/  # Temporal Worker built on @workflowbuilder/temporal
 ├── docs/              # This documentation site (Astro + Starlight)
 └── tools/             # Internal scripts and developer utilities
 ```
 
-An app that only embeds the editor needs `@workflowbuilder/sdk` alone: the SDK serialises workflows to JSON and emits save events. To run them, add `@workflowbuilder/temporal` to your Temporal Worker, start from the reference backend and Worker in this repository, or hand the JSON to an engine of your own.
+An app that only embeds the editor needs `@workflowbuilder/sdk` alone: the SDK serialises workflows to JSON and emits save events. To run them, add `@workflowbuilder/temporal` to your Temporal Worker, start from the execution backend and Worker in this repository, or hand the JSON to an engine of your own.
 
 ## SDK structure
 

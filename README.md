@@ -150,7 +150,7 @@ It mounts the default layout (editor header, palette, canvas, properties panel) 
 
 ### Path D. Add workflow orchestration on your Temporal
 
-Run diagrams on the Temporal you already operate, self-hosted or Temporal Cloud. No clone. Install the plugin with the `@temporalio/*` peers, all at the version your worker uses:
+Run diagrams on the Temporal you already operate, self-hosted or Temporal Cloud. No clone. To see a diagram run first, the [Temporal sample](examples/workflow-builder-temporal/) brings up a Worker, a small API and the editor on your machine with the Temporal CLI alone. To add the plugin to your own Worker, install it with the `@temporalio/*` peers, all at the version your worker uses:
 
 ```bash
 npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @temporalio/client @temporalio/workflow @temporalio/plugin

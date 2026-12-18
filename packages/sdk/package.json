@@ -1,7 +1,7 @@
 {
   "name": "@workflowbuilder/sdk",
   "version": "4.0.0",
-  "description": "React SDK for Workflow Builder — embed a visual, flow-based workflow editor in your app.",
+  "description": "React SDK for Workflow Builder, the open-source AI workflow orchestration framework: embed a visual, flow-based workflow editor in your app; @workflowbuilder/temporal runs what people draw.",
   "keywords": [
     "workflow",
     "workflow-editor",
