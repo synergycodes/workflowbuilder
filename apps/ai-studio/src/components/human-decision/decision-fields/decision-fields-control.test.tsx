@@ -428,7 +428,7 @@ describe('the decision fields control in the real properties panel', () => {
       expect(rowKeys()).toEqual(['refundAmount', 'orderDate', 'replyDraft', 'internalReasoning']);
     });
 
-    it('with nothing leading into the Delay, a neutral hint says to connect a block before the Delay', async () => {
+    it('with nothing leading into the Delay, a neutral hint says to connect a block before the first Delay', async () => {
       await renderPanel([agent('draft-1', refundOutput), delay('wait-1'), human(stored)], [edge('wait-1')]);
 
       expect(hints()).toEqual([SOURCE_HINTS.unconnectedDelay]);
@@ -445,7 +445,7 @@ describe('the decision fields control in the real properties panel', () => {
       expect(JSON.stringify(parsed.error?.issues)).toContain('source_missing');
     });
 
-    it('with several blocks leading into the Delay, a neutral hint says to keep one connection into the Delay', async () => {
+    it('with several blocks leading into the Delays, a neutral hint says to keep one block before them', async () => {
       await renderPanel(
         [agent('draft-1', refundOutput), agent('draft-2', refundOutput), delay('wait-1'), human(stored)],
         [edge('draft-1', 'wait-1'), edge('draft-2', 'wait-1'), edge('wait-1')],
@@ -454,9 +454,21 @@ describe('the decision fields control in the real properties panel', () => {
       expect(hints()).toEqual([SOURCE_HINTS.ambiguousDelay]);
       expect(SOURCE_HINTS.ambiguousDelay).toEqual({
         variant: 'neutral',
-        text: 'Several blocks lead into the Delay in front of this block - keep one connection into the Delay so its output fields appear here.',
+        text: 'Several blocks lead into the Delays in front of this block - keep one block before them so its output fields appear here.',
       });
       expect(rowLabels()).toEqual(['Reply draft (not in the source)']);
+    });
+
+    it('with nothing leading into the first of two Delays, the hint says to connect a block before the first Delay', async () => {
+      await renderPanel(
+        [agent('draft-1', refundOutput), delay('wait-1'), delay('wait-2'), human(stored)],
+        [edge('wait-1', 'wait-2'), edge('wait-2')],
+      );
+
+      expect(hints()).toEqual([SOURCE_HINTS.unconnectedDelay]);
+      expect(SOURCE_HINTS.unconnectedDelay.text).toBe(
+        "Nothing leads into the Delays in front of this block yet. Connect a block before the first Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
+      );
     });
   });
 
