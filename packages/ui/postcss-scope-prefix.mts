@@ -12,7 +12,7 @@ export type PrefixStrength = 'vendored' | 'ui' | 'sdk';
 export const HEAD: Record<PrefixStrength, string> = {
   vendored: ':where(.workflow-builder-root)',
   ui: String.raw`:is(#\#, .workflow-builder-root)`,
-  // `x x x` matches nothing; it adds three element-level selectors, a lead no UI rule reaches, so ties go to the SDK.
+  // `x x x` matches nothing; its three element-level selectors settle ties with UI rules for the SDK (css-layers.md).
   sdk: String.raw`:is(x x x#\#, .workflow-builder-root)`,
 };
 

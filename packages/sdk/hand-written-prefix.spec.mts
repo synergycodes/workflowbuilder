@@ -7,9 +7,13 @@ import { HEAD } from '../ui/postcss-scope-prefix.mjs';
 
 const sourceDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), 'src');
 
-// The plugin accepts the UI head as already prefixed, so a selector left on the old SDK text builds at UI weight.
+// The plugin accepts a class glued to the UI head as prefixed, so such a selector builds at UI weight, not SDK weight.
+// Whitespace, line breaks included, may sit anywhere inside the head, but not between the head and the class.
 const uiHeadGluedToClass = new RegExp(
-  `${HEAD.ui.replaceAll(/[\\^$.*+?()[\]{}|]/g, String.raw`\$&`).replaceAll(' ', String.raw`\s*`)}\\.`,
+  [...HEAD.ui.replaceAll(/\s/g, '')]
+    .map((character) => character.replace(/[\\^$.*+?()[\]{}|]/, String.raw`\$&`))
+    .join(String.raw`\s*`) + String.raw`\.`,
+  'g',
 );
 
 describe('hand-written SDK selectors', () => {
@@ -17,12 +21,12 @@ describe('hand-written SDK selectors', () => {
     const stale = fs
       .readdirSync(sourceDirectory, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.css'))
-      .flatMap((file) =>
-        fs
-          .readFileSync(path.join(sourceDirectory, file), 'utf8')
-          .split('\n')
-          .flatMap((line, index) => (uiHeadGluedToClass.test(line) ? [`src/${file}:${index + 1}`] : [])),
-      );
+      .flatMap((file) => {
+        const css = fs.readFileSync(path.join(sourceDirectory, file), 'utf8');
+        return [...css.matchAll(uiHeadGluedToClass)].map(
+          (match) => `src/${file}:${css.slice(0, match.index).split('\n').length}`,
+        );
+      });
 
     expect(stale).toEqual([]);
   });

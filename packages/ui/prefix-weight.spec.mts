@@ -11,6 +11,7 @@ import { editorPostcssPlugins } from './postcss-pipeline.mts';
 type Weight = [ids: number, classes: number, elements: number];
 
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
+// The pipeline picks the prefix strength from the stylesheet's path, so these must stay real UI and SDK files.
 const stylesheetOf = {
   ui: path.join(packageDirectory, 'src/components/chip/chip.module.css'),
   sdk: path.join(packageDirectory, '../sdk/src/features/snackbar/snackbar-container.module.css'),
