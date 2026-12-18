@@ -1,5 +1,4 @@
-/* The page id and the doubled root class outweigh the SDK's single-class rules and UI rules with up to two
-   classes, in any load order. */
+/* Outweighs the SDK's single-class rules and UI rules with up to two classes, in any load order. */
 #root .workflow-builder-root.workflow-builder-root [class^='_json-form-container_'] textarea {
   font-family: ui-monospace, monospace;
 }
