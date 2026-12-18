@@ -825,6 +825,9 @@ importers:
         specifier: ^8.5.6
         version: 8.5.9(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
+      '@csstools/selector-specificity':
+        specifier: ^6.0.0
+        version: 6.0.0(postcss-selector-parser@7.1.6)
       '@fontsource/inter':
         specifier: ^5.3.1
         version: 5.3.1
@@ -858,6 +861,9 @@ importers:
       postcss:
         specifier: ^8.5.34
         version: 8.5.34
+      postcss-selector-parser:
+        specifier: ^7.1.6
+        version: 7.1.6
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -7492,10 +7498,6 @@ packages:
 
   postcss-selector-parser@6.1.2:
     resolution: {integrity: sha512-Q8qQfPiZ+THO/3ZrOrO0cJJKfpYCagtMUkXbnEfmgUjwXg6z/WBeOyS9APBBPCTSiDV+s4SwQGu8yFsiMRIudg==}
-    engines: {node: '>=4'}
-
-  postcss-selector-parser@7.1.1:
-    resolution: {integrity: sha512-orRsuYpJVw8LdAwqqLykBj9ecS5/cRHlI5+nvTo8LcCKmzDmqVORXtOIYEEQuL9D4BxtA1lm5isAqzQZCoQ6Eg==}
     engines: {node: '>=4'}
 
   postcss-selector-parser@7.1.6:
@@ -14380,7 +14382,7 @@ snapshots:
       eslint-compat-utils: 0.6.5(eslint@9.39.5(jiti@2.7.0))
       globals: 16.1.0
       postcss: 8.5.6
-      postcss-selector-parser: 7.1.1
+      postcss-selector-parser: 7.1.6
     transitivePeerDependencies:
       - supports-color
 
@@ -17125,11 +17127,6 @@ snapshots:
       postcss: 8.5.34
 
   postcss-selector-parser@6.1.2:
-    dependencies:
-      cssesc: 3.0.0
-      util-deprecate: 1.0.2
-
-  postcss-selector-parser@7.1.1:
     dependencies:
       cssesc: 3.0.0
       util-deprecate: 1.0.2
