@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
 
 import {
+  HEAD,
   type PrefixStrength,
   scopePrefixPlugin,
   startsWithBareRoot,
@@ -11,10 +12,26 @@ import {
 
 const VENDORED = /node_modules[\\/](react-day-picker|@xyflow)[\\/]/;
 
+const HAND_WRITTEN_FORMS = [
+  { name: 'in the descendant form', selector: (head: string) => `${head} :where(svg[fill='currentColor'])` },
+  { name: 'glued to the shell class', selector: (head: string) => `${head}.workflow-builder-root-shell` },
+  { name: 'glued to the popup container class', selector: (head: string) => `${head}.wb-portal` },
+  { name: 'glued to an attribute', selector: (head: string) => `${head}[data-wb-theme='dark']` },
+  { name: 'glued to :where()', selector: (head: string) => `${head}:where(.workflow-builder-root)` },
+];
+
 async function run(css: string, strength: PrefixStrength, from = '/fake/component.module.css'): Promise<string> {
   const result = await postcss([scopePrefixPlugin({ strength, vendoredFiles: VENDORED })]).process(css, { from });
   return result.css;
 }
+
+describe.each(['ui', 'sdk'] as const)('postcss-scope-prefix on a selector with the %s head', (rung) => {
+  it.each(HAND_WRITTEN_FORMS)('leaves it untouched $name', async ({ selector }) => {
+    const css = `${selector(HEAD[rung])} { color: red }`;
+    expect(await run(css, 'ui')).toBe(css);
+    expect(await run(css, 'sdk')).toBe(css);
+  });
+});
 
 describe('postcss-scope-prefix base styles', () => {
   it('keeps a hand-written :where() behind the prefix, so the rule weighs only the prefix', async () => {
