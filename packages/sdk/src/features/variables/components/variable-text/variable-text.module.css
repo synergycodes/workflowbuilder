@@ -255,6 +255,11 @@
   overflow-y: auto;
 }
 
+.multiLine .input[rows] {
+  /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- set from `rows` in variable-text.tsx */
+  min-height: calc(var(--wb-variable-text-rows) * 1lh + 2 * var(--wb-ds-space-125));
+}
+
 .multiLine .highlighter {
   white-space: pre-wrap;
   word-wrap: break-word;

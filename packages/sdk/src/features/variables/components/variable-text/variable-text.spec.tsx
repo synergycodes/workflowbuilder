@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { VariableText } from './variable-text';
+import { typeAt } from './variable-text.test-utils';
 import type { VariableSuggestionGroup } from './variable-text.types';
 
 const suggestionGroups: VariableSuggestionGroup[] = [
@@ -31,15 +32,6 @@ function ControlledVariableText({
   );
 }
 
-function typeAt(textarea: HTMLTextAreaElement, text: string, position: number) {
-  textarea.setSelectionRange(position, position);
-  fireEvent.select(textarea);
-
-  const value = textarea.value.slice(0, position) + text + textarea.value.slice(position);
-  const caret = position + text.length;
-  fireEvent.change(textarea, { target: { value, selectionStart: caret, selectionEnd: caret } });
-}
-
 describe('VariableText', () => {
   it.each([
     [0, '{{Hi {{nodes.a.b}} end'],
@@ -57,5 +49,20 @@ describe('VariableText', () => {
     expect(textarea.selectionStart).toBe(position + 2);
     const option = await screen.findByRole('option');
     expect(option.textContent).toBe('B');
+  });
+
+  it('hands explicit rows to the CSS through the container', () => {
+    render(
+      <VariableText
+        variant="text-area"
+        value=""
+        onChange={() => {}}
+        suggestionGroups={suggestionGroups}
+        mentionsInputProps={{ rows: 4 }}
+      />,
+    );
+    const container = screen.getByRole('combobox').closest<HTMLElement>('div[data-multi-line]');
+
+    expect(container?.style.getPropertyValue('--wb-variable-text-rows')).toBe('4');
   });
 });
