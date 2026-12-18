@@ -9,7 +9,7 @@ import {
   isVariableOnlyRule,
   targetsRoot,
 } from '../postcss-layer-root-defaults.mjs';
-import { PREFIX, startsWithBareRoot } from '../postcss-scope-prefix.mjs';
+import { PREFIX, isScoped } from '../postcss-scope-prefix.mjs';
 
 const packageDirectory = path.resolve(import.meta.dirname, '..');
 const repositoryDirectory = path.resolve(packageDirectory, '../..');
@@ -29,7 +29,6 @@ if (!knownLayers.has(DEFAULTS_LAYER)) {
 const urlPattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi;
 const sanctionedPrefixes = ['--wb-ds-', '--wb-sdk-', '--wb-public-'];
 // Whitespace-free: built CSS is minified.
-const scopePrefixes = Object.values(PREFIX).map((prefix) => prefix.replaceAll(/\s/g, ''));
 const sdkPrefix = PREFIX.sdk.replaceAll(/\s/g, '');
 const checkedInside = new Set(['media', 'supports', 'container']);
 const standalone = new Set(['keyframes', 'font-face', 'import']);
@@ -85,12 +84,6 @@ function isPublicDefault(declaration: Declaration): boolean {
   let ancestor: Node | undefined = rule.parent;
   while (ancestor && !(ancestor instanceof AtRule && ancestor.name === 'layer')) ancestor = ancestor.parent;
   return ancestor instanceof AtRule && ancestor.params.trim() === DEFAULTS_LAYER;
-}
-
-// Scoped resets name the bare root class; `.workflow-builder-root-shell` is not it and carries the glued prefix.
-function isScoped(selector: string): boolean {
-  const compact = selector.replaceAll(/\s/g, '');
-  return scopePrefixes.some((prefix) => compact.startsWith(prefix)) || startsWithBareRoot(selector);
 }
 
 // The class boundary keeps a glued box rule (`…).workflow-builder-root-shell`) out of the match.
