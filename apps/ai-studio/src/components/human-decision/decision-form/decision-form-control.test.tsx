@@ -1193,6 +1193,43 @@ describe.each([
       expect(fieldOf('Refund amount')?.value).toBe('80');
     });
 
+    it('says the deadline passed when the timer closes the wait', () => {
+      parkHumanOne();
+      decideHumanOne({ expired: true, resolvedBy: 'timer' });
+
+      expect(form()).toBeNull();
+      expect(container.querySelector('[data-decision-expired]')?.textContent).toBe(
+        'The deadline passed before anyone decided.',
+      );
+      expect(container.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('says so when the reject the deadline applies closes the wait', () => {
+      parkHumanOne();
+      decideHumanOne({ action: 'reject', effect: 'reject', edits: {}, resolvedBy: 'timer' });
+
+      expect(record()).toBeNull();
+      expect(container.querySelector('[data-decision-expired]')?.textContent).toBe(
+        'The deadline passed before anyone decided.',
+      );
+    });
+
+    it('shows a decision the deadline beat, with what the backend answered', async () => {
+      parkHumanOne();
+      let answer!: (result: SubmitDecisionResult) => void;
+      submit.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      await click(button('Approve'));
+
+      decideHumanOne({ expired: true, resolvedBy: 'timer' });
+      await act(async () =>
+        answer({ ok: false, status: 409, code: 'decision_already_made', message: 'A decision was already made' }),
+      );
+
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        'Your decision was not recorded: A decision was already made.',
+      );
+    });
+
     it('shows nothing when the run is cancelled while parked, because nothing was decided', () => {
       parkHumanOne();
       act(() => applyEvent(event({ type: 'execution_cancelled', payload: {} })));

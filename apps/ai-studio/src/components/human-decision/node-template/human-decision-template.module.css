@@ -28,3 +28,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.action-detail {
+  min-width: 0;
+  color: var(--wb-ds-ui-text-subtle-default);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action:has(.action-detail) .action-label {
+  flex-shrink: 0;
+}

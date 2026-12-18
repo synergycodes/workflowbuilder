@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 import { type DecisionIssueCode, decisionIssue } from '../decision/decision-issues';
-import { decisionRequestSchema } from '../decision/decision-request-schema';
+import { deadlineIssues, decisionRequestSchema } from '../decision/decision-request-schema';
 import { type UnresolvedSourceReason, resolveProposalSource } from '../decision/proposal-source';
 import { rejectingOwnProtoKey } from '../schema/own-proto-key';
 
@@ -75,15 +75,14 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
     }),
 );
 
-// What publish and execute let in. A deadline is part of the request's shape but nothing enforces it
-// yet, so it is refused here and not in the shape, which the decision route re-reads from stored runs
-// (follow-up: decision-deadline-timer).
+// What publish and execute let in. The deadline's cross-field rules live here and not in the shape,
+// which the decision route re-reads stored runs with.
 export const admittedSnapshotSchema = workflowSnapshotSchema.superRefine((snapshot, context) => {
   for (const [index, node] of snapshot.nodes.entries()) {
-    if (node.data.properties?.decisionRequest?.deadline !== undefined) {
-      context.addIssue(
-        decisionIssue('deadline_not_supported', ['nodes', index, 'data', 'properties', 'decisionRequest', 'deadline']),
-      );
+    const request = node.data.properties?.decisionRequest;
+    if (request === undefined) continue;
+    for (const issue of deadlineIssues(request, ['nodes', index, 'data', 'properties', 'decisionRequest'])) {
+      context.addIssue(issue);
     }
   }
 });

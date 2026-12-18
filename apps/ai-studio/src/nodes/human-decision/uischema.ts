@@ -12,7 +12,13 @@ export const decisionActionsElement = {
   label: 'Decider actions',
 } as unknown as UISchema;
 
-// Deadline, rerun and action labels are not authorable yet (follow-up: decision-request-properties-ui).
+export const deadlineFieldElement = {
+  type: 'DeadlineField',
+  scope: scope('properties.decisionRequest'),
+  label: 'Deadline',
+} as unknown as UISchema;
+
+// Rerun and action labels are not authorable yet (follow-up: decision-request-properties-ui).
 export const uischema = {
   type: 'VerticalLayout',
   elements: [
@@ -41,6 +47,7 @@ export const uischema = {
       label: 'Fields the decider sees',
     } as unknown as UISchema,
     decisionActionsElement,
+    deadlineFieldElement,
     // The run-time decision form.
     { type: 'DecisionForm', scope: scope('properties.decisionRequest') } as unknown as UISchema,
   ],

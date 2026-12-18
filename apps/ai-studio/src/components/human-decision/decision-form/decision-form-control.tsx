@@ -3,9 +3,10 @@ import type { JsonFormsRendererExtension } from '@workflowbuilder/sdk';
 
 import { useNodeDecision } from '../../../hooks/use-node-decision';
 import { saveDecisionDraft, waitKey } from '../../../stores/use-execution-store';
-import { readDecisionOutcome } from '../../../utils/human-decision/decision-outcome';
+import { isClosedByDeadline, readDecisionOutcome } from '../../../utils/human-decision/decision-outcome';
 import { readDecisionRequest } from '../../../utils/human-decision/decision-request';
 import { proposedValues, withEdits } from '../../../utils/human-decision/decision-values';
+import { DecisionExpired } from './decision-expired';
 import { DecisionForm } from './decision-form';
 import { DecisionRecord } from './decision-record';
 
@@ -24,6 +25,10 @@ function DecisionFormControl() {
   const { schema, actions } = request;
   const { wait } = decision;
   const proposal = proposedValues(decision.sourceOutput, schema);
+
+  if (decision.phase === 'decided' && isClosedByDeadline(decision.output)) {
+    return <DecisionExpired wait={wait} />;
+  }
 
   if (decision.phase === 'decided') {
     const outcome = readDecisionOutcome(decision.output);

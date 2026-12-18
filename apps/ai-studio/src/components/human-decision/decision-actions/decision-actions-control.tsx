@@ -13,16 +13,21 @@ import styles from './decision-actions-control.module.css';
 
 import { useIsRunShown } from '../../../hooks/use-is-run-shown';
 import { defaultRejectAction } from '../../../nodes/human-decision/default-properties-data';
+import { deadlinePortOf } from '../../../utils/human-decision/deadline';
 import { rejectPortOf, withReasonRequired, withReject } from '../../../utils/human-decision/decision-actions';
 import { authoredActionsOf, readDecisionRequest } from '../../../utils/human-decision/decision-request';
 import { Hint, type HintVariant } from '../hint/hint';
 
-type OutputHint = 'single' | 'unwired' | 'wired';
+type OutputHint = 'single' | 'expiring' | 'unwired' | 'wired';
 
 export const OUTPUT_HINTS = {
   single: {
     variant: 'info',
-    text: 'Reject is off, so the gate has a single output: Approved - the decider can only approve.',
+    text: 'Reject is off, so the step has a single output: Approved - the decider can only approve.',
+  },
+  expiring: {
+    variant: 'info',
+    text: 'Reject is off, so the decider can only approve: the step leaves through Approved, or through Expired when the deadline passes.',
   },
   unwired: {
     variant: 'info',
@@ -63,7 +68,8 @@ function DecisionActionsControl({ data, handleChange, path, enabled, label }: Co
   const toggleReason = (required: boolean) =>
     handleChange(path, { ...data, actions: withReasonRequired(actions, required) });
 
-  let outputHint: OutputHint = 'single';
+  const expires = deadlinePortOf(data) !== undefined;
+  let outputHint: OutputHint = expires ? 'expiring' : 'single';
   if (reject !== undefined) {
     outputHint = rejectWired ? 'wired' : 'unwired';
   }
@@ -81,7 +87,7 @@ function DecisionActionsControl({ data, handleChange, path, enabled, label }: Co
           </span>
           {reject === undefined && (
             <span id={rejectNoteId} className={styles['note']}>
-              single output
+              {expires ? 'approve only' : 'single output'}
             </span>
           )}
           <Switch

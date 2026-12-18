@@ -1,4 +1,8 @@
-import type { ResolveNodeResult } from '../../../execution-core/src/workflow';
+import type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineResult,
+  ResolveNodeResult,
+} from '../../../execution-core/src/workflow';
 import type {
   ExecutionEventType,
   ExecutionOutcome,
@@ -12,10 +16,20 @@ import type { BaseNode, WorkflowDefinition } from '../../../types/src/workflow-e
 // Temporal's V8 sandbox: this file may only pull from the core's sandbox-safe entry
 // (execution-core/src/workflow.ts), never from its root, which also exports code that
 // needs Node.
-export { runGraph } from '../../../execution-core/src/workflow';
+export {
+  MAX_DURATION_MS,
+  MIN_DURATION_MS,
+  NodeExecutionError,
+  parseDuration,
+  runGraph,
+} from '../../../execution-core/src/workflow';
 
 export type {
   ActivityRunnerPort,
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ExecutionContext,
   ResolveNodeRejection,
   ResolveNodeResult,
@@ -60,8 +74,11 @@ export type CompletedNodeExecution = {
   waiting?: never;
 };
 
+export type WaitingDeadline = { afterMs: number; onExpiry: CompletedNodeExecution };
+
 export type WaitingNodeExecution = {
   waiting: true;
+  deadline?: WaitingDeadline;
   yieldsToFailure?: true;
 };
 
@@ -79,6 +96,7 @@ export interface WorkflowEnginePort<TNode extends BaseNode> {
   submit(input: WorkflowExecutionInput<TNode>): Promise<void>;
   cancel(executionId: string): Promise<void>;
   resolveNode(input: ResolveNodeInput): Promise<ResolveNodeResult>;
+  changeNodeDeadline?(input: ChangeNodeDeadlineInput): Promise<ChangeNodeDeadlineResult>;
 }
 
 // Restated for the same reason as WorkflowExecutionInput: the core's port module

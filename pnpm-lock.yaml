@@ -149,6 +149,9 @@ importers:
       '@phosphor-icons/react':
         specifier: ^2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@workflow-builder/execution-core':
+        specifier: workspace:*
+        version: link:../../packages/execution-core
       '@workflow-builder/types':
         specifier: workspace:*
         version: link:../../packages/types
