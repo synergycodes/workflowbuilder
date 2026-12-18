@@ -67,11 +67,11 @@ checker's verdict comes from `pnpm build:lib` instead, run before a push and aga
 
 ## Box class behind a combinator
 
-**What breaks** - `.workflow-builder-root-shell` (the editor box) and `.wb-portal` (the popup container under `<body>`) have no ancestor that carries the root class, so a selector that reaches them through a combinator (`:is(#\#, .workflow-builder-root).workflow-builder-root .workflow-builder-root-shell`) matches nothing. The box loses its geometry or the container its `display: contents`, and the rule looks correctly prefixed.
+**What breaks** - `.workflow-builder-root-shell` (the editor box) and `.wb-portal` (the popup container under `<body>`) have no ancestor that carries the root class, so a selector that reaches them through a combinator (`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .workflow-builder-root-shell`) matches nothing. The box loses its geometry or the container its `display: contents`, and the rule looks correctly prefixed.
 
 **Why it is silent** - The selector is valid and carries the prefix; it is only never satisfied.
 
-**How to spot it** - Search built selectors for a space or combinator followed by `.workflow-builder-root-shell` or `.wb-portal`. In source, rules on the box are written with the glued prefix by hand; the plugin fails the build when it meets a bare box class at the start of a selector.
+**How to spot it** - Search built selectors for a space or combinator followed by `.workflow-builder-root-shell` or `.wb-portal`. In source, rules on the box are written with the glued head by hand; the plugin fails the build when it meets a bare box class at the start of a selector.
 
 **Automated?** - Yes, in every checked dist. `Box class behind a combinator` checks every rule outside `@layer`, also inside the conditional at-rules.
 
