@@ -16,6 +16,7 @@ import { validateSubmittedDecision } from '../../../../../backend/src/domain/dec
 import { workflowSnapshotSchema } from '../../../../../backend/src/domain/mapper/snapshot-schema';
 import { refundReviewFlow, refundReviewRequest } from '../../../data/refund-review-flow';
 import { useRunLocksCanvas } from '../../../hooks/use-run-locks-canvas';
+import { delayPaletteItem } from '../../../nodes/delay';
 import { humanDecisionNodeType, humanDecisionPaletteItem } from '../../../nodes/human-decision';
 import { defaultDecisionRequest } from '../../../nodes/human-decision/default-properties-data';
 import { reviewPaletteItem } from '../../../nodes/review';
@@ -108,12 +109,26 @@ function human(decisionRequest: unknown): WorkflowBuilderNode {
   };
 }
 
-function edge(source: string): WorkflowBuilderEdge {
+function delay(id: string): WorkflowBuilderNode {
   return {
-    id: `edge-${source}`,
+    id,
+    type: 'node',
+    position: { x: 0, y: 0 },
+    data: {
+      segments: [],
+      properties: { ...delayPaletteItem.defaultPropertiesData, after: '2d' },
+      type: delayPaletteItem.type,
+      icon: delayPaletteItem.icon,
+    },
+  };
+}
+
+function edge(source: string, target = HUMAN): WorkflowBuilderEdge {
+  return {
+    id: `edge-${source}-${target}`,
     source,
     sourceHandle: 'source',
-    target: HUMAN,
+    target,
     targetHandle: 'target',
     type: 'labelEdge',
     data: {},
@@ -391,6 +406,70 @@ describe('the decision fields control in the real properties panel', () => {
     await renderPanel([agent('draft-1', refundOutput), human(ghost)], []);
 
     expect(hints()).toEqual([SOURCE_HINTS.unconnected]);
+  });
+
+  describe('behind a Delay', () => {
+    it('lists the fields of the step in front of the Delay, with no hint', async () => {
+      await renderPanel(
+        [agent('draft-1', refundOutput), delay('wait-1'), human(stored)],
+        [edge('draft-1', 'wait-1'), edge('wait-1')],
+      );
+
+      expect(rowKeys()).toEqual(['refundAmount', 'orderDate', 'replyDraft', 'internalReasoning']);
+      expect(hints()).toEqual([]);
+    });
+
+    it('lists the fields of the step in front of two Delays in a row', async () => {
+      await renderPanel(
+        [agent('draft-1', refundOutput), delay('wait-1'), delay('wait-2'), human(stored)],
+        [edge('draft-1', 'wait-1'), edge('wait-1', 'wait-2'), edge('wait-2')],
+      );
+
+      expect(rowKeys()).toEqual(['refundAmount', 'orderDate', 'replyDraft', 'internalReasoning']);
+    });
+
+    it('with nothing leading into the Delay, a neutral hint says to connect a block before the first Delay', async () => {
+      await renderPanel([agent('draft-1', refundOutput), delay('wait-1'), human(stored)], [edge('wait-1')]);
+
+      expect(hints()).toEqual([SOURCE_HINTS.unconnectedDelay]);
+      expect(SOURCE_HINTS.unconnectedDelay.variant).toBe('neutral');
+      expect(rowLabels()).toEqual(['Reply draft (not in the source)']);
+    });
+
+    it('with nothing leading into the Delay, Run does not start, as the hint says: the backend refuses the snapshot', async () => {
+      await renderPanel([agent('draft-1', refundOutput), delay('wait-1'), human(stored)], [edge('wait-1')]);
+
+      const { nodes, edges } = useStore.getState();
+      const parsed = workflowSnapshotSchema.safeParse(structuredClone({ nodes, edges }));
+      expect(parsed.success).toBe(false);
+      expect(JSON.stringify(parsed.error?.issues)).toContain('source_missing');
+    });
+
+    it('with several blocks leading into the Delays, a neutral hint says to keep one block before them', async () => {
+      await renderPanel(
+        [agent('draft-1', refundOutput), agent('draft-2', refundOutput), delay('wait-1'), human(stored)],
+        [edge('draft-1', 'wait-1'), edge('draft-2', 'wait-1'), edge('wait-1')],
+      );
+
+      expect(hints()).toEqual([SOURCE_HINTS.ambiguousDelay]);
+      expect(SOURCE_HINTS.ambiguousDelay).toEqual({
+        variant: 'neutral',
+        text: 'Several blocks lead into the Delays in front of this block - keep one block before them so its output fields appear here.',
+      });
+      expect(rowLabels()).toEqual(['Reply draft (not in the source)']);
+    });
+
+    it('with nothing leading into the first of two Delays, the hint says to connect a block before the first Delay', async () => {
+      await renderPanel(
+        [agent('draft-1', refundOutput), delay('wait-1'), delay('wait-2'), human(stored)],
+        [edge('wait-1', 'wait-2'), edge('wait-2')],
+      );
+
+      expect(hints()).toEqual([SOURCE_HINTS.unconnectedDelay]);
+      expect(SOURCE_HINTS.unconnectedDelay.text).toBe(
+        "Nothing leads into the Delays in front of this block yet. Connect a block before the first Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
+      );
+    });
   });
 
   describe('on the "Refund Review" template', () => {

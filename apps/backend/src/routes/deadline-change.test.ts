@@ -164,6 +164,23 @@ describe('POST /api/executions/:id/deadline-change', () => {
     expect((await response.json()) as { dueAt: string }).toMatchObject({ dueAt });
     expect(engineMock.changeNodeDeadline).toHaveBeenCalledWith({ executionId: 'e-1', nodeId: 'review-1', dueAt });
   });
+
+  it('moves the due time of a waiting Delay, a step that carries no decision request', async () => {
+    const delay = {
+      id: 'delay-1',
+      data: { type: 'ai-studio/delay', properties: { label: 'Wait two days', after: '2d' } },
+    };
+    program({ ...waitingExecution, workflowSnapshotJson: { ...snapshot, nodes: [...snapshot.nodes, delay] } });
+
+    const response = await change(buildApp(), { ...changeBody, nodeId: 'delay-1' });
+
+    expect(response.status).toBe(200);
+    expect(engineMock.changeNodeDeadline).toHaveBeenCalledWith({
+      executionId: 'e-1',
+      nodeId: 'delay-1',
+      dueAt: changeBody.dueAt,
+    });
+  });
 });
 
 function withRejectDeadline() {

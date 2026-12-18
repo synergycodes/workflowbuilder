@@ -11,6 +11,7 @@ import type { AiStudioNode } from '../../domain/ai-studio-nodes';
 import { env } from '../../env';
 import { createAiAgentExecutor } from '../../executors/ai-agent';
 import { executeDecision } from '../../executors/decision';
+import { executeDelay } from '../../executors/delay';
 import { executeHumanDecision } from '../../executors/human-decision';
 import { executeTrigger } from '../../executors/trigger';
 import { executeVisualize } from '../../executors/visualize';
@@ -44,6 +45,7 @@ const plugin = new WorkflowBuilderPlugin<AiStudioNode>({
     'ai-studio/visualize': executeVisualize,
     'ai-studio/human-decision': executeHumanDecision,
     'ai-studio/review': executeHumanDecision,
+    'ai-studio/delay': executeDelay,
   },
   store: withPayloadSizeWarning(database, logger),
 });

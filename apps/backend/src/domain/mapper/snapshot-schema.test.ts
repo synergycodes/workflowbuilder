@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type DecisionIssueCode, decisionIssueMessage } from '../decision/decision-issues';
 import { mapToExecutionModel } from './from-integration-data';
-import { workflowSnapshotSchema } from './snapshot-schema';
+import { admittedSnapshotSchema, workflowSnapshotSchema } from './snapshot-schema';
 
 describe('workflowSnapshotSchema', () => {
   it('accepts a structurally valid snapshot regardless of node type vocabulary', () => {
@@ -364,6 +364,106 @@ describe('workflowSnapshotSchema: decision requests', () => {
     expect(sourceIssues).toEqual([{ path, message: decisionIssueMessage(issue.code, issue.value) }]);
   });
 
+  function throughJoin(proposalSourceNodeId?: string) {
+    return {
+      nodes: [
+        node('a'),
+        node('b'),
+        delayNode('wait', { after: '2d' }),
+        decisionNode('review', { actions: [approve], ...(proposalSourceNodeId ? { proposalSourceNodeId } : {}) }),
+      ],
+      edges: [edge('a', 'wait'), edge('b', 'wait'), edge('wait', 'review')],
+    };
+  }
+
+  it('refuses a request after a Delay that follows a join, whatever source it names', () => {
+    const path = 'nodes.3.data.properties.decisionRequest.proposalSourceNodeId';
+
+    expect(issuesOf(throughJoin())).toEqual([{ path, message: decisionIssueMessage('source_ambiguous') }]);
+    expect(issuesOf(throughJoin('wait'))).toEqual([
+      { path, message: decisionIssueMessage('source_ambiguous', 'wait') },
+    ]);
+    expect(issuesOf(throughJoin('a'))).toEqual([
+      { path, message: decisionIssueMessage('source_not_a_predecessor', 'a') },
+    ]);
+  });
+
+  it('judges the step in front of a Delay: a rerun-source behind it may not re-run a step that decides itself', () => {
+    const snapshot = {
+      nodes: [
+        node('a'),
+        decisionNode('first', { actions: [approve] }),
+        delayNode('wait', { after: '2d' }),
+        decisionNode('second', { actions: [approve, askAgain] }),
+      ],
+      edges: [edge('a', 'first'), edge('first', 'wait'), edge('wait', 'second')],
+    };
+
+    expect(issuesOf(snapshot)).toEqual([
+      {
+        path: 'nodes.3.data.properties.decisionRequest.proposalSourceNodeId',
+        message: decisionIssueMessage('source_has_decision_request', 'first'),
+      },
+    ]);
+  });
+
+  // Publish runs unauthenticated on the public demo, so a crafted flow under the 1 MB body limit must not stall it.
+  it('checks a chain of 800 Delays with a decision step behind each within a second', () => {
+    const waits = Array.from({ length: 800 }, (_, index) => `wait-${index}`);
+    const snapshot = {
+      nodes: [
+        node('a'),
+        ...waits.map((id) => delayNode(id, { after: '1d' })),
+        ...waits.map((id) => decisionNode(`review-${id}`, { actions: [approve] })),
+      ],
+      edges: [
+        edge('a', waits[0]!),
+        ...waits.slice(1).map((id, index) => edge(waits[index]!, id)),
+        ...waits.map((id) => edge(id, `review-${id}`)),
+      ],
+    };
+
+    const begun = performance.now();
+    const issues = issuesOf(snapshot);
+
+    expect(issues).toEqual([]);
+    expect(performance.now() - begun).toBeLessThan(1000);
+  });
+
+  // The decision and due-time routes re-check a stored run's flow on every request, with no rate limit.
+  it.each([
+    { name: 'a chain of Delays', delays: 4000, decisions: 1450, linesBack: false },
+    { name: 'a chain of Delays linked both ways', delays: 2500, decisions: 1500, linesBack: true },
+  ])(
+    'checks the largest flow the 1 MiB body limit lets in, decision steps behind $name, within half a second',
+    ({ delays, decisions, linesBack }) => {
+      const waits = Array.from({ length: delays }, (_, index) => `wait-${index}`);
+      const reviews = Array.from({ length: decisions }, (_, index) => `review-${index}`);
+      const last = waits.at(-1)!;
+      const snapshot = {
+        nodes: [
+          node('a'),
+          ...waits.map((id) => delayNode(id, { after: '1d' })),
+          ...reviews.map((id) => decisionNode(id, { actions: [approve] })),
+        ],
+        edges: [
+          edge('a', waits[0]!),
+          ...waits
+            .slice(1)
+            .flatMap((id, index) => [edge(waits[index]!, id), ...(linesBack ? [edge(id, waits[index]!)] : [])]),
+          ...reviews.map((id) => edge(last, id)),
+        ],
+      };
+      expect(JSON.stringify(snapshot).length).toBeLessThanOrEqual(1024 * 1024);
+
+      const begun = performance.now();
+      const issues = issuesOf(snapshot);
+
+      expect(issues).toEqual([]);
+      expect(performance.now() - begun).toBeLessThan(500);
+    },
+  );
+
   function withErrorPolicy(deciding: ReturnType<typeof decisionNode>, errorPolicy: string) {
     return { ...deciding, data: { ...deciding.data, properties: { ...deciding.data.properties, errorPolicy } } };
   }
@@ -409,6 +509,67 @@ describe('workflowSnapshotSchema: decision requests', () => {
     const snapshot = { nodes: [node('src', { errorPolicy: 'continue' })], edges: [] };
 
     expect(issuePaths(snapshot)).toEqual([]);
+  });
+});
+
+function delayNode(id: string, properties: Record<string, unknown>) {
+  return { id, data: { type: 'ai-studio/delay', properties } };
+}
+
+function admittedIssuesOf(snapshot: unknown): { path: string; message: string }[] {
+  const result = admittedSnapshotSchema.safeParse(snapshot);
+  return result.success
+    ? []
+    : result.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message }));
+}
+
+describe('admittedSnapshotSchema: Delay steps', () => {
+  it.each(['2d', '1.5h', '{{trigger.waitDays}}d', "{{trigger.waitDays | default:'2'}}d"])(
+    'accepts the period %s',
+    (after) => {
+      expect(admittedIssuesOf({ nodes: [delayNode('wait', { after })], edges: [] })).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['an empty period', { after: '' }],
+    ['no period', {}],
+    ['a word', { after: 'soon' }],
+    ['a space before the unit', { after: '2 d' }],
+    ['a reference outside every namespace', { after: '{{waitDays}}d' }],
+    ['a negative period', { after: '-1d' }],
+    ['a fixed zero', { after: '0d' }],
+  ])('refuses %s at the period', (_name, properties) => {
+    expect(admittedIssuesOf({ nodes: [delayNode('wait', properties)], edges: [] })).toEqual([
+      { path: 'nodes.0.data.properties.after', message: decisionIssueMessage('deadline_format') },
+    ]);
+  });
+
+  it('refuses a decision request on a Delay', () => {
+    const decisionRequest = {
+      version: 1,
+      schema: { type: 'object', properties: {} },
+      actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
+    };
+    const snapshot = {
+      nodes: [node('src'), delayNode('wait', { after: '2d', decisionRequest })],
+      edges: [edge('src', 'wait')],
+    };
+
+    expect(admittedIssuesOf(snapshot)).toEqual([
+      {
+        path: 'nodes.1.data.properties.decisionRequest',
+        message: decisionIssueMessage('delay_with_decision_request'),
+      },
+    ]);
+  });
+
+  it('leaves a period alone on a node of any other type', () => {
+    expect(admittedIssuesOf({ nodes: [node('other', { after: 'soon' })], edges: [] })).toEqual([]);
+  });
+
+  it('the shape a stored run is read with leaves a Delay alone', () => {
+    expect(issuesOf({ nodes: [delayNode('wait', { after: 'soon' })], edges: [] })).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import { registerCustomRenderers } from '../../../../../../packages/sdk/src/feat
 import { JSONForm } from '../../../../../../packages/sdk/src/features/json-form/json-form';
 import { workflowBuilderValidator } from '../../../../../../packages/sdk/src/utils/validation/workflow-builder-validator/workflow-builder-validator';
 import { type SubmitDecisionResult, submitDecision } from '../../../adapters/submit-decision';
+import { delayNodeType } from '../../../nodes/delay';
 import { schema as nodeSchema } from '../../../nodes/human-decision/schema';
 import { uischema as nodeUischema } from '../../../nodes/human-decision/uischema';
 import { executionEvent as event } from '../../../stores/execution-event.fixture';
@@ -25,11 +26,19 @@ import { decisionFormRenderer } from './decision-form-control';
 // The sidebar renders for the single selected node; the test moves the selection by hand, and the node's properties are
 // the data it last rendered.
 const selection: { nodeId: string | undefined; properties: unknown } = { nodeId: 'human-1', properties: undefined };
-const edges = [
+const baseEdges = [
   { id: 'e1', source: 'draft-1', target: 'human-1' },
   { id: 'e2', source: 'human-1', target: 'send-1' },
   { id: 'e3', source: 'draft-2', target: 'human-2' },
 ];
+// The diagram the form reads its proposal source from; a test that redraws it renders again.
+const graph: {
+  nodes: { id: string; data: { type: string } }[];
+  edges: { id: string; source: string; target: string }[];
+} = {
+  nodes: [],
+  edges: baseEdges,
+};
 
 vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@workflowbuilder/sdk')>();
@@ -39,7 +48,7 @@ vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
       selection.nodeId === undefined
         ? null
         : { node: { id: selection.nodeId, data: { properties: selection.properties } }, edge: null },
-    useStore: (selector: (state: { edges: typeof edges }) => unknown) => selector({ edges }),
+    useStore: (selector: (state: typeof graph) => unknown) => selector(graph),
     // Rendered in place: without the properties panel the real one has no footer to render into.
     PropertiesPanelFooterContent: ({ children }: { children?: ReactNode }) => (
       <div data-properties-panel-footer>{children}</div>
@@ -203,6 +212,8 @@ describe.each([
   beforeEach(() => {
     resetExecution();
     selection.nodeId = 'human-1';
+    graph.nodes = [];
+    graph.edges = baseEdges;
     nodeChanges = [];
     renderedData = [];
     submit.mockReset();
@@ -309,7 +320,8 @@ describe.each([
       expect(submit).toHaveBeenCalledWith(humanOneWait, { action: 'reject', reason: '' });
     });
 
-    it('takes the proposal from a declared source over the incoming edge', () => {
+    it('takes the proposal from the declared source of two in front', () => {
+      graph.edges = [...baseEdges, { id: 'e4', source: 'draft-2', target: 'human-1' }];
       render({ ...reviewRequest, proposalSourceNodeId: 'draft-2' });
       act(() =>
         applyEvent(event({ type: 'node_completed', nodeId: 'draft-2', payload: { output: { refundAmount: 15 } } })),
@@ -317,6 +329,25 @@ describe.each([
       parkHumanOne();
 
       expect(fieldOf('Refund amount')?.value).toBe('15');
+    });
+
+    it.each([
+      ['one Delay', ['wait-1']],
+      ['two Delays in a row', ['wait-1', 'wait-2']],
+    ])("behind %s, shows the output of the step in front, not the Delay's", (_name, delays) => {
+      const chain = ['draft-1', ...delays, 'human-1'];
+      graph.nodes = delays.map((id) => ({ id, data: { type: delayNodeType } }));
+      graph.edges = chain.slice(1).map((target, index) => ({ id: `chain-${index}`, source: chain[index]!, target }));
+      render();
+      act(() => {
+        applyEvent(event({ type: 'node_completed', nodeId: 'draft-1', payload: { output: draftOutput } }));
+        for (const id of delays) {
+          applyEvent(event({ type: 'node_completed', nodeId: id, payload: { output: { resolvedBy: 'timer' } } }));
+        }
+        applyEvent(event({ type: 'node_waiting', nodeId: 'human-1' }));
+      });
+
+      expect(fieldOf('Refund amount')?.value).toBe('80');
     });
 
     it('checks the fields with the validator the editor hands it, which runs without eval', () => {

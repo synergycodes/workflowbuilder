@@ -1,8 +1,16 @@
 import { closeSnackbar, showSnackbar, useSetSelection, useStore } from '@workflowbuilder/sdk';
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { attemptOf } from '../../../hooks/use-node-decision';
-import { isDecidable, requestDecisionFocus, useExecutionStore, waitKey } from '../../../stores/use-execution-store';
+import { isDelayNode } from '../../../nodes/delay';
+import {
+  isDecidable,
+  requestDecisionFocus,
+  useExecutionStore,
+  waitKey,
+  waitingNodeIds,
+} from '../../../stores/use-execution-store';
 
 /** Tells the person the run waits for them until the wait ends or they close it; it steps aside while a waiting node alone is selected. */
 export function DecisionWaitingSnackbar() {
@@ -10,9 +18,9 @@ export function DecisionWaitingSnackbar() {
   const isRunDecidable = useExecutionStore((state) => isDecidable(state.status));
   const nodeStates = useExecutionStore((state) => state.nodeStates);
   const events = useExecutionStore((state) => state.events);
-  const waitingIds = Object.keys(nodeStates)
-    .filter((nodeId) => nodeStates[nodeId]?.status === 'waiting')
-    .sort();
+  const waitingIds = useStore(
+    useShallow((state) => waitingNodeIds(nodeStates).filter((nodeId) => !isDelayNode(state.nodes, nodeId))),
+  );
   const onlyWaitingId = waitingIds.length === 1 ? waitingIds[0] : undefined;
   // Read for a single wait only: the count the snackbar shows for several does not change with a node's label.
   const label = useStore((state) => state.nodes.find((node) => node.id === onlyWaitingId)?.data.properties.label);

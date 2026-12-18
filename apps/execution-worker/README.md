@@ -91,20 +91,21 @@ own: one executor per node type and the database as the store port.
 
 Each judgment is made at the throw site that owns the error. The runner and the adapter never infer a class from a status code, so a consumer's own executors are unaffected by this table.
 
-| Failure                                                        | Class     | Code                                        |
-| -------------------------------------------------------------- | --------- | ------------------------------------------- |
-| AI Agent: provider answered 401 or 403                         | permanent | `provider_auth_rejected`                    |
-| AI Agent: provider answered any other 4xx except 408 and 429   | permanent | `provider_rejected_request`                 |
-| AI Agent: provider answered 429                                | transient | `provider_rate_limited`                     |
-| AI Agent: provider answered 5xx                                | transient | `provider_unavailable`                      |
-| AI Agent: provider answered 408, or the connection failed      | transient | `provider_unreachable`                      |
-| AI Agent: structured answer ended on anything but `stop`       | transient | `structured_output_incomplete`              |
-| AI Agent: `outputSchema` is not a JSON Schema of type `object` | permanent | `output_schema_invalid`                     |
-| AI Agent: `AI_*` variables missing                             | permanent | `ai_not_configured`                         |
-| AI Agent, Decision: template reference malformed or unresolved | permanent | `template_malformed`, `template_unresolved` |
-| Decision: no branch matched                                    | permanent | `no_branch_matched`                         |
-| Human decision or Review: node carries no decision request     | permanent | `decision_request_missing`                  |
-| Human decision or Review: the deadline cannot be applied       | permanent | `deadline_invalid`                          |
+| Failure                                                                                           | Class     | Code                                        |
+| ------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------- |
+| AI Agent: provider answered 401 or 403                                                            | permanent | `provider_auth_rejected`                    |
+| AI Agent: provider answered any other 4xx except 408 and 429                                      | permanent | `provider_rejected_request`                 |
+| AI Agent: provider answered 429                                                                   | transient | `provider_rate_limited`                     |
+| AI Agent: provider answered 5xx                                                                   | transient | `provider_unavailable`                      |
+| AI Agent: provider answered 408, or the connection failed                                         | transient | `provider_unreachable`                      |
+| AI Agent: structured answer ended on anything but `stop`                                          | transient | `structured_output_incomplete`              |
+| AI Agent: `outputSchema` is not a JSON Schema of type `object`                                    | permanent | `output_schema_invalid`                     |
+| AI Agent: `AI_*` variables missing                                                                | permanent | `ai_not_configured`                         |
+| AI Agent, Decision, Delay, a decision step's deadline: template reference malformed or unresolved | permanent | `template_malformed`, `template_unresolved` |
+| Decision: no branch matched                                                                       | permanent | `no_branch_matched`                         |
+| Human decision or Review: node carries no decision request                                        | permanent | `decision_request_missing`                  |
+| Human decision or Review: the deadline cannot be applied                                          | permanent | `deadline_invalid`                          |
+| Delay: the period cannot be applied                                                               | permanent | `deadline_invalid`                          |
 
 The provider's own error is attached as `cause`, and `node_failed` reports the deepest non-empty cause's text, so the provider's message reaches the UI as it did before classification. A refused connection is the exception: the SDK reports it as `Cannot connect to API:` with nothing after the colon, because the reason sits in an `AggregateError` it wraps — one entry per address tried. Only messages survive the activity boundary, so the classifier attaches the first entry (`connect ECONNREFUSED ::1:11434`) as the cause instead of the SDK error. The classifier's own message, which names the HTTP status, is one level up and visible only in Temporal's failure record. 409 is permanent on purpose, unlike the AI SDK's own retry default: no chat provider is known to answer 409 for a condition a retry would clear. Two kinds of SDK error stay unclassified and keep the profile's uniform retry: a response the SDK could not parse (a 2xx with a non-JSON body, typically a proxy answering with HTML) and errors raised without any provider response (a malformed tool call from the model, no output generated), which describe model behaviour a retry can change. Marking a failure transient does not buy extra attempts — the node profile still caps them.
 
@@ -118,9 +119,15 @@ The provider's own error is attached as `cause`, and `node_failed` reports the d
 
 The backend refuses a deadline its rules do not allow before a run starts, so the executor's own checks guard a graph that reached the worker another way. A period that resolves to no duration (a sign, an exponent, more than 3652500 days, or a template whose value is empty), a `route` deadline without a port, a `reject` deadline without a reject action and an unknown policy fail the node permanently with `deadline_invalid`; a template whose value the run lacks fails with `template_unresolved`, as in any other field. Tests: `src/executors/human-decision.test.ts`, "a deadline on a %s node".
 
+## A Delay step
+
+`ai-studio/delay` runs `src/executors/delay.ts`. It parks with `config.after` as its deadline, resolved and parsed as a decision step's `after` above, and returns `{ waiting: true, yieldsToFailure: true, deadline: { afterMs, onExpiry } }`. It carries no decision request, and when the period passes it completes with `{ resolvedBy: 'timer' }` on no port, so every line out of it goes on. Nobody acts on it, so a fatal failure elsewhere in the run drops its wait at once instead of keeping the run open for its period; a decision sent to it is refused by the backend, and its due time moves through the backend's due-time route.
+
+Publish and execute refuse a missing or malformed period, a fixed `0d` among them. A period from the run's data that resolves to no duration fails the step permanently with `deadline_invalid` when the run reaches it, and the message quotes the template, never the value, which the run log would show unredacted; a reference the run lacks fails with `template_unresolved`; a zero from the data waits and resolves at once. Tests: `src/executors/delay.test.ts`. The reasons are in [`delay.decision-log.md`](src/executors/delay.decision-log.md).
+
 ## Template references
 
-The AI Agent's `systemPrompt` and both sides of a Decision condition (`x`, `y`) pass through `resolveTemplate` from `@workflow-builder/execution-core` before the node runs. A reference is accepted only in the form the variable picker stores it: `{{namespace.path}}` with no whitespace inside the braces and no empty path segment, e.g. `{{nodes.writer-1.response}}`, `{{trigger.email?}}`, `{{variables.tone | default:'neutral'}}`. `{{ nodes.x }}`, `{{nodes.x }}` and `{{nodes.x? }}` fail the node as a permanent `template_malformed`; whitespace is tolerated only around the `|` and `:` of the `default` modifier. A hand-written prompt that padded the braces for readability has to drop the padding. `@workflowbuilder/temporal` exports the same resolver as `resolveTemplate`, so executors outside this repository follow the same grammar, and a change to it ships in a release of that package. The three forms, the strict-by-default reasoning and the full grammar are in the [execution-core README](../../packages/execution-core/README.md#template-references); the user-facing rule is in the [variable picker guide](../docs/src/content/docs/guides/use-variable-picker.mdx).
+The AI Agent's `systemPrompt`, both sides of a Decision condition (`x`, `y`), a decision step's deadline `after` and a Delay's `after` pass through `resolveTemplate` from `@workflow-builder/execution-core` before the node runs. A reference is accepted only in the form the variable picker stores it: `{{namespace.path}}` with no whitespace inside the braces and no empty path segment, e.g. `{{nodes.writer-1.response}}`, `{{trigger.email?}}`, `{{variables.tone | default:'neutral'}}`. `{{ nodes.x }}`, `{{nodes.x }}` and `{{nodes.x? }}` fail the node as a permanent `template_malformed`; whitespace is tolerated only around the `|` and `:` of the `default` modifier. A hand-written prompt that padded the braces for readability has to drop the padding. `@workflowbuilder/temporal` exports the same resolver as `resolveTemplate`, so executors outside this repository follow the same grammar, and a change to it ships in a release of that package. The three forms, the strict-by-default reasoning and the full grammar are in the [execution-core README](../../packages/execution-core/README.md#template-references); the user-facing rule is in the [variable picker guide](../docs/src/content/docs/guides/use-variable-picker.mdx).
 
 ## AI Agent structured output
 

@@ -1,9 +1,10 @@
-import { OptionalNodeCorner, OptionalNodeHeaderEnd, OptionalNodeOverlay } from '@workflowbuilder/sdk';
+import { OptionalNodeCorner, OptionalNodeHeaderEnd, OptionalNodeOverlay, useStore } from '@workflowbuilder/sdk';
 import { Status } from '@workflowbuilder/ui';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { delayNodeType } from '../../nodes/delay';
 import { plugin } from '../../plugin';
 import { type NodeExecutionState, resetExecution, useExecutionStore } from '../../stores/use-execution-store';
 
@@ -12,6 +13,9 @@ const setStatus = (status: NodeExecutionState['status']) =>
 
 const waiting = (sequence: number, timestamp: string) =>
   ({ type: 'node_waiting', executionId: 'run-1', nodeId: 'node-1', sequence, timestamp }) as const;
+
+const waitingUntil = (dueAt: string) => ({ ...waiting(1, '2026-11-06T08:00:00.000Z'), payload: { dueAt } });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 describe('node run status decorators', () => {
   let canvasNode: HTMLDivElement;
@@ -108,6 +112,122 @@ describe('node run status decorators', () => {
     const time = new Date('2026-11-06T10:30:00.000Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     expect(badge()?.textContent).toBe(`Waiting · since ${time}`);
+  });
+
+  describe('on a Delay', () => {
+    beforeEach(() => {
+      act(() =>
+        useStore.setState({
+          nodes: [
+            {
+              id: 'node-1',
+              position: { x: 0, y: 0 },
+              data: { type: delayNodeType, icon: 'Hourglass', properties: {} },
+            },
+          ],
+        }),
+      );
+    });
+
+    afterEach(() => {
+      act(() => useStore.setState({ nodes: [] }));
+    });
+
+    it('draws a waiting Delay as waiting until its due time, with no call for a person', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' } },
+          events: [waitingUntil('2026-11-06T08:20:00.000Z')],
+        }),
+      );
+
+      expect(badge()?.textContent).toBe(`Waiting until ${clock('2026-11-06T08:20:00.000Z')}`);
+      expect(badge()?.dataset['tone']).toBe('neutral');
+      expect(ring()?.getAttribute('data-halo')).toBeNull();
+    });
+
+    it('follows a change of the due time', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' } },
+          events: [
+            waitingUntil('2026-11-06T08:20:00.000Z'),
+            {
+              type: 'node_deadline_changed',
+              executionId: 'run-1',
+              nodeId: 'node-1',
+              sequence: 2,
+              timestamp: '2026-11-06T08:05:00.000Z',
+              payload: { dueAt: '2026-11-06T09:45:00.000Z', previousDueAt: '2026-11-06T08:20:00.000Z' },
+            },
+          ],
+        }),
+      );
+
+      expect(badge()?.textContent).toBe(`Waiting until ${clock('2026-11-06T09:45:00.000Z')}`);
+    });
+
+    it('adds the date to a due time on another day', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' } },
+          events: [waitingUntil('2026-11-09T08:00:00.000Z')],
+        }),
+      );
+      const dated = new Date('2026-11-09T08:00:00.000Z').toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      expect(badge()?.textContent).toBe(`Waiting until ${dated}`);
+    });
+
+    it('adds the year to a due time in another year', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' } },
+          events: [waitingUntil('2027-03-01T12:00:00.000Z')],
+        }),
+      );
+      const withYear = new Date('2027-03-01T12:00:00.000Z').toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      expect(badge()?.textContent).toBe(`Waiting until ${withYear}`);
+    });
+
+    it('shows its own due time while another Delay waits with a later one', () => {
+      act(() =>
+        useExecutionStore.setState({
+          nodeStates: { 'node-1': { status: 'waiting' }, 'node-2': { status: 'waiting' } },
+          events: [
+            waitingUntil('2026-11-06T08:20:00.000Z'),
+            {
+              ...waiting(2, '2026-11-06T08:01:00.000Z'),
+              nodeId: 'node-2',
+              payload: { dueAt: '2026-11-06T10:00:00.000Z' },
+            },
+          ],
+        }),
+      );
+
+      expect(badge()?.textContent).toBe(`Waiting until ${clock('2026-11-06T08:20:00.000Z')}`);
+    });
+
+    it.each([
+      ['running', 'Running'],
+      ['completed', 'Completed'],
+    ] as const)('draws a %s Delay like any other node', (status, label) => {
+      setStatus(status);
+
+      expect(badge()?.textContent).toBe(label);
+    });
   });
 
   it('veils a skipped node and gives it no indicator', () => {

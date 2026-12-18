@@ -54,6 +54,7 @@ move the commands on another, so every scenario replays on every run.
 | `<version>-deadline-expired.json`       | `start → gate ─[resumed]→ after-resume, ─[expired]→ after-expiry` | A deadline that passes with no verdict: the timer fires and `gate` completes onto `expired` with `resolvedBy: 'timer'`, so `after-expiry` runs and `after-resume` is skipped. Recorded from the event scheduler on.                                     |
 | `<version>-deadline-verdict-first.json` | the same graph, with a one-hour deadline                          | A verdict before the deadline: the timer is cancelled and never fires, `after-resume` runs and `after-expiry` is skipped. Recorded from the event scheduler on.                                                                                         |
 | `<version>-deadline-changed.json`       | the same graph, with a two-second deadline                        | A due time moved one second later while `gate` waits: the accepted `changeNodeDeadline` Update, the `node_deadline_changed` emit, the first timer cancelled and the second firing, so `after-expiry` runs. Recorded from the event scheduler on.        |
+| `<version>-delay.json`                  | `start → delay → after`                                           | A Delay nobody acts on: it waits with `yieldsToFailure` and a one-second period, its timer fires, it completes with `resolvedBy: 'timer'` and no port, and `after` runs. Recorded from the event scheduler on.                                          |
 | `<version>-branch-beside-park.json`     | `start → (gate → after, side → beyond)`                           | A branch beside a waiting node. On the event scheduler `side` and `beyond` complete while `gate` waits, then the verdict resumes `after`; the 0.4.0 recording, made on the wave runner after that release, runs `beyond` only after the verdict.        |
 
 Which runner a set replays on follows from the `wb-event-scheduler` marker in it. The released
@@ -68,7 +69,7 @@ the scheduler. Its driver sent the verdict once `gate` had written `waiting` and
 completed, since on that runner `beyond` waits for the verdict. `a history recorded before the
 event scheduler fails when the gate sends it there` replays every set without the marker on a
 bundle whose gate always answers yes, and expects exactly that file to fail with a nondeterminism
-error. `fatal-beside-park` and the deadline scenarios have no released set until the release that
+error. `fatal-beside-park`, the deadline scenarios and `delay` have no released set until the release that
 ships the scheduler records one.
 
 The cancel scenario parks its executor until the driver has cancelled the run, so the

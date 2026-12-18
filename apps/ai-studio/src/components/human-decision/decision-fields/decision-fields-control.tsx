@@ -7,11 +7,11 @@ import {
 } from '@workflowbuilder/sdk';
 import type { ControlProps, JsonFormsRendererExtension } from '@workflowbuilder/sdk';
 import { Accordion } from '@workflowbuilder/ui';
+import { useShallow } from 'zustand/react/shallow';
 
 import styles from './decision-fields-control.module.css';
 
 import { useIsRunShown } from '../../../hooks/use-is-run-shown';
-import { proposalSourceIdOf } from '../../../hooks/use-node-decision';
 import {
   type FieldMode,
   type SourceHint,
@@ -22,19 +22,28 @@ import {
   withFieldMode,
 } from '../../../utils/human-decision/decision-fields';
 import { readDecisionRequest } from '../../../utils/human-decision/decision-request';
+import { predecessorsOf, resolveProposalSource } from '../../../utils/human-decision/proposal-source';
 import { Hint, type HintVariant } from '../hint/hint';
 import { FieldModeRow } from './field-mode-row';
 
-// The backend refuses a Human task with no predecessor, so `unconnected` may say Run won't start;
+// The backend refuses a Human task with nothing to judge, so `unconnected` and `unconnectedDelay` may say Run won't start;
 // nothing refuses an empty form yet, so `noFields` promises nothing about Run.
 export const SOURCE_HINTS = {
   unconnected: {
     variant: 'neutral',
     text: "Nothing leads into this block yet. Connect a block before it - its output fields will appear here (e.g. the AI step). Run won't start until this block has an incoming connection.",
   },
+  unconnectedDelay: {
+    variant: 'neutral',
+    text: "Nothing leads into the Delays in front of this block yet. Connect a block before the first Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
+  },
   ambiguous: {
     variant: 'neutral',
     text: 'Several blocks lead into this one - keep one connection before it so its output fields appear here.',
+  },
+  ambiguousDelay: {
+    variant: 'neutral',
+    text: 'Several blocks lead into the Delays in front of this block - keep one block before them so its output fields appear here.',
   },
   noFields: {
     variant: 'warning',
@@ -47,13 +56,16 @@ export const ALL_HIDDEN_HINT = 'No field is visible to the decider. Set at least
 function DecisionFieldsControl({ data, handleChange, path, enabled, label }: ControlProps) {
   const nodeId = useSingleSelectedElement()?.node?.id;
   const request = readDecisionRequest(data);
-  const edges = useStore((state) => state.edges);
-  const predecessors = edges
-    .filter((edge) => edge.target === nodeId && edge.source !== nodeId)
-    .map((edge) => edge.source);
-  const resolved = nodeId === undefined ? undefined : proposalSourceIdOf(request?.proposalSourceNodeId, edges, nodeId);
-  // The backend refuses a declared source that is not a predecessor, so the list does not read one either.
-  const sourceId = resolved !== undefined && predecessors.includes(resolved) ? resolved : undefined;
+  const declared = request?.proposalSourceNodeId;
+  const resolution = useStore(
+    useShallow((state) =>
+      nodeId === undefined
+        ? { error: 'no_predecessor' as const }
+        : resolveProposalSource(state.nodes, state.edges, nodeId, declared),
+    ),
+  );
+  const predecessorCount = useStore((state) => (nodeId === undefined ? 0 : predecessorsOf(state.edges, nodeId).length));
+  const sourceId = resolution.sourceNodeId;
   const outputSchema = useStore((state) =>
     sourceId === undefined
       ? undefined
@@ -67,7 +79,7 @@ function DecisionFieldsControl({ data, handleChange, path, enabled, label }: Con
 
   const { schema } = request;
   const rows = fieldRows(outputSchema, schema);
-  const sourceHint = sourceHintOf(sourceId, predecessors.length, rows);
+  const sourceHint = sourceHintOf(resolution, predecessorCount, rows);
   const everyHidden = sourceHint === undefined && isEveryFieldHidden(rows, schema);
   const pick = (key: string, mode: FieldMode) =>
     handleChange(path, { ...data, schema: withFieldMode(schema, rows, key, mode) });
