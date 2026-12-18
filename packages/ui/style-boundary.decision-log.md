@@ -733,14 +733,15 @@ lock only the editor box, mirroring 5.2.
 ### 6.5 Open design items
 
 - **Background states the SDK overrides.** The conditions form gives its fields a white background
-  (`.input` in `conditions-form-field.module.css`), and the AI agent node gives its icon a gradient
-  (`.icon` in `ai-agent-node-template.module.css`). Both are SDK `className` overrides on UI components
-  whose disabled or critical states set a background with two classes. In 3.x the SDK always won, so a
-  disabled or invalid field and a disabled AI icon never showed the design system's state colour. In
-  4.0.0 they tied (5.15) and source order decided; since 5.18 the SDK rule wins in every order, as in
-  3.x. Whether to change that waits on the designer's answer to which colour is right: either exclude
-  the states in the SDK rule (`.input:not(:disabled, [aria-invalid='true'])`,
-  `.icon:not([data-disabled])`) or keep the SDK colour on purpose.
+  (`.input` in `conditions-form-field.module.css`, (1,2,3) as built). The class lands on the UI
+  Input's wrapper, whose critical, success and read-only states set a background at (1,3,0) and whose
+  disabled state sets one at (1,2,0). In 3.x the SDK always won, so a disabled or invalid field never
+  showed the design system's state colour. In 4.0.0 the disabled state tied (5.15) and source order
+  decided; since 5.18 the SDK colour wins on a disabled field in every order, while the critical,
+  success and read-only colours win over it in every order, as they did on 4.0.0. Whether the disabled
+  field should keep the SDK colour waits on the designer's answer: either exclude the state in the SDK
+  rule (`.input:not([data-disabled])`, since the wrapper carries `data-disabled`) or keep the SDK
+  colour on purpose.
 - **Values without a design-system role.** About twenty places in the SDK and UI use a primitive colour,
   another component's token or a raw value where a role token should be (save status, conditions form,
   template selector, syntax highlighting, the AI icon gradient, the variable text colour, avatar and
