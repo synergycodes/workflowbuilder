@@ -429,7 +429,8 @@ not restyle it. These still do:
 To override an editor element on purpose, use your own id plus the class written twice, for
 example `#app .workflow-builder-root.workflow-builder-root .my-node-title { … }`. It beats the SDK's
 single-class rules and every UI rule with up to two classes, in any order. Against an SDK rule with
-a state or a second class (`:hover`, `.a.b`), repeat the root class once more or use `!important`.
+more class-level selectors (classes, attributes, states such as `:hover`) than your own selector,
+add the root class once more for each extra one, or use `!important`.
 
 **Load order and versions.** Stylesheet order never decides between an SDK rule and a UI rule. The
 SDK rule wins unless the UI rule has two or more classes more than it, and that UI rule then wins
