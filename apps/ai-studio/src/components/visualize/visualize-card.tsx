@@ -11,7 +11,6 @@ import { useExecutionStore } from '../../stores/use-execution-store';
 import { type VisualizeRenderer, detectFormat } from '../../utils/detect-format';
 import { downloadPng } from '../../utils/export-visualization';
 import { extractOutputText } from '../../utils/extract-output-text';
-import { resolveProposalSource } from '../../utils/human-decision/proposal-source';
 import { CopyResultButton } from './copy-result-button';
 import { RENDERER_LABELS, getRenderer } from './renderers';
 import { VisualizeModal } from './visualize-modal';
@@ -54,6 +53,23 @@ function EmptyState({ running, skipped }: { running: boolean; skipped: boolean }
   );
 }
 
+// The first line in, followed through any Delay, which passes the run on unchanged.
+function firstSourceOf(
+  nodes: readonly { id: string; data: { type?: string } }[],
+  edges: readonly { source: string; target: string }[],
+  nodeId: string,
+): string | undefined {
+  const passed = new Set([nodeId]);
+  let sourceId = edges.find((edge) => edge.target === nodeId)?.source;
+  while (sourceId !== undefined && isDelayNode(nodes, sourceId)) {
+    if (passed.has(sourceId)) return undefined;
+    passed.add(sourceId);
+    const delayId = sourceId;
+    sourceId = edges.find((edge) => edge.target === delayId)?.source;
+  }
+  return sourceId;
+}
+
 export function VisualizeCard({ props }: Props) {
   const nodeId = props?.nodeId ?? '';
   const [isExpanded, setIsExpanded] = useState(false);
@@ -64,12 +80,7 @@ export function VisualizeCard({ props }: Props) {
   const edges = getStoreEdges();
   const node = nodes.find((entry) => entry.id === nodeId);
   const isVisualizeNode = node?.data.type === 'ai-studio/visualize';
-  const firstSourceId = edges.find((edge) => edge.target === nodeId)?.source;
-  // A Delay passes the run on unchanged, so the card shows the step in front of it, as a decision step does.
-  const sourceId =
-    firstSourceId !== undefined && isDelayNode(nodes, firstSourceId)
-      ? resolveProposalSource(nodes, edges, nodeId, firstSourceId).sourceNodeId
-      : firstSourceId;
+  const sourceId = firstSourceOf(nodes, edges, nodeId);
 
   const selfStatus = useExecutionStore((state) => state.nodeStates[nodeId]?.status);
   const sourceOutput = useExecutionStore((state) => (sourceId ? state.nodeStates[sourceId]?.output : undefined));

@@ -74,6 +74,29 @@ describe('VisualizeCard', () => {
     expect(container.textContent).toContain(REPORT);
   });
 
+  it('behind a Delay that several steps lead into, shows the first one’s output, as with no Delay', async () => {
+    await renderAfterRun(
+      [
+        node('draft', 'ai-studio/ai-agent'),
+        node('other', 'ai-studio/ai-agent'),
+        node('wait', delayNodeType),
+        node('vis', 'ai-studio/visualize'),
+      ],
+      [edge('draft', 'wait'), edge('other', 'wait'), edge('wait', 'vis')],
+    );
+
+    expect(container.textContent).toContain(REPORT);
+  });
+
+  it('behind Delays in a loop with nothing else in front, shows the empty state', async () => {
+    await renderAfterRun(
+      [node('wait', delayNodeType), node('wait-2', delayNodeType), node('vis', 'ai-studio/visualize')],
+      [edge('wait', 'wait-2'), edge('wait-2', 'wait'), edge('wait-2', 'vis')],
+    );
+
+    expect(container.textContent).toContain('The visualization appears here after you run the workflow.');
+  });
+
   it('right behind a step, shows that step’s output', async () => {
     await renderAfterRun(
       [node('draft', 'ai-studio/ai-agent'), node('vis', 'ai-studio/visualize')],
