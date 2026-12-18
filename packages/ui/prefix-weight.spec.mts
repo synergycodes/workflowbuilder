@@ -1,10 +1,10 @@
+import { selectorSpecificity } from '@csstools/selector-specificity';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import selectorParser from 'postcss-selector-parser';
 import { describe, expect, it } from 'vitest';
 
-import { selectorSpecificity } from '@csstools/selector-specificity';
 import postcss, { type Rule } from 'postcss';
-import selectorParser from 'postcss-selector-parser';
 
 import { editorPostcssPlugins } from './postcss-pipeline.mts';
 
