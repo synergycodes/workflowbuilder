@@ -293,8 +293,11 @@ A wrong value fails in two different ways:
   passes the client's header through and adds nothing of its own. A request
   whose header holds fewer entries than the value falls back to the socket
   address, so too high can look like too low until a client sends a longer
-  header. The backend tells them apart: only too high logs
-  `no client address at the trusted X-Forwarded-For position`.
+  header. The backend log helps tell them apart. Too low never logs
+  `no client address at the trusted X-Forwarded-For position`. Too high does,
+  and so do a request that reached the backend around the ingress and an entry
+  that is not an address (see the IPv6 note below). It is logged once per
+  backend start.
 
 The count holds only for requests that pass every proxy it counts. One that
 reaches `WEB_PORT` around the ingress arrives an entry short, so with
@@ -354,8 +357,8 @@ The loop cannot show two things, so check them as well:
 - A shared bucket gives the same output. Right after the loop, send one
   request from another network, a phone's hotspot for instance. It must not
   answer `429`; if it does, the two of you share a bucket. The backend log
-  says why: the warning above means the value is too high, no warning means
-  too low.
+  since the last start says why: no warning means too low; the warning means
+  too high, a request around the ingress, or an entry that is not an address.
 
 ## Security headers
 
