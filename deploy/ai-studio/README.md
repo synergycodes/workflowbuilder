@@ -11,8 +11,8 @@ any Docker host — an Azure VM, AWS, on-prem — with no cloud-specific glue.
 | `backend`     | `ai-studio-runtime`            | Hono REST + SSE event stream; calls the LLM for `/api/visualize/adapt` | internal                 |
 | `worker`      | `ai-studio-runtime`            | Temporal worker, runs the nodes; AI Agent nodes call the LLM           | internal                 |
 | `temporal`    | `temporalio/auto-setup` pinned | Workflow engine                                                        | internal                 |
-| `app-db`      | `postgres:16.15`               | Workflow snapshots + execution events                                  | internal                 |
-| `temporal-db` | `postgres:16.15`               | Temporal's own state store                                             | internal                 |
+| `app-db`      | `postgres:16.16`               | Workflow snapshots + execution events                                  | internal                 |
+| `temporal-db` | `postgres:16.16`               | Temporal's own state store                                             | internal                 |
 | `temporal-ui` | `temporalio/ui` pinned         | Debug only (`--profile debug`)                                         | `127.0.0.1:8233`         |
 
 The three Temporal rows come from
@@ -227,7 +227,9 @@ Two independent controls; both must be in place before the URL goes public:
 2. **Per-IP rate limit** (already on in this compose): defaults to 10
    executions/min and 50/day per IP, tunable via
    `RATE_LIMIT_EXECUTE_PER_MINUTE` / `RATE_LIMIT_EXECUTE_PER_DAY`. In-memory,
-   single-replica by design; counters reset on backend restart.
+   single-replica by design; counters reset on backend restart. Behind an
+   ingress it tells clients apart only once `TRUST_PROXY` is set: see
+   ["Behind a proxy"](#behind-a-proxy-trust_proxy).
 
 At the defaults, a worst case full Guardrail day costs $5; a typical
 3-LLM-call template run on Mistral Small 3.2 costs ~$0.0004.
@@ -236,18 +238,127 @@ At the defaults, a worst case full Guardrail day costs $5; a typical
 
 The `web` container speaks plain HTTP on the internal port. Pick one:
 
-- **Existing ingress** (Azure Application Gateway / Front Door, an nginx that
-  already routes your other web apps, …): point it at `WEB_PORT`, set
-  `WEB_BIND=127.0.0.1` if the ingress runs on the same host. SSE caveat: the
+- **Existing ingress** (Azure Application Gateway or Front Door, an nginx that
+  already routes your other web apps, Caddy): point it at `WEB_PORT` and make
+  it the only way in. Set `WEB_BIND=127.0.0.1` if the ingress runs on the same
+  host; otherwise let nothing but the ingress reach `WEB_PORT`. SSE caveat: the
   ingress must not buffer `/api/executions/*/stream` responses and needs a
   read timeout above 60s (the stream heartbeats every 15s).
 - **Standalone VM**: run a host-level [Caddy](https://caddyserver.com)
   (`reverse_proxy localhost:8080` — automatic Let's Encrypt, SSE-safe out of
-  the box) or certbot'd nginx in front, and firewall everything except
-  80/443.
+  the box) or certbot'd nginx in front, set `WEB_BIND=127.0.0.1`, and
+  firewall everything except 80/443.
 
 Keep 8233 (Temporal UI) and the Postgres ports unreachable from outside —
 this compose never publishes them; don't undo that.
+
+### Behind a proxy: `TRUST_PROXY`
+
+Either choice puts a proxy in front of `web`, and the rate limit has to be told.
+It needs each client's address, which behind proxies arrives in
+`X-Forwarded-For`, a header the client can write too. A proxy that handles the
+header puts its peer's address at the right end, so the backend counts
+`TRUST_PROXY` entries from the right and takes that one: the entry your
+outermost proxy wrote. Everything left of it is whatever the client sent.
+
+Set `TRUST_PROXY` in `.env` to the number of proxies in front of the backend
+that write the header, this stack's nginx included:
+
+| In front of `web`                                                                   | `TRUST_PROXY`                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Nothing                                                                             | `1` (the default)                                        |
+| Caddy, default configuration                                                        | `2`                                                      |
+| nginx that sets `X-Forwarded-For` to `$proxy_add_x_forwarded_for` or `$remote_addr` | `2`                                                      |
+| nginx that does not set it                                                          | `1` (one shared bucket) until you add the line, then `2` |
+| Azure Application Gateway                                                           | `2`                                                      |
+| Azure Front Door                                                                    | `2`                                                      |
+| Azure Front Door, then Application Gateway                                          | `3`                                                      |
+
+Ubuntu's `/etc/nginx/proxy_params` carries the `$proxy_add_x_forwarded_for`
+line, so an nginx site that includes it is covered. The nginx and Caddy rows
+were observed against this stack's nginx; the Azure rows follow Microsoft's
+documentation. For any other proxy the rule is the same: each one in front has
+to append its peer's address to the header or replace the header with it, and
+the value is how many do.
+
+A wrong value fails in two different ways:
+
+- **Too low** is safe but strict. The backend takes a proxy's address for the
+  client's, so all visitors share one bucket and are throttled together. One
+  client can then use up everyone's daily allowance, at the defaults in five
+  minutes.
+- **Too high** is not safe. The backend reads an entry the client wrote, so
+  every request can claim a new address and get a fresh bucket. Never count a
+  proxy that leaves the header alone: an nginx with no `X-Forwarded-For` line
+  passes the client's header through and adds nothing of its own. A request
+  whose header holds fewer entries than the value falls back to the socket
+  address, so too high can look like too low until a client sends a longer
+  header. The backend log helps tell them apart. Too low never logs
+  `no client address at the trusted X-Forwarded-For position`. Too high does,
+  and so do a request that reached the backend around the ingress and an entry
+  that is not an address (see the IPv6 note below). It is logged once per
+  backend start.
+
+The count holds only for requests that pass every proxy it counts. One that
+reaches `WEB_PORT` around the ingress arrives an entry short, so with
+`TRUST_PROXY=2` the backend reads the entry that client wrote. Close that path:
+`WEB_BIND=127.0.0.1` when the ingress is on the same host, a firewall rule for
+`WEB_PORT` otherwise. Make it a rule outside the host, such as a cloud network
+security group: Docker forwards published ports before ufw on the same host
+filters them.
+
+The same goes for every proxy in the count, not only the last one: each must
+accept traffic only from the proxy in front of it. With Front Door, then
+Application Gateway, and `TRUST_PROXY=3`, a client that calls the gateway
+directly arrives an entry short and picks its own bucket. Let the gateway take
+requests only from Front Door: for client traffic allow only the
+`AzureFrontDoor.Backend` service tag in the network security group of its
+subnet, keeping the
+[rules the gateway itself needs](https://learn.microsoft.com/en-us/azure/application-gateway/configuration-infrastructure#network-security-groups),
+and add a WAF custom rule that checks `X-Azure-FDID` against the ID of your
+Front Door, because the service tag covers every Front Door profile and not
+only yours.
+
+Application Gateway writes each address with its port (`203.0.113.7:51234`).
+The backend drops the port from an IPv4 address and from a bracketed IPv6 one.
+In a bare IPv6 address followed by a port nothing marks where the address
+ends, and the backend reads a wrong address or none at all. A gateway with an
+IPv6 frontend therefore needs a rewrite rule that sets
+`X-Forwarded-For` to `{var_add_x_forwarded_for_proxy}`, which writes the chain
+without ports.
+
+**Check it.** Send more requests than the per-minute limit allows, each
+claiming a different address, five entries deep so that a value up to five too
+high still reads one of them:
+
+```bash
+for i in $(seq 1 12); do
+  f="203.0.113.$i"
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+    -H 'Content-Type: application/json' -H "X-Forwarded-For: $f, $f, $f, $f, $f" \
+    -d '{}' https://<your-host>/api/workflows/check/execute
+done
+```
+
+The empty body is refused before anything runs, so the check starts no
+workflow; it does use ten of your own address's daily allowance. At the default
+of 10 a minute the answers are ten `400`s, then `429`. Twelve `400`s mean every
+forged address got its own bucket: the value is too high, or a proxy in front
+passes the header through. Where Turnstile is on, the answers before the limit
+are `403`.
+
+The loop cannot show two things, so check them as well:
+
+- Run it once from outside against `WEB_PORT` itself
+  (`http://<your-host>:8080/...`). It must not connect. If it answers, clients
+  can go around the ingress. With two proxies in front, run it against the
+  second one's own address too: it must not connect, or the proxy must refuse
+  it.
+- A shared bucket gives the same output. Right after the loop, send one
+  request from another network, a phone's hotspot for instance. It must not
+  answer `429`; if it does, the two of you share a bucket. The backend log
+  since the last start says why: no warning means too low; the warning means
+  too high, a request around the ingress, or an entry that is not an address.
 
 ## Security headers
 
@@ -285,6 +396,8 @@ Why each allowance is there, and what to change when your deployment differs:
 - **`connect-src 'self'`** holds because the SPA reaches `/api` on its own
   origin. If you set `VITE_BACKEND_URL` to another host, add that origin here
   and list the web origin in `ALLOWED_ORIGINS`, or every request is blocked.
+- **The public demo** adds `https://api.hsforms.com` to `connect-src` for its
+  contact form; the `web` image does not (see [Contact form](#contact-form)).
 - **Enterprise smart routing** (libavoid, WebAssembly) needs
   `'wasm-unsafe-eval'` added to `script-src`. The Community SDK runs no
   WebAssembly and no web workers.
@@ -315,6 +428,13 @@ has a built-in default; `.env.example` pre-fills the OpenRouter values the stack
 used before the endpoint became configurable. Leave any of them empty and the
 stack still comes up: every node type runs except AI Agent nodes, which fail
 with `ai_not_configured`.
+
+**Before deploying this version behind an ingress.** `TRUST_PROXY` was fixed
+in the compose file; it now comes from `.env` and counts proxies (see
+["Behind a proxy"](#behind-a-proxy-trust_proxy)). With nothing in front of `web`
+there is nothing to do. Behind an ingress, add `TRUST_PROXY=2`, or the value the
+table gives for your setup, before you deploy: without it the backend takes the
+ingress for the client, and all visitors share one rate-limit bucket.
 
 <a id="before-deploying-this-version"></a>
 
@@ -381,9 +501,30 @@ and `docker-compose.override.yml` from the repo to the VM, writes the VM's
 pushed as `RUNTIME_IMAGE` / `WEB_IMAGE`), and runs compose there. Because the
 tags live in `.env`, every later compose command on the VM
 (`docker compose up -d worker`, `--profile debug`) resolves the deployed
-images, not the local `ai-studio-*` build names. The VM's compose files and
+images, not the local `ai-studio-*` build names. It writes `TRUST_PROXY=2` and
+`WEB_BIND=127.0.0.1`, unlike the compose defaults: the VM's host nginx appends
+to `X-Forwarded-For` and proxies to `localhost:8080`. Repository variables of
+the same names override both. The VM's compose files and
 `.env` are both that copy — change them in the repo or the GitHub settings,
 never on the VM: the next deploy overwrites a hand edit.
+
+<a id="contact-form"></a>
+
+**Contact form (public demo only).** The workflow builds the web image from the
+`web-demo` target: `web` plus an exit-intent HubSpot contact form. It downloads
+`contact-form.js` from a `synergycodes/hubspot-contact-form` release, named by tag
+and checked against a SHA-256 (a release asset can be replaced under the same tag,
+so the sum is what fixes the file), and
+writes the `<script>` tag into `deploy/ai-studio/contact-form/` (git-ignored); the
+target copies the script next to the SPA, puts the tag into `index.html` and adds
+`https://api.hsforms.com` to `connect-src`. The ids come from the
+`HUBSPOT_PORTAL_ID` / `HUBSPOT_FORM_ID` Actions variables, the version, the sum and
+the copy from the workflow's `env`. The repo is private, so the download needs the
+`CONTACT_FORM_TOKEN` secret (read access to it). To move to a newer widget, change
+`CONTACT_FORM_VERSION` and `CONTACT_FORM_SHA256` together; the comment above them
+has the command for the sum. Compose, `pack-offline.sh` and the mirror build
+all name the `web` target, so no other deployment carries the form or the extra
+origin.
 
 Workflow data is treated as ephemeral for the public demo — losing the
 volumes is acceptable; there is nothing precious in them.
@@ -413,6 +554,10 @@ deployment; the worker README ("Temporal specifics") has the reasoning.
   grants full control of that run: reading it, stopping it, deciding for it.
 - **Single backend replica.** The rate limiter is process-local. Scaling out
   needs a shared store (Redis) — deferred to the scale-ready task.
+- **The rate limit is per address.** An IPv6 client can move within its own
+  /64 and get a fresh bucket each time. With the default `WEB_BIND` the stack
+  listens on IPv4 only, so this matters behind an ingress that accepts IPv6.
+  The provider's spend limit stays the hard ceiling.
 - **`temporalio/auto-setup` is dev-grade.** Fine for a demo; move to Temporal
   Cloud or an operated cluster for sustained load. That move is configuration
   only — see "Pointing at a different Temporal" above.

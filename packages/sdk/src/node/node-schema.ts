@@ -101,7 +101,15 @@ export type BaseNodePropertiesSchema = {
 
 export type NodeProperties = BaseNodeProperties & Record<string, unknown>;
 
-export type NodePropertiesSchema = BaseNodePropertiesSchema & Record<string, FieldSchema>;
+type NodePropertySchema = FieldSchema & {
+  /**
+   * `false` makes the form validate this property as written: a value that is one whole
+   * `{{…}}` variable reference, here or nested under it, gets no leniency. Top-level properties only.
+   */
+  variableReferences?: false;
+};
+
+export type NodePropertiesSchema = BaseNodePropertiesSchema & Record<string, NodePropertySchema>;
 
 export type NodeFieldType = FieldSchema['type'];
 

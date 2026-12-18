@@ -6,9 +6,9 @@ import type { LabelElement } from '../../../../types/labels';
 import { createTester } from '../../utils/rendering';
 
 function LabelRendererComponent({ uischema }: LabelProps) {
-  const { text, size, required, variant } = uischema as LabelElement;
+  const { text, required, variant } = uischema as LabelElement;
 
-  return <Label label={text} size={size} required={required} variant={variant} />;
+  return <Label label={text} required={required} variant={variant} />;
 }
 
 export const labelRenderer: JsonFormsRendererRegistryEntry = {

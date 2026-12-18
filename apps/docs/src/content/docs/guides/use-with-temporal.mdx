@@ -200,7 +200,7 @@ The plugin does not read the editor's diagram format, so a mapper turns nodes an
 
 - Exactly one node has `role: 'start'`, and no edge leads into it.
 - Every other node has at least one incoming edge. A node left unconnected on the canvas fails the run before any node executes.
-- The graph has no loops. A run whose graph has one fails as stalled.
+- The graph has no loops. A loop through the start node fails the run before any node executes. Any other loop fails it as stalled, but only after every node the run reaches outside the loop has executed; the nodes in and after the loop never run.
 
 Check these rules in the mapper if the editor allows such diagrams. The example blocks edges into the start node in the editor with `isValidConnection`, see its [`app.tsx`](https://github.com/synergycodes/workflowbuilder/blob/main/examples/workflow-builder-temporal/editor/src/app.tsx).
 

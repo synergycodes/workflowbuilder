@@ -8,7 +8,6 @@ import TextareaAutosize from 'react-textarea-autosize';
 
 import styles from './text-area.module.css';
 import inputSizeStyles from '@ui/shared/styles/field-control-size.module.css';
-import inputFontStyles from '@ui/shared/styles/input-font-size.module.css';
 
 export type TextAreaProps = {
   maxRows?: number;
@@ -79,7 +78,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
             required={required}
             aria-describedby={describedBy}
             aria-invalid={fieldState === 'critical' ? true : ariaInvalid}
-            className={clsx(styles['text-area'], inputFontStyles[size])}
+            className={clsx(styles['text-area'], styles[`font-${size}`])}
           />
           {suffixIcon && <span className={styles['icon']}>{suffixIcon}</span>}
           {onClear && (

@@ -10,11 +10,12 @@ import {
 import { useNodeVariables } from '../../../variables/hooks/use-node-variables';
 import type { VariableTextControlProps } from '../../types/controls';
 import { createControlRenderer } from '../../utils/rendering';
+import { toStoredText } from '../../utils/to-stored-text';
 import { ControlWrapper } from '../control-wrapper';
 
 function VariableTextControl(props: VariableTextControlProps) {
   const { data, handleChange, path, errors, enabled, uischema, schema } = props;
-  const { placeholder, variablesTypes, disabled } = uischema;
+  const { placeholder, variablesTypes, disabled, spaceAfterVariable } = uischema;
   const { type } = schema;
   const selection = useSingleSelectedElement();
   const { suggestionGroups, variablesKey } = useNodeVariables(selection?.node?.id, {
@@ -32,7 +33,7 @@ function VariableTextControl(props: VariableTextControlProps) {
 
   const onBlur = useCallback(
     (value: string) => {
-      handleChange(path, value || undefined);
+      handleChange(path, toStoredText(value));
     },
     [handleChange, path],
   );
@@ -48,6 +49,7 @@ function VariableTextControl(props: VariableTextControlProps) {
         suggestionGroups={suggestionGroups}
         hasError={errors.length > 0}
         mentionsInputProps={{ disabled: isDisabled, placeholder }}
+        mentionProps={{ appendSpaceOnAdd: spaceAfterVariable }}
       />
     </ControlWrapper>
   );

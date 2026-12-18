@@ -1,6 +1,6 @@
 /**
  * Built-in visual templates the editor ships. A palette item picks one via
- * `NodeDefinition.templateType`, and the editor renders the node with the
+ * `PaletteItem.templateType`, and the editor renders the node with the
  * matching template on the canvas and in the palette preview.
  *
  * Rendering only: `StartNode` styles a node as an entry point but does not

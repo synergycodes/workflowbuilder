@@ -1,4 +1,5 @@
-.sidebar {
+/* `:where()` leaves only the prefix's weight, so a `className` or `contentClassName` passed in overrides any of this. */
+:where(.sidebar) {
   height: min-content;
   width: auto;
   position: relative;
@@ -13,9 +14,7 @@
   padding: var(--wb-sdk-sidebar-vertical-padding) 0;
   border: 1px solid var(--wb-sdk-sidebar-border-color);
 
-  .header,
-  .footer,
-  .content {
+  :where(.header, .footer, .content) {
     box-sizing: border-box;
     width: 100%;
     display: flex;
@@ -23,17 +22,17 @@
     padding: 0 var(--wb-sdk-sidebar-horizontal-padding);
   }
 
-  .header {
+  :where(.header) {
     display: flex;
     gap: 1rem;
     margin-bottom: var(--wb-sdk-sidebar-content-gap);
 
-    &:last-child {
+    &:where(:last-child) {
       margin-bottom: 0;
     }
   }
 
-  .content {
+  :where(.content) {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
@@ -41,23 +40,23 @@
     padding-bottom: var(--wb-sdk-sidebar-content-gap);
   }
 
-  .footer {
+  :where(.footer) {
     margin-top: var(--wb-sdk-sidebar-content-gap);
     gap: var(--wb-ds-space-100);
   }
 
-  .footer-area {
+  :where(.footer-area) {
     width: 100%;
     display: flex;
     flex-direction: column;
   }
 
   /* Hides the footer area, separator included, while every direct child of `.footer` is empty. */
-  .footer-area:not(:has(> .footer > :not(:empty))) {
+  :where(.footer-area:not(:has(> .footer > :not(:empty)))) {
     display: none;
   }
 
-  &.expanded {
+  &:where(.expanded) {
     height: 100%;
     width: var(--wb-sdk-sidebar-expanded-width);
     box-sizing: border-box;

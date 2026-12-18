@@ -38,15 +38,15 @@ Select the AI model that powers this agent step. The models listed below are the
 
 ## Tools
 
-Tools give the AI agent access to external services. Each tool is a named integration the agent can invoke during its execution. Tools are configured as an array - you can add as many as needed. The presets below are examples bundled with the default configuration; you can define your own tools to match whatever services your backend integrates with.
+Tools give the AI agent access to external services. Each tool is a named integration the agent can invoke during its execution, and each one gets its own outgoing handle on the node card. Tools are configured as an array - you can add as many as needed. The list of tools to pick from is built into the SDK's `AiTools` control, so the node schema cannot change it; to offer other tools, bind the `tools` property to your own control (see [Custom JsonForms control](/guides/custom-jsonforms-control/)).
 
-| Property    | Type | Description                                         |
-| ----------- | ---- | --------------------------------------------------- |
-| Tool        | Text | Name of the tool                                    |
-| Description | Text | What the tool does (passed to the model as context) |
-| API Key     | Text | Authentication key for the tool's service           |
+| Property    | Type     | Description                                         |
+| ----------- | -------- | --------------------------------------------------- |
+| Tool        | Dropdown | One of the tools listed below                       |
+| Description | Text     | What the tool does (passed to the model as context) |
+| API Key     | Text     | Authentication key for the tool's service           |
 
-Available tool presets:
+Available tools:
 
 | Tool     | Icon               |
 | -------- | ------------------ |
@@ -75,7 +75,7 @@ This field supports referencing data from earlier nodes — see [Use Variable Pi
 
 | Property    | Type     | Description                             |
 | ----------- | -------- | --------------------------------------- |
-| Label       | Text     | Display name shown on the node card     |
+| Title       | Text     | Display name shown on the node card     |
 | Description | Text     | Short description of the node's purpose |
 | Status      | Dropdown | Active / Draft / Disabled               |
 

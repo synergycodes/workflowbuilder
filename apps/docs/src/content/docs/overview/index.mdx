@@ -1,15 +1,15 @@
 ---
 title: What Is Workflow Builder?
-description: Workflow Builder is a React SDK that gives you a production-ready workflow editor on day one. Embed drag-and-drop workflow UIs into your product. Open-source Community Edition available.
+description: 'Workflow Builder is an open-source AI workflow orchestration framework: a React workflow editor and durable execution on Temporal. Open-source Community Edition available.'
 sidebar:
   label: What is Workflow Builder?
 head:
   - tag: title
-    content: What Is Workflow Builder? — Embeddable React SDK Overview
+    content: What Is Workflow Builder? Open-Source AI Workflow Orchestration
   - tag: meta
     attrs:
       property: og:title
-      content: What Is Workflow Builder? — Embeddable React SDK Overview
+      content: What Is Workflow Builder? Open-Source AI Workflow Orchestration
 ---
 
 import { Image } from 'astro:assets';
@@ -20,11 +20,11 @@ import { STARTER_FORK_URL } from '@/config';
 
 <Image src={wbOverviewImg} alt="Workflow Builder - canvas, node palette, and properties panel" />
 
-Workflow Builder is a React SDK for building and embedding visual workflow editors into your application. It is available in open-source and enterprise editions.
+Workflow Builder is an open-source AI workflow orchestration framework. Each step is your code, an AI agent, or a person, and a run can wait for weeks. It is available in open-source and enterprise editions.
 
-It provides a ready-made workflow editor UI, including canvas, nodes, edges, layout, forms, and configuration panels, so you don't have to build workflow UX from scratch.
+Its editor, the [`@workflowbuilder/sdk`](/get-started/quick-start/wb-as-react-component/) package, is a ready-made workflow editor UI for your React app, including canvas, nodes, edges, layout, forms, and configuration panels, so you don't have to build workflow UX from scratch.
 
-The SDK is the **editor**. To run what people draw, use your own engine or the [`@workflowbuilder/temporal`](/guides/use-with-temporal/) plugin, which runs each diagram as a durable Temporal Workflow Execution. Business logic (your node executors) always stays under your control.
+To run what people draw, use the [`@workflowbuilder/temporal`](/guides/use-with-temporal/) plugin, which runs each diagram as a durable Temporal Workflow Execution, or hand the workflow JSON to your own engine. Business logic (your node executors) always stays under your control.
 
 Ready to try it? Start with the [Quick Start guide](/get-started/quick-start/standalone-app/).
 

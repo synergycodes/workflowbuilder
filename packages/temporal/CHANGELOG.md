@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0] - 2026-12-10
+
+Event Histories recorded by 0.1.0, 0.2.0, 0.3.0 and 0.3.1 still replay.
+
+### Added
+
+- `resolveTemplate(template, context)` is exported, so an executor can resolve `{{namespace.path}}` references against its `ExecutionContext` the same way the reference worker does. A reference that breaks the grammar (for example whitespace inside the braces) throws `template_malformed`, and one whose path does not exist as an own property throws `template_unresolved` unless it has a `?` or `default:` fallback; both are a `PermanentNodeExecutionError`.
+- `node_completed` carries `nextPort` when the executor returned one, and `node_failed` carries `nextPort: 'errorRoute'` when the node's `errorPolicy` is `'errorRoute'`, so a client can tell a taken edge from a pruned one. Events written by an earlier version carry neither.
+
+### Changed
+
+- The README introduces Workflow Builder as an open-source AI workflow orchestration framework instead of a React SDK.
+
+## [0.3.1] - 2026-11-16
+
+The package ships the two guides its README links to. Event Histories recorded by 0.1.0, 0.2.0 and 0.3.0 still replay.
+
+### Added
+
+- `activity-profiles.md` and `event-history-labels.md` in the package: the guides the README links to for activity timeouts, retries and node labels in Event History.
+
 ## [0.3.0] - 2026-10-30
 
 A run's status turns `running` the moment it starts, and `TemporalWorkflowEngine` recovers from a failed connection. Event Histories recorded by 0.1.0 and 0.2.0 still replay.
@@ -47,6 +68,8 @@ First release. Run Workflow Builder diagrams as durable Temporal Workflow Execut
 - `PermanentNodeExecutionError` and `TransientNodeExecutionError`: thrown from a node executor, they decide whether a failed node is retried or fails the run at once.
 - Node labels appear as activity summaries in Event History, so a run reads in the Temporal UI the way the diagram reads in the editor.
 
+[0.4.0]: https://www.npmjs.com/package/@workflowbuilder/temporal/v/0.4.0
+[0.3.1]: https://www.npmjs.com/package/@workflowbuilder/temporal/v/0.3.1
 [0.3.0]: https://www.npmjs.com/package/@workflowbuilder/temporal/v/0.3.0
 [0.2.0]: https://www.npmjs.com/package/@workflowbuilder/temporal/v/0.2.0
 [0.1.0]: https://www.npmjs.com/package/@workflowbuilder/temporal/v/0.1.0

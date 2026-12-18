@@ -15,6 +15,8 @@ export const NavButton = forwardRef<HTMLButtonElement, NavButtonProps>((buttonPr
     shape = 'square',
     size = 'm',
     suffixIcon,
+    tooltip,
+    'aria-label': ariaLabel,
     variant = 'default',
     ...props
   } = buttonProps;
@@ -30,6 +32,9 @@ export const NavButton = forwardRef<HTMLButtonElement, NavButtonProps>((buttonPr
         [styles['icon-only']]: isIconOnly,
         [styles['selected']]: selected,
       })}
+      tooltip={tooltip}
+      // Icon-only: a labelled button is named by its text, which an aria-label would replace.
+      aria-label={ariaLabel ?? (isIconOnly ? tooltip : undefined)}
       {...props}
     >
       {isIconOnly ? (

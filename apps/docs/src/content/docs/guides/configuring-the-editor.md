@@ -8,9 +8,11 @@ sidebar:
 `<WorkflowBuilder.Root>` is the main entry point of the SDK. Mount it at the top of your editor subtree with the props you need. The full type-level reference lives at [`WorkflowBuilderRoot`](/api/core/workflowbuilderroot/) under SDK API Reference; this page focuses on what each prop does and when you reach for it.
 
 ```tsx
-import { WorkflowBuilder } from '@workflowbuilder/sdk';
+import { type PaletteItemOrGroup, WorkflowBuilder } from '@workflowbuilder/sdk';
 
-<WorkflowBuilder.Root nodeTypes={[/* ... */]} integration={/* ... */} />;
+const nodeTypes: PaletteItemOrGroup[] = [];
+
+<WorkflowBuilder.Root nodeTypes={nodeTypes} integration={{ strategy: 'localStorage' }} />;
 ```
 
 ## Props reference
@@ -30,10 +32,10 @@ Every prop is optional. The **Type** column links to the auto-generated [SDK API
 | `name`              | `string`                                                                                 | Workflow name shown in the header and included in saved data.                                                                                                                                                                                                                                                                                                                                       |
 | `logo`              | `WorkflowBuilderLogo`                                                                    | Replaces the built-in editor header logo: an image URL, `{ light, dark }` per-theme URLs, or a custom element.                                                                                                                                                                                                                                                                                      |
 | `logoHref`          | `string`                                                                                 | Wraps the editor header logo (built-in or custom) in a link opened in a new tab.                                                                                                                                                                                                                                                                                                                    |
-| `layoutDirection`   | [`LayoutDirection`](/api/types/layoutdirection/)                                         | Initial flow direction, `'DOWN'` or `'RIGHT'`. Defaults to `'DOWN'`.                                                                                                                                                                                                                                                                                                                                |
+| `layoutDirection`   | [`LayoutDirection`](/api/types/layoutdirection/)                                         | Initial flow direction, `'DOWN'` or `'RIGHT'`. Defaults to `'RIGHT'`.                                                                                                                                                                                                                                                                                                                               |
 | `icons`             | [`IconSet`](/api/icons/iconset/)                                                         | Icons that node types, templates and select options refer to by name, built with `defineIcons`. Only these are bundled. Read when an icon renders: set it once, a later change does not refresh icons already on the canvas. See [Icons](#icons).                                                                                                                                                   |
-| `initialNodes`      | [`WorkflowBuilderNode[]`](/api/types/workflowbuildernode/)                               | Initial nodes for the `props` integration strategy. Defaults to `[]`. See [`props`](#props).                                                                                                                                                                                                                                                                                                        |
-| `initialEdges`      | [`WorkflowBuilderEdge[]`](/api/types/workflowbuilderedge/)                               | Initial edges for the `props` integration strategy. Defaults to `[]`. See [`props`](#props).                                                                                                                                                                                                                                                                                                        |
+| `initialNodes`      | [`WorkflowBuilderNode[]`](/api/types/workflowbuildernode/)                               | Initial nodes, used when the integration has no stored diagram (always with `props`). Defaults to `[]`. See [`props`](#props).                                                                                                                                                                                                                                                                      |
+| `initialEdges`      | [`WorkflowBuilderEdge[]`](/api/types/workflowbuilderedge/)                               | Initial edges, used when the integration has no stored diagram (always with `props`). Defaults to `[]`. See [`props`](#props).                                                                                                                                                                                                                                                                      |
 | `isValidConnection` | [`WorkflowBuilderIsValidConnection`](/api/core/workflowbuilderisvalidconnection/)        | Validate connections as the user draws them. See [Connection validation](#connection-validation).                                                                                                                                                                                                                                                                                                   |
 | `reactFlowProps`    | [`WorkflowBuilderReactFlowProps`](/api/core/workflowbuilderreactflowprops/)              | Escape hatch forwarding extra props to the underlying ReactFlow canvas. See [Advanced: ReactFlow props](#advanced-reactflow-props).                                                                                                                                                                                                                                                                 |
 | `theme`             | `'light' \| 'dark'`                                                                      | Controlled theme: the editor shows the host's value and never saves its own. Pass `onThemeChange` to follow the editor's toggle; without it the theme is pinned.                                                                                                                                                                                                                                    |
@@ -161,22 +163,21 @@ type PaletteItemOrGroup = PaletteItem | PaletteGroup;
 The SDK ships no default palette — `nodeTypes` must be supplied for the palette to have content. Each `PaletteItem` carries its own `schema` (JSON Schema) and `uischema` (JSONForms UI Schema) — those schemas drive the property panel rendered by JSONForms.
 
 ```tsx
-<WorkflowBuilder.Root
-  nodeTypes={[
-    {
-      type: 'myCustomNode',
-      label: 'My Custom Node',
-      schema: {
-        /* JSON Schema */
-      },
-      uischema: {
-        /* UI Schema */
-      },
-      // … (see PaletteItem type for the full shape)
+const nodeTypes = [
+  {
+    type: 'myCustomNode',
+    label: 'My Custom Node',
+    schema: {
+      /* JSON Schema */
     },
-  ]}
-  integration={{ strategy: 'props', onDataSave }}
-/>
+    uischema: {
+      /* UI Schema */
+    },
+    // … (see PaletteItem type for the full shape)
+  },
+];
+
+<WorkflowBuilder.Root nodeTypes={nodeTypes} integration={{ strategy: 'props', onDataSave }} />;
 ```
 
 ## Icons
@@ -238,11 +239,10 @@ By default every node uses the SDK's built-in renderer (a header with one input 
 - `edgeTemplates` maps an `edge.type` string to a React component receiving ReactFlow's `EdgeProps`. Unlike node templates, edge components need no adapter. They drop straight into ReactFlow's edge-type map.
 
 ```tsx
-<WorkflowBuilder.Root
-  nodeTypes={myNodeTypes}
-  nodeTemplates={{ webhook: WebhookNode }}
-  edgeTemplates={{ conditional: ConditionalEdge }}
-/>
+const nodeTemplates = { webhook: WebhookNode };
+const edgeTemplates = { conditional: ConditionalEdge };
+
+<WorkflowBuilder.Root nodeTypes={myNodeTypes} nodeTemplates={nodeTemplates} edgeTemplates={edgeTemplates} />;
 ```
 
 Declare both maps at module scope. Recreating them on every render busts ReactFlow's memoisation and remounts every node and edge on the canvas. For the full walkthrough (handle IDs, typed `data.properties`, overriding the built-in node categories) see [Add a custom node type](/guides/add-a-custom-node/).
@@ -266,9 +266,9 @@ type WorkflowBuilderIntegration =
 
 ### Automatic saves
 
-With every strategy the editor saves on its own twice: after a change that comes more than 10 seconds after the last successful save, and when the user closes or leaves the page. An automatic save writes only unsaved changes, meaning anything that changed the data the integration receives (nodes, edges, the workflow name, global variables, the layout direction) since the load or the last successful save. Loading, selecting and moving the viewport are not changes, so a tab the user only looked at never writes and cannot overwrite work saved in another tab. A failed save leaves the changes unsaved, and the next automatic save sends them.
+With every strategy the editor saves on its own: after a change that comes more than 10 seconds after the last successful save, when the user closes or leaves the page, and when `<WorkflowBuilder.Root>` unmounts. The last one covers a route change in a single-page app, which removes the editor without the browser's `beforeunload` event. An automatic save writes only unsaved changes, meaning anything that changed the data the integration receives (nodes, edges, the workflow name, global variables, the layout direction) since the load or the last successful save. Loading, selecting and moving the viewport are not changes, so a tab the user only looked at never writes and cannot overwrite work saved in another tab. A failed save leaves the changes unsaved, and the next automatic save sends them. The save on unmount is skipped after a render crash inside the editor, so a crashed diagram is not written. It is also skipped while another save is in progress: changes that save does not carry are lost, and so is everything it carries if it fails.
 
-`autoSave: false` turns both automatic saves off, for example in a preview or a read-only run view. The Save button and `actions.save()` still write. A change of `autoSave` after mount applies from the next automatic save.
+`autoSave: false` turns the automatic saves off, for example in a preview or a read-only run view. The Save button and `actions.save()` still write. A change of `autoSave` after mount applies from the next automatic save. A change in the same render that unmounts `<WorkflowBuilder.Root>` does not apply: the save on unmount follows the previous value.
 
 ```tsx
 <WorkflowBuilder.Root integration={{ strategy: 'props', onDataSave, autoSave: false }} />
@@ -320,11 +320,8 @@ The editor requests `load` once on mount and POSTs the diagram as JSON to `save`
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
       });
-      // The runtime renders a success snackbar on any non-empty resolution
-      // (`'success'`, `'error'`, `'alreadyStarted'` all look the same at the
-      // UI layer). Throw to surface the error snackbar instead.
-      if (!response.ok) throw new Error(`Save failed: ${response.status}`);
-      return 'success';
+      // Since 4.1, 'error' shows the error snackbar and keeps the changes unsaved.
+      return response.ok ? 'success' : 'error';
     },
   }}
 />
@@ -333,20 +330,17 @@ The editor requests `load` once on mount and POSTs the diagram as JSON to `save`
 ### `OnSaveExternal`
 
 ```ts
-type OnSaveExternal = (data: IntegrationDataFormat, savingParams?: OnSaveParams) => Promise<DidSaveStatus>;
+import type { IntegrationDataFormat } from '@workflowbuilder/sdk';
 
-type IntegrationDataFormat = {
-  name: string;
-  layoutDirection: LayoutDirection;
-  nodes: WorkflowBuilderNode[];
-  edges: WorkflowBuilderEdge[];
-};
+type OnSaveExternal = (data: IntegrationDataFormat, savingParams?: OnSaveParams) => Promise<DidSaveStatus>;
 
 type OnSaveParams = { isAutoSave?: boolean };
 type DidSaveStatus = 'success' | 'error' | 'alreadyStarted';
 ```
 
-Today the runtime treats every non-empty resolution of `onDataSave` as "the save finished", surfacing the success-style snackbar — `'success'`, `'error'`, and `'alreadyStarted'` all behave the same way at the UI level. Throw from `onDataSave` instead of resolving to `'error'` if you need an error snackbar.
+[`IntegrationDataFormat`](/api/integration/integrationdataformat/) is the diagram as saved: its name, global variables, layout direction, nodes and edges.
+
+**Since 4.1.** `'success'` marks the diagram saved. `'error'`, a thrown error or any other value is a failed save: a manual save shows the error snackbar, and the changes stay unsaved. `'alreadyStarted'` shows nothing. Do not call `save()` from `onDataSave`: awaited, it never settles; not awaited, each save starts the next one. See [Save result](/get-started/persistence/callback/#save-result).
 
 ## Load behavior
 

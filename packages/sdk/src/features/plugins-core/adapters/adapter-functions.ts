@@ -40,11 +40,11 @@ const pluginRegistryCallbacks = new Map<string, FunctionDecoratorOptions[]>();
  * Decorate a named SDK function — observe its calls or transform its
  * arguments / return value without forking.
  *
- * Common decoration targets: `'trackFutureChange'` (state-mutation tracking),
- * diagram-listener emitters, save callbacks. See the
+ * For example, decorate `'trackFutureChange'` to observe state mutations. See the
  * [Build a plugin](/docs/guides/build-a-plugin/) guide for the authoritative
- * list of decoratable functions. A function that 4.0 removed logs a warning
- * naming its replacement and registers nothing.
+ * list of decoratable functions. A name outside that list registers a decorator
+ * that never runs. A function that 4.0 removed logs a warning naming its
+ * replacement and registers nothing.
  *
  * Safe to call more than once; pass `plugin.name` to deduplicate.
  *

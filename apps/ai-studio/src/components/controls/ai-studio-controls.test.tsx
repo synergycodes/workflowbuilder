@@ -34,8 +34,14 @@ vi.mock('@workflowbuilder/sdk', async (importOriginal) => {
     [stopIcon, 'Stop'],
     [arrowCounterClockwiseIcon, 'ArrowCounterClockwise'],
   ]);
-  return { ...actual, Icon: namedIcon(namesByIcon) };
+  return {
+    ...actual,
+    Icon: namedIcon(namesByIcon),
+    useWorkflowBuilderActions: () => ({ ...actual.useWorkflowBuilderActions(), save: actions.save }),
+  };
 });
+
+const actions = vi.hoisted(() => ({ save: vi.fn() }));
 
 const address = vi.hoisted(() => ({ leaveRunView: vi.fn() }));
 vi.mock('../../utils/open-from-url/address-execution-id', async (importOriginal) => ({
@@ -61,6 +67,8 @@ const gridColor = () =>
     document.querySelector('style[data-ai-studio-canvas-grid]')?.textContent ?? '',
   )?.[1] ?? '';
 
+const latestNotice = () => useNoticesStore.getState().notices.at(-1)?.text ?? '';
+
 describe('AiStudioControls', () => {
   let container: HTMLDivElement;
   let root: ReturnType<typeof createRoot>;
@@ -74,6 +82,7 @@ describe('AiStudioControls', () => {
     startNode.exists = true;
     useNoticesStore.setState({ notices: [] });
     address.leaveRunView.mockClear();
+    actions.save.mockReset().mockResolvedValue('success');
     useStore.getState().setReadOnly(false);
     useStore.setState({ nodes: [], edges: [] });
     container = document.createElement('div');
@@ -106,9 +115,9 @@ describe('AiStudioControls', () => {
 
   const labelOf = (name: string) => buttonOf(name)?.getAttribute('aria-label');
 
-  const isVisible = () => container.firstElementChild?.classList.contains(styles['container--visible']!);
+  const urls = () => fetchMock.mock.calls.map(([url]) => url);
 
-  const panelTop = () => (container.firstElementChild as HTMLElement | null)?.style.top;
+  const isVisible = () => container.firstElementChild?.classList.contains(styles['container--visible']!);
 
   const deleteStartNode = () => {
     startNode.exists = false;
@@ -171,29 +180,59 @@ describe('AiStudioControls', () => {
     ]);
   });
 
-  it("Run on the link's workflow saves into that workflow first", async () => {
+  describe("Run on the link's workflow", () => {
     const workflow = '0b6e7d9c-4b1a-4c2e-9a3f-2f7a1d8e5c11';
-    render({ workflowId: workflow });
 
-    await clickIcon('Play');
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BACKEND_URL}/api/workflows/${workflow}/draft`);
-  });
-
-  it("Run saves the editor's clean shape, which autosave compares against, and still reads the prompt", async () => {
-    const start = supportTriageFlow.value.diagram.nodes.find((node) => node.data.isStartNode)!;
-    useStore.setState({
-      nodes: [{ ...start, selected: true, dragging: true, measured: { width: 200, height: 80 } }],
-      edges: [],
+    beforeEach(() => {
+      fetchMock.mockImplementation(async (url: string) =>
+        url.endsWith('/draft') ? jsonResponse(500, { message: 'boom' }) : jsonResponse(202, { executionId: 'exec-1' }),
+      );
+      vi.spyOn(console, 'error').mockImplementation(() => {});
     });
-    render({ workflowId: '0b6e7d9c-4b1a-4c2e-9a3f-2f7a1d8e5c11' });
 
-    await clickIcon('Play');
+    it('saves through the editor, then runs that workflow', async () => {
+      render({ workflowId: workflow });
 
-    const [draft, execute] = fetchMock.mock.calls;
-    expect(JSON.parse(String(draft?.[1]?.body)).draftJson.nodes).toEqual([{ ...start, selected: false }]);
-    expect(JSON.parse(String(execute?.[1]?.body)).triggerPayload).toEqual({
-      input: (start.data.properties as { inputPrompt: string }).inputPrompt,
+      await clickIcon('Play');
+
+      expect(actions.save).toHaveBeenCalledTimes(1);
+      expect(urls()).not.toContain(`${BACKEND_URL}/api/workflows/${workflow}/draft`);
+      expect(urls().at(-1)).toBe(`${BACKEND_URL}/api/workflows/${workflow}/execute`);
+    });
+
+    it('still sends the start node prompt with the run', async () => {
+      const start = supportTriageFlow.value.diagram.nodes.find((node) => node.data.isStartNode)!;
+      useStore.setState({ nodes: [start], edges: [] });
+      render({ workflowId: workflow });
+
+      await clickIcon('Play');
+
+      const execute = fetchMock.mock.calls.at(-1);
+      expect(JSON.parse(String(execute?.[1]?.body)).triggerPayload).toEqual({
+        input: (start.data.properties as { inputPrompt: string }).inputPrompt,
+      });
+    });
+
+    it('locks the canvas while Run waits for its save', async () => {
+      let finishSave: ((status: string) => void) | undefined;
+      actions.save.mockImplementation(() => new Promise((resolve) => (finishSave = resolve)));
+      render({ workflowId: workflow });
+
+      await clickIcon('Play');
+      expect(useStore.getState().isReadOnly).toBe(true);
+
+      await act(async () => finishSave?.('error'));
+      expect(useStore.getState().isReadOnly).toBe(false);
+    });
+
+    it('a Run whose save fails does not start and says the draft could not be saved', async () => {
+      actions.save.mockResolvedValue('error');
+      render({ workflowId: workflow });
+
+      await clickIcon('Play');
+
+      expect(urls()).not.toContain(`${BACKEND_URL}/api/workflows/${workflow}/execute`);
+      expect(latestNotice()).toBe('The run did not start: the draft could not be saved.');
     });
   });
 
@@ -345,60 +384,6 @@ describe('AiStudioControls', () => {
     act(() => resetExecution());
     expect(useStore.getState().isReadOnly).toBe(false);
     expect(gridColor()).toBe('');
-  });
-
-  describe('position', () => {
-    let bounds: HTMLDivElement;
-    let boundsTop: number;
-    const observers = new Map<Element, () => void>();
-
-    function reportResize(target: Element) {
-      const callback = observers.get(target);
-      if (!callback) throw new Error('No ResizeObserver watches this element');
-      callback();
-    }
-
-    beforeEach(() => {
-      boundsTop = 82;
-      bounds = document.createElement('div');
-      bounds.id = 'viewport-bounds';
-      bounds.getBoundingClientRect = () => ({ top: boundsTop }) as DOMRect;
-      document.body.prepend(bounds);
-      observers.clear();
-      vi.stubGlobal(
-        'ResizeObserver',
-        class {
-          private readonly targets = new Set<Element>();
-          constructor(private readonly callback: () => void) {}
-          observe(target: Element) {
-            this.targets.add(target);
-            observers.set(target, this.callback);
-          }
-          disconnect() {
-            for (const target of this.targets) observers.delete(target);
-            this.targets.clear();
-          }
-        },
-      );
-      act(() => root.unmount());
-      root = createRoot(container);
-      render();
-    });
-
-    afterEach(() => {
-      bounds.remove();
-    });
-
-    it('starts at the top of the viewport bounds, where the side panels start', () => {
-      expect(panelTop()).toBe('82px');
-    });
-
-    it('follows the panels down when the header wraps onto a second row', () => {
-      boundsTop = 118;
-      act(() => reportResize(bounds));
-
-      expect(panelTop()).toBe('118px');
-    });
   });
 
   describe('without a start node', () => {

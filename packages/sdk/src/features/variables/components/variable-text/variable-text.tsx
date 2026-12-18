@@ -1,7 +1,15 @@
 import xIcon from '@iconify-icons/ph/x';
 import { NavButton, usePortalContainer } from '@workflowbuilder/ui';
 import clsx from 'clsx';
-import { type ReactElement, type ReactNode, cloneElement, useCallback, useMemo, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  cloneElement,
+  useCallback,
+  useMemo,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Mention, type MentionDataItem, MentionsInput, type MentionsInputProps } from 'react-mentions-ts';
 
@@ -12,6 +20,7 @@ import { getNodeByIdAction } from '../../../../store-get-actions/stores/use-stor
 import { showTranslatedSnackbar } from '../../../../utils/show-translated-snackbar';
 import { VARIABLE_BRACKETS_START, VARIABLE_NODES_KEY, variableTypeInfoByType } from '../../constants';
 import { buildMentionData } from './core/build-mention-data';
+import { variableMarkupSerializer } from './core/variable-markup-serializer';
 import { OverlayAttribute } from './overlay-attribute';
 import type {
   VariableMentionData,
@@ -21,7 +30,6 @@ import type {
 } from './variable-text.types';
 
 const DEFAULT_TRIGGER = '{{';
-const DEFAULT_MARKUP = '{{__id__}}';
 const DEFAULT_TITLE = 'Variables';
 
 type MentionsInputBlurHandler = NonNullable<MentionsInputProps['onBlur']>;
@@ -261,6 +269,7 @@ export function VariableText({
   );
 
   const { onBlur: onMentionsInputBlur, ...restMentionsInputProps } = mentionsInputProps ?? {};
+  const { rows, style } = restMentionsInputProps;
 
   // `event.target.value` holds the display text (labels, "Missing node" placeholders),
   // not the `{{id}}` markup — the controlled `value` prop is the only source of truth.
@@ -274,7 +283,7 @@ export function VariableText({
 
   const {
     trigger = DEFAULT_TRIGGER,
-    markup = DEFAULT_MARKUP,
+    markup = variableMarkupSerializer,
     appendSpaceOnAdd = true,
     ...restMentionProps
   } = mentionProps ?? {};
@@ -300,6 +309,8 @@ export function VariableText({
     <MentionsInput
       suggestionsPortalHost={portal}
       {...restMentionsInputProps}
+      // The library owns the textarea's inline style, so the row count reaches the CSS through the container.
+      style={{ ...style, '--wb-variable-text-rows': rows } as CSSProperties}
       key={key}
       className={clsx(styles['container'], classNameWrapper)}
       value={value}

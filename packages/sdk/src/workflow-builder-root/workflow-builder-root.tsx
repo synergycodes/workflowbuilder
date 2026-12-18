@@ -30,9 +30,9 @@ import type {
 } from './workflow-builder-root.types';
 
 /**
- * Top-level component that wires up the Workflow Builder editor. Provides
- * the per-instance store, integration wrapper, ReactFlow context, global
- * overlay (snackbar, loader, plugin hooks), and renders either the
+ * Top-level component that wires up the Workflow Builder editor. Resets the
+ * editor store on mount, provides the integration wrapper, ReactFlow context
+ * and global overlay (snackbar, loader, plugin hooks), and renders either the
  * supplied children or `<DefaultLayout />` as a fallback.
  *
  * @example Hello world
@@ -138,7 +138,7 @@ export function WorkflowBuilderRoot({
 
   useWarnOnce(
     !!theme && !onThemeChange && builtInControls?.themeToggle !== false,
-    '[workflow-builder] `theme` is set without `onThemeChange`, so the theme toggle does nothing. Pass `onThemeChange` to follow it, or hide the toggle with `builtInControls={{ themeToggle: false }}`.',
+    '[@workflowbuilder/sdk] `theme` is set without `onThemeChange`, so the theme toggle does nothing. Pass `onThemeChange` to follow it, or hide the toggle with `builtInControls={{ themeToggle: false }}`.',
   );
 
   // Latest callback in a ref: hosts often pass an inline function, which must not re-run the effect.

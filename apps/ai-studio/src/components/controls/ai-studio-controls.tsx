@@ -1,7 +1,7 @@
 import arrowCounterClockwiseIcon from '@iconify-icons/ph/arrow-counter-clockwise';
 import playIcon from '@iconify-icons/ph/play';
 import stopIcon from '@iconify-icons/ph/stop';
-import { Icon, getStoreDataForIntegration } from '@workflowbuilder/sdk';
+import { Icon, getStoreDataForIntegration, useWorkflowBuilderActions } from '@workflowbuilder/sdk';
 import { Button, NavButton } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
@@ -10,7 +10,6 @@ import styles from './ai-studio-controls.module.css';
 
 import { useBackendExecution } from '../../hooks/use-backend-execution';
 import { useHasStartNode } from '../../hooks/use-has-start-node';
-import { usePanelTop } from '../../hooks/use-panel-top';
 import { useReadOnlyHidesCanvasGrid } from '../../hooks/use-read-only-hides-canvas-grid';
 import { useRunFitsCanvas } from '../../hooks/use-run-fits-canvas';
 import { useRunLocksCanvas } from '../../hooks/use-run-locks-canvas';
@@ -28,20 +27,19 @@ type Props = {
 export function AiStudioControls({ workflowId, isRunView }: Props) {
   // A run view shows only its run: once the run is forgotten, the page reloads onto the workflow or the local draft.
   const { executeFromCanvas, cancel, reset, status } = useBackendExecution(isRunView ? leaveRunView : undefined);
+  const { save } = useWorkflowBuilderActions();
   const hasStartNode = useHasStartNode();
   // A run outlives its trigger node, so Stop and Reset stay reachable after it is deleted.
   const shouldShowControls = hasStartNode || status !== 'idle';
   const isStopRequested = useExecutionStore((state) => state.isStopRequested);
   // A start waits for the backend; a second one meanwhile would leave two runs streaming into one view.
   const [isStarting, setIsStarting] = useState(false);
-  useRunLocksCanvas();
+  useRunLocksCanvas(isStarting);
   useRunFitsCanvas();
   useReadOnlyHidesCanvasGrid();
-  const panelTop = usePanelTop();
   const canRun = hasStartNode && !isRunView;
 
   const handleExecute = useCallback(async () => {
-    // The shape the editor's autosave sends, so its compare recognises Run's write.
     const { nodes, edges } = getStoreDataForIntegration();
 
     const startNode = nodes.find((n) => n.data.isStartNode);
@@ -50,6 +48,9 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
 
     setIsStarting(true);
     try {
+      if (workflowId && (await save()) !== 'success') {
+        throw new Error('the draft could not be saved');
+      }
       await executeFromCanvas(nodes, edges, triggerPayload, workflowId);
     } catch (error) {
       console.error('Execution failed:', error);
@@ -57,7 +58,7 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
     } finally {
       setIsStarting(false);
     }
-  }, [executeFromCanvas, workflowId]);
+  }, [executeFromCanvas, save, workflowId]);
 
   const isRunning = isRunAlive(status);
   const isDone = status !== 'idle' && !isRunning;
@@ -72,7 +73,6 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
       className={clsx(styles['container'], {
         [styles['container--visible']]: shouldShowControls,
       })}
-      style={{ top: panelTop }}
     >
       <div className={styles['panel']}>
         {isRunning || isStarting ? (
@@ -101,7 +101,6 @@ export function AiStudioControls({ workflowId, isRunView }: Props) {
         {isDoneOrStuck && !isStarting && (
           <NavButton
             size="s"
-            aria-label={resetTooltip}
             onClick={reset}
             tooltip={resetTooltip}
             prefixIcon={<Icon icon={arrowCounterClockwiseIcon} />}

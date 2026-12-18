@@ -4,7 +4,7 @@ import type { VariableType } from './variables';
 
 /**
  * Keys of `bySourceHandleType`, resolved from the handle id: `settled` always, `error` if the id contains `error`,
- * `success` otherwise. See variables-referencing-strategy.decision-log.md § 3.
+ * `success` otherwise.
  */
 export type SourceHandleType = 'settled' | 'success' | 'error';
 
@@ -57,13 +57,13 @@ export type OutputVariant =
       };
     };
 
-export type NodeSchemaOutputDefault = {
+export type NodeOutputSchemaDefault = {
   type: 'default';
   bySourceHandle?: PropertiesBySourceHandle;
   bySourceHandleType?: PropertiesBySourceHandleType;
 };
 
-export type NodeSchemaOutputVariant = {
+export type NodeOutputSchemaVariant = {
   /*
     Predefined variant depending on the value of a property. 
   */
@@ -73,7 +73,7 @@ export type NodeSchemaOutputVariant = {
 
 /**
  * The output contract of a node: what downstream nodes can reference as variables.
- * Attach it via `PaletteItem.schemaOutput`. `default` maps a JSON Schema to source handles:
+ * Attach it via `PaletteItem.outputSchema`. `default` maps a JSON Schema to source handles:
  * `bySourceHandle` by handle id, `bySourceHandleType` by handle type (`settled` for every
  * handle, `error` for ids containing `error`, `success` for the rest). A handle receives its
  * own entry plus the matching type buckets; duplicates are dropped by variable id.
@@ -81,4 +81,4 @@ export type NodeSchemaOutputVariant = {
  *
  * @category Types
  */
-export type NodeSchemaOutput = NodeSchemaOutputDefault | NodeSchemaOutputVariant;
+export type NodeOutputSchema = NodeOutputSchemaDefault | NodeOutputSchemaVariant;

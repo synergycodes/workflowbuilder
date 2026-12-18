@@ -23,14 +23,14 @@ import type { UISchema } from '@workflowbuilder/sdk';
 export const uischema: UISchema = {
   type: 'VerticalLayout',
   elements: [
-    { type: 'Text', scope: '#/properties/label' },
-    { type: 'Select', scope: '#/properties/method' },
+    { type: 'Text', scope: '#/properties/label', label: 'Title' },
+    { type: 'Select', scope: '#/properties/method', label: 'Method' },
     {
       type: 'Accordion',
       label: 'Advanced',
       elements: [
-        { type: 'Switch', scope: '#/properties/retryOnFailure' },
-        { type: 'TextArea', scope: '#/properties/headers', minRows: 3 },
+        { type: 'Switch', scope: '#/properties/retryOnFailure', label: 'Retry on failure' },
+        { type: 'TextArea', scope: '#/properties/headers', label: 'Headers', minRows: 3 },
       ],
     },
   ],

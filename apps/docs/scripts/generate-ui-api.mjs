@@ -130,7 +130,12 @@ function typeToString(t, byId, depth = 0) {
       return `${formatTypeLink(pagePath(target), t.name)}${arguments_}`;
     }
     case 'union': {
-      return t.types.map((member) => typeToString(member, byId, depth + 1)).join(' | ');
+      return t.types
+        .map((member) => {
+          const text = typeToString(member, byId, depth + 1);
+          return member.type === 'reflection' && member.declaration?.signatures ? `(${text})` : text;
+        })
+        .join(' | ');
     }
     case 'intersection': {
       return t.types.map((member) => typeToString(member, byId, depth + 1)).join(' & ');

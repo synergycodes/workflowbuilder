@@ -22,7 +22,6 @@ export type TextControlElement = Override<
   BaseControlElement,
   {
     type: 'Text';
-    inputType?: string;
   } & Pick<InputProps, 'placeholder'>
 >;
 export type TextControlProps = WBControlProps<string, TextControlElement>;
@@ -115,12 +114,15 @@ export type AiToolsControlElement = Override<
   }
 >;
 
+type VariableControlOptions = {
+  variablesTypes?: VariableType[];
+  /** Insert a space after a variable picked from the suggestions. Affects insertion only. Default: `true`. */
+  spaceAfterVariable?: boolean;
+};
+
 export type VariableTextControlElement = Override<
   BaseControlElement,
-  {
-    type: 'VariableText';
-    variablesTypes?: VariableType[];
-  } & Pick<InputProps, 'placeholder'>
+  { type: 'VariableText' } & VariableControlOptions & Pick<InputProps, 'placeholder'>
 >;
 export type VariableTextControlProps = WBControlProps<string, VariableTextControlElement>;
 
@@ -128,8 +130,10 @@ export type VariableTextAreaControlElement = Override<
   BaseControlElement,
   {
     type: 'VariableTextArea';
-    variablesTypes?: VariableType[];
-  } & Pick<TextAreaProps, 'placeholder' | 'minRows'>
+    /** Rows the field shows before it scrolls. Unlike `TextArea`, the field does not grow with its content. */
+    minRows?: number;
+  } & VariableControlOptions &
+    Pick<TextAreaProps, 'placeholder'>
 >;
 export type VariableTextAreaControlProps = WBControlProps<string, VariableTextAreaControlElement>;
 
@@ -139,7 +143,6 @@ export type MessageOnErrorControlElement = Override<
     type: 'MessageOnError';
     // The text is optional; the message can be gathered from the error
     text?: string;
-    variant?: 'info' | 'warning' | 'error';
   }
 >;
 export type MessageOnErrorProps = WBControlProps<string, MessageOnErrorControlElement>;

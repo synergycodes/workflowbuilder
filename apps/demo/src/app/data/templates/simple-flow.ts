@@ -17,6 +17,7 @@ const defaultDiagram: DiagramModel = {
             title: 'Trigger',
             subtitle: 'Initiate workflows',
             dataSource: 'Time-based Trigger',
+            type: 'timeBasedTrigger',
           },
           type: 'trigger',
           isStartNode: true,

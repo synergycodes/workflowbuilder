@@ -1,4 +1,3 @@
-import type { ItemSize } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 import type { PropsWithChildren } from 'react';
 
@@ -10,7 +9,6 @@ type Props = {
   label: string;
   className?: string;
   required?: boolean;
-  size?: ItemSize;
 };
 
 /**
@@ -21,10 +19,10 @@ type Props = {
  *
  * @category Components
  */
-export function FormControlWithLabel({ label, className, required, size = 'm', children }: PropsWithChildren<Props>) {
+export function FormControlWithLabel({ label, className, required, children }: PropsWithChildren<Props>) {
   return (
     <div className={clsx(styles['container'], { [className || '']: className })}>
-      <Label label={label} required={required} size={size} />
+      <Label label={label} required={required} />
       {children}
     </div>
   );

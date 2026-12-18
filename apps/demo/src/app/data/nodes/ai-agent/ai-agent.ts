@@ -2,8 +2,8 @@ import { NodeType } from '@workflowbuilder/sdk';
 import type { PaletteItem } from '@workflowbuilder/sdk';
 
 import { defaultPropertiesData } from './default-properties-data';
+import { outputSchema } from './output-schema';
 import { schema } from './schema';
-import { schemaOutput } from './schema-output';
 import { uischema } from './uischema';
 
 export const aiAgent: PaletteItem = {
@@ -14,6 +14,6 @@ export const aiAgent: PaletteItem = {
   templateType: NodeType.AiNode,
   defaultPropertiesData,
   schema,
-  schemaOutput,
+  outputSchema,
   uischema,
 };

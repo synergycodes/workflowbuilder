@@ -40,6 +40,12 @@ const restated: Record<string, Record<string, string[]>> = {
   'components/select/select-button/select-button.module.css': {
     '.container': ['margin: 0'],
   },
+  'shared/styles/field-control-height.module.css': {
+    '.l': ['min-height: 0'],
+    '.m': ['min-height: 0'],
+    '.s': ['min-height: 0'],
+    '.xs': ['min-height: 0'],
+  },
   'components/date-picker/date-picker.module.css': {
     '.container': ['margin: 0'],
     '.calendar :global(.rdp-day_button)': ['margin: 0', 'padding: 0', 'min-width: auto', 'min-height: auto'],

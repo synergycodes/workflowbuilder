@@ -4,6 +4,8 @@ Workflow Builder's component library: accessible, themeable React UI primitives 
 
 Developed and maintained by **[Synergy Codes](https://www.synergycodes.com/)**.
 
+Moving from 1.x to 2.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/#ui-library), which covers `@workflowbuilder/ui` 2.0.0 too.
+
 ## Quick Start: 3-Minute Guide
 
 ### 📦 Installation
@@ -23,7 +25,7 @@ yarn add @workflowbuilder/ui
 ```
 
 > **Peers &amp; dependencies.** The only peer dependencies are `react` and
-> `react-dom` (bring your own). `@base-ui/react` (pinned to `1.7.0`) is a regular
+> `react-dom` (bring your own). `@base-ui/react` (pinned to `1.9.0`) is a regular
 > dependency, so it installs automatically — no need to add it yourself. The
 > component dependencies `date-fns`, `react-day-picker`, `clsx` and the icon data
 > from `@iconify-icons/ph` are bundled into the package; `react-textarea-autosize`
@@ -56,9 +58,9 @@ import '@workflowbuilder/ui/tokens.css';
 
 Wrap the components in an element that carries the `workflow-builder-root` class and the
 `data-wb-theme` attribute (`light` or `dark`), both on the same element. The theme tokens and
-component defaults are declared there, so nothing is written to your `<html>`, and the wrapper
-paints the theme's base surface, text colour and font so the components read correctly on any
-host page:
+component defaults are declared there, so no styles are applied to your `<html>` (only the
+primitive `--wb-ds-*` token variables are declared on `:root`), and the wrapper paints the
+theme's base surface, text colour and font so the components read correctly on any host page:
 
 ```html
 <div class="workflow-builder-root" data-wb-theme="light">…</div>
@@ -74,16 +76,16 @@ class and attribute; while it is `null` the popups wait for it instead of using 
 
 ```tsx
 import { PortalContainerProvider } from '@workflowbuilder/ui';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
-export function Panel() {
+export function Panel({ children }: { children: ReactNode }) {
   const [popups, setPopups] = useState<HTMLDivElement | null>(null);
 
   return (
     <>
       <div ref={setPopups} className="workflow-builder-root" data-wb-theme="light" />
       <div className="workflow-builder-root" data-wb-theme="light">
-        <PortalContainerProvider container={popups}>{/* components */}</PortalContainerProvider>
+        <PortalContainerProvider container={popups}>{children}</PortalContainerProvider>
       </div>
     </>
   );
@@ -116,7 +118,7 @@ Forget cobbling together UI kits with diagram libraries. `@workflowbuilder/ui` p
 
 ## Customization
 
-`@workflowbuilder/ui` styles components with generated `--wb-ds-*` design tokens and exposes hand-authored `--wb-public-*` CSS variables for component-level customization.
+`@workflowbuilder/ui` styles components with generated `--wb-ds-*` design tokens and exposes hand-authored `--wb-public-*` CSS variables for component-level customization. `--wb-ds-*` names are generated from the design tokens and are not part of the supported contract: they can change in a minor release. `--wb-public-*` is the contract.
 
 Override on `.workflow-builder-root`, the element that carries `data-wb-theme`. An override on `:root`
 does not apply, because the defaults are declared on that element itself. Primitive tokens
@@ -222,6 +224,6 @@ To see components rendered live, start the documentation site with `pnpm dev:doc
 
 ## Showcase
 
-**[Workflow Builder](https://www.workflowbuilder.io/)** is a frontend-focused starter app for building workflows, offering core features, best practices, and easy backend integration for faster client delivery.
+**[Workflow Builder](https://www.workflowbuilder.io/)** is built with this library: its editor, panels and nodes are these components.
 
 https://www.workflowbuilder.io/

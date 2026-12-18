@@ -3,6 +3,7 @@ import type { OutputUnit, Schema, ValidationResult } from '@cfworker/json-schema
 import { getIsStringVariableReference } from '../../../features/variables/utils/keys/get-is-string-variable-reference';
 import { isPlainObject } from '../../object';
 import { getDateYYYYMMDD, getTimeHHmm } from '../../time-iso';
+import { encodePointerSegment } from './utils/encode-pointer-segment';
 
 export type CustomType = 'datetime' | 'date' | 'time';
 
@@ -90,15 +91,14 @@ function getValueAtPath(data: unknown, path: readonly string[]): unknown {
   return current;
 }
 
-// Same encoding as @cfworker/json-schema (not exported), so `mapOutputToErrorObjects` decodes both alike.
-const encodePointerSegment = (segment: string) => encodeURI(segment.replaceAll('~', '~0').replaceAll('/', '~1'));
-
 /**
- * Validates the custom-typed properties `splitCustomTypes` took out of the schema.
- * A present value passes as a date string (`HH:mm` for `time`) or as a single variable reference; a missing
- * one is the standard schema's `required` to report. See variable-references-and-date-types.decision-log.md § 2.
+ * Validates the custom-typed properties `splitCustomTypes` took out of the schema: a date string (`HH:mm` for
+ * `time`) or, unless opted out, a single variable reference. See variable-references-and-date-types.decision-log.md § 2.
  */
-export function getValidationForCustomTypes(fields: readonly CustomTypeField[]): (data: unknown) => ValidationResult {
+export function getValidationForCustomTypes(
+  fields: readonly CustomTypeField[],
+  propertiesWithoutReferences: ReadonlySet<string> = new Set(),
+): (data: unknown) => ValidationResult {
   return (data: unknown) => {
     const errors: OutputUnit[] = [];
 
@@ -113,8 +113,10 @@ export function getValidationForCustomTypes(fields: readonly CustomTypeField[]):
         continue;
       }
 
+      const acceptsReference = !propertiesWithoutReferences.has(path[0]);
       const isValid =
-        typeof value === 'string' && (getIsStringVariableReference(value) || getIsValidValue(type, value));
+        typeof value === 'string' &&
+        ((acceptsReference && getIsStringVariableReference(value)) || getIsValidValue(type, value));
 
       if (!isValid) {
         errors.push({

@@ -19,7 +19,7 @@ const fetchNode = {
   icon: 'PlayCircle',
   defaultPropertiesData: {},
   schema: { type: 'object', properties: {} },
-  schemaOutput: {
+  outputSchema: {
     type: 'default',
     bySourceHandleType: { settled: { type: 'object', properties: { result: { type: 'string', title: 'Result' } } } },
   },
@@ -32,7 +32,7 @@ const triggerNode = {
   icon: 'PlayCircle',
   defaultPropertiesData: {},
   schema: { type: 'object', properties: {} },
-  schemaOutput: {
+  outputSchema: {
     type: 'variant',
     variants: [
       {

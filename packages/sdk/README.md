@@ -27,14 +27,14 @@ Battle-tested in production by teams shipping AI workflow products.
 ## Install
 
 ```bash
-npm install @workflowbuilder/sdk @xyflow/react zustand
+npm install @workflowbuilder/sdk @xyflow/react@12 zustand
 ```
 
 Requires React 18 or 19. Everything else the SDK needs (JsonForms, i18next, immer, …) is a regular dependency and installs automatically. See [Peer dependencies](#peer-dependencies) below.
 
 ## Upgrading
 
-Moving from 3.x to 4.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/) for the style changes (the editor now needs a sized parent, and `--wb-*` overrides move to `.workflow-builder-root`) and the [changelog](./CHANGELOG.md) for the renamed and removed API.
+Moving from 3.x to 4.0? See the [4.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/): it covers every change that needs action, from the renamed and removed API to the style changes (the editor now needs a sized parent, and `--wb-*` overrides move to `.workflow-builder-root`).
 
 Moving from 2.3.0 to 3.0? See the [3.0 upgrade guide](https://www.workflowbuilder.io/docs/get-started/upgrade-to-3/).
 
@@ -66,7 +66,7 @@ body {
 
 The editor renders with the default layout (editor header, palette, canvas, properties panel) and persists state to `localStorage` automatically (the default `integration` strategy). The palette is empty until you pass `nodeTypes` — see [`<Root>` props](#workflowbuilderroot-props), the [Add a custom node type guide](https://www.workflowbuilder.io/docs/guides/add-a-custom-node/), and the [node schemas reference](https://www.workflowbuilder.io/docs/node-schemas/) for how to design the data and UI schemas.
 
-Copy-paste-ready node implementations live in the source repo at [`apps/demo/src/app/data/nodes/`](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes). Each folder is a self-contained node type with 4 files (`<name>.ts`, `default-properties-data.ts`, `schema.ts`, `uischema.ts`) plus an optional `schema-output.ts` that declares what downstream nodes can reference. Available examples: `trigger`, `action`, `decision`, `conditional`, `delay`, `notification`, `multi-port`, `ai-agent` — each documented on the [built-in nodes reference](https://www.workflowbuilder.io/docs/nodes/). Drop the folder into your app, import the node definition, and pass it to `nodeTypes`.
+Copy-paste-ready node definitions live in the source repo at [`apps/demo/src/app/data/nodes/`](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes). They describe steps for the editor only: nothing in the repo executes them, so a run needs an executor you write. Each folder is a self-contained node type with 4 files (`<name>.ts`, `default-properties-data.ts`, `schema.ts`, `uischema.ts`) plus an optional `output-schema.ts` that declares what downstream nodes can reference. Available examples: `trigger`, `action`, `decision`, `conditional`, `delay`, `notification` and `ai-agent`, each documented on the [built-in nodes reference](https://www.workflowbuilder.io/docs/nodes/), and `multi-port`, which also needs the [node template](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/components/multi-port-node) the demo registers through `nodeTemplates`. Drop the folder into your app, import the node definition, pass it to `nodeTypes`, and register the icons it names (see [Icons](#icons)).
 
 ## Compose a custom layout
 
@@ -162,14 +162,18 @@ If you omit `<WorkflowBuilder.EditorHeader />`, read state with [`useWorkflowBui
 | `theme`             | `'light' \| 'dark'`                | Controlled theme: the editor shows this value and never saves its own. Without `onThemeChange` the theme is pinned.                                                                                                                                                                                                                                                                                 |
 | `onThemeChange`     | `(theme: Theme) => void`           | Called with the requested theme when the user toggles it while `theme` is controlled.                                                                                                                                                                                                                                                                                                               |
 | `builtInControls`   | `BuiltInControls`                  | Hides built-in controls by key (`logo`, `folderName`, `workflowName`, `version`, `save`, `cleanUp`, `saveAsPdf`, `publish`, `readOnlyToggle`, `themeToggle`, `languageSelector`, `settings`, `workflowRename`, `export`, `import`, `templates`, `paletteToggle`, `delete`, `propertiesPanelToggle`); every key defaults to `true`. Hiding a control does not block its action or keyboard shortcut. |
-| `edgeEndpoint`      | `EdgeEndpoint`                     | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
+| `edgeEndpoint`      | `'arrow' \| 'circle' \| 'none'`    | Terminator every edge ends with at its target, in the colour of the line: `'arrow'`, `'circle'` or `'none'` (default). Covers the edge drawn while connecting and custom edges drawn with `OptionalEdgePath` / `EdgePath`; an `endpoint` set on those wins.                                                                                                                                         |
 | `children`          | `ReactNode`                        | Custom layout. Omit for the default floating-overlay layout (editor header, palette, canvas, properties panel). See [Compose a custom layout](#compose-a-custom-layout).                                                                                                                                                                                                                            |
 
 Exact prop types come from the auto-generated [`WorkflowBuilderRootProps`](https://www.workflowbuilder.io/docs/api/core/workflowbuilderrootprops/) reference. For how and when to reach for each prop, see [Configuring the editor](https://www.workflowbuilder.io/docs/guides/configuring-the-editor/).
 
 ## Icons
 
-Node types, templates and select options name their icon (`icon: 'Lightning'`). Register the icons your data names, one file per icon from any `@iconify-icons/*` set, and only those are bundled:
+Node types, templates and select options name their icon (`icon: 'Lightning'`). Register the icons your data names, one file per icon from any `@iconify-icons/*` set, and only those are bundled. The icon set is a separate package, so install the one you use:
+
+```bash
+npm install @iconify-icons/ph
+```
 
 ```tsx
 import lightningIcon from '@iconify-icons/ph/lightning';
@@ -207,6 +211,12 @@ Pick one of three strategies via the `integration` prop.
 />
 ```
 
+Every strategy saves automatically: after a change that comes more than 10 seconds after the last successful save or the initial load, when the tab closes, and when `<WorkflowBuilder.Root>` unmounts. Automatic saves write only unsaved changes and wait for the initial load. They run from `<WorkflowBuilder.Root>`, so a custom layout without the editor header saves too. `autoSave: false` turns all three off, while the Save button and `save()` from `useWorkflowBuilderActions()` still write:
+
+```tsx
+<WorkflowBuilder.Root integration={{ strategy: 'props', onDataSave, autoSave: false }} />
+```
+
 Full guide: [Persistence strategies on the docs site](https://www.workflowbuilder.io/docs/get-started/persistence/callback/).
 
 ## Plugins
@@ -214,7 +224,7 @@ Full guide: [Persistence strategies on the docs site](https://www.workflowbuilde
 The SDK exposes three extension points. Pass plugin functions to the `plugins` prop:
 
 - **Component decorators** (`registerComponentDecorator`). Inject UI into named slots: `OptionalAppChildren`, `OptionalEdgeProperties`, `OptionalHooks` (invisible provider slot), `OptionalNodeContent` (receives `nodeId`), and on canvas nodes only `OptionalNodeOverlay`, `OptionalNodeCorner` (holds the validation `Status`; a `wrapper` decorator can replace it), `OptionalNodeHeaderEnd` and `OptionalNodeFooter`, all receiving `nodeId`; a custom node template renders these four itself. `OptionalEdgePath` wraps the path of every built-in edge and receives `EdgePathProps`; a `wrapper` decorator renders it with `runState` / `lineType` to show a run, and with `tone` next to `runState` to change the colour of that run state; a `modifyProps` decorator sets `endpoint` to override the Root's `edgeEndpoint` for one edge without dropping other wrappers, and a custom edge renders `OptionalEdgePath` to get the same states. The editor header, the palette and the properties panel have no slots; own UI there uses the `…Content` components (see [The built-in interface](#the-built-in-interface-state-actions-and-your-own-ui) below). A decorator on a slot that 4.0 removed logs a warning naming its replacement and renders nothing.
-- **Function decorators** (`registerFunctionDecorator`). Observe or wrap SDK internals (e.g. `trackFutureChange`) before / after / wrapping the call. The workflow menu's Export and Import items are not one of them: add items next to them with `WorkflowMenuItem` and hide `export` / `import` through `builtInControls`.
+- **Function decorators** (`registerFunctionDecorator`). Run your code before or after SDK internals (e.g. `trackFutureChange`). The workflow menu's Export and Import items are not one of them: add items next to them with `WorkflowMenuItem` and hide `export` / `import` through `builtInControls`.
 - **Translations** (`registerPluginTranslation`). Extend i18next keys with plugin-specific strings.
 
 ```tsx
@@ -256,6 +266,8 @@ What only your app can do reaches the editor header the same way: `EditorHeaderC
 Each `…Content` component also takes an optional `place`, `'before'` (the default) or `'after'`, to stand before or after the area's whole built-in group instead of only before it, as a block that never lands between two built-in controls.
 
 Hiding a control never removes what it does: the action and its keyboard shortcut (if any) stay available, so anywhere else that offers the same command keeps working.
+
+`Button` in the example below comes from `@workflowbuilder/ui`, a separate package: `npm install @workflowbuilder/ui`.
 
 ```tsx
 import {
@@ -347,6 +359,8 @@ The editor exposes a small set of CSS custom properties for top-level styling. O
 
 Available tokens: `--wb-public-background-color`, `--wb-public-canvas-grid-color` (the canvas dot grid; `transparent` hides it), `--wb-public-transition`, `--wb-public-font-family`, `--wb-public-font-family-mono`, plus scrollbar styling (`--wb-public-scroll-width`, `--wb-public-scroll-radius`, `--wb-public-scroll-thumb-color`, `--wb-public-scroll-track-color`), the snackbar stack's position (`--wb-public-snackbar-offset-bottom`, a CSS length from the viewport bottom to the lowest snackbar, default `20px`), the default layout's outer spacing (`--wb-public-layout-spacing`, the gap between the canvas edge, the header and the side panels, a CSS length with a unit, default `0.75rem`) and the edge hit area (`--wb-public-edge-hit-width`, a unitless width in flow units, default `12`; `20` restores the hit area before 4.0). `--wb-public-font-family` controls the builder root and the Poppins-backed type roles; the proportional `wb-text-code` role remains Inter. `--wb-public-font-family-mono` controls `wb-text-code-mono` and the syntax editor.
 
+The editor also writes one variable you read and never set: `--wb-public-editor-header-bottom` on the Root element, the distance in pixels from the Root's top to the header's bottom edge, so an overlay you place under the header follows it when it wraps. It is `0px` without the header or while the header is hidden.
+
 Overrides on `:root` are ignored, except for primitive design tokens such as `--wb-ds-colors-*` and `--wb-ds-space-*`. Keep those on `:root`: the canvas geometry tokens read the spacing, size and radius primitives there, so a primitive set on `.workflow-builder-root` does not reach node and edge geometry. Custom layouts passed as Root children and the editor's own popups inherit the overrides; content that a host or plugin portals elsewhere does not, because CSS variables follow DOM ancestry, not the React tree.
 
 To theme the editor from your own variables, keep them on `:root` and bridge them on the editor's element. They flow in by inheritance and follow your theme switches:
@@ -363,12 +377,13 @@ To theme the editor from your own variables, keep them on `:root` and bridge the
 
 Deeper color and spacing customization goes through the generated `--wb-ds-*` design-token layer from `@workflowbuilder/ui`. Hand-authored overrides use `--wb-public-*`. The UI Library's component pages include generated CSS-variable tables for component-local UI overrides. Full guide: [Design system and customization](https://www.workflowbuilder.io/docs/overview/features/design-system-and-customization/).
 
-**Prefix ownership.** The Workflow Builder namespace has three families. `--wb-ds-*` variables come from the Figma design-token export, `--wb-sdk-*` variables are private SDK implementation details, and `--wb-public-*` variables are the supported customization contract shared by `@workflowbuilder/ui` and `@workflowbuilder/sdk`. Every `var(--…)` in workspace CSS is validated in continuous integration (CI) against the set of names that actually exist (stylelint, see `packages/tokens/README.md`).
+**Prefix ownership.** The Workflow Builder namespace has three families. `--wb-ds-*` variables come from the Figma design-token export, `--wb-sdk-*` variables are private SDK implementation details, and `--wb-public-*` variables are the supported customization contract shared by `@workflowbuilder/ui` and `@workflowbuilder/sdk`. `--wb-ds-*` names are not part of that contract: they are generated from the design tokens and can change in a minor release. Every `var(--…)` in workspace CSS is validated in continuous integration (CI) against the set of names that actually exist.
 
 ## CSS boundary
 
-`@workflowbuilder/sdk/style.css` styles only the editor. It sets nothing on `<html>` or
-`<body>`, and every rule is scoped to `.workflow-builder-root`.
+`@workflowbuilder/sdk/style.css` styles only the editor. It applies no styles to `<html>` or
+`<body>`: only the `--wb-ds-*` token variables are declared on `:root`, and every rule is
+scoped to `.workflow-builder-root`.
 
 **Give the editor a sized parent.** The editor fills its container, so the container needs a
 height or the editor renders 0px tall. A full-window host adds:
@@ -426,7 +441,7 @@ Mount one `<WorkflowBuilder.Root>` per page. Plugin / JsonForms / i18n registrie
 
 ## TypeScript
 
-`dist/index.d.ts` ships with all required types inlined: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed.
+`dist/index.d.ts` ships the SDK's types: icon names (`WBIcon`), domain types (`WorkflowBuilderNode`, `WorkflowBuilderEdge`, `NodeData`, `DiagramModel`, `PaletteItemOrGroup`, `TemplateModel`, …), plugin contracts, and integration types. No extra `@types/*` package needed. The file has two imports that do not resolve from the package; TypeScript reports them only with `skipLibCheck: false`, so keep `skipLibCheck: true`.
 
 Full API reference: <https://www.workflowbuilder.io/docs/api/core/workflowbuilder/>.
 

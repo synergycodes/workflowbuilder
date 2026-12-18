@@ -9,6 +9,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { libInjectCss } from 'vite-plugin-lib-inject-css';
 
 import { combineCssBundle } from './combine-css-bundle.mts';
+import { rewriteDeclarationExtensions } from './declaration-extensions.mts';
 import { DEFAULTS_LAYER } from './postcss-layer-root-defaults.mts';
 import { editorPostcssPlugins } from './postcss-pipeline.mts';
 
@@ -138,7 +139,11 @@ export default defineConfig({
     libInjectCss(),
     // A stray *.spec.mts in the ts program stalls this build for 15+ minutes
     // with no output - keep every spec shape excluded.
-    dts({ entryRoot: 'src', exclude: ['**/*.spec.{ts,tsx,mts}', 'vitest.setup.ts', '**/test-utils.ts'] }),
+    dts({
+      entryRoot: 'src',
+      exclude: ['**/*.spec.{ts,tsx,mts}', 'vitest.setup.ts', '**/test-utils.ts'],
+      afterBuild: rewriteDeclarationExtensions,
+    }),
     copyTokenStyles(),
     combineCssBundle(rootDirectory),
     ...(process.env.BUNDLE_STATS ? bundleStatsPlugins() : []),

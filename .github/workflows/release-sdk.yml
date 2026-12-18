@@ -22,20 +22,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code (at tag)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: true
           fetch-depth: 0 # full history so changesets can read CHANGELOG context
 
       - name: Set up Node.js
         # No `registry-url:` here on purpose. setup-node's registry-url writes
-        # an .npmrc with `_authToken=${NODE_AUTH_TOKEN}` and exports
-        # NODE_AUTH_TOKEN as the literal sentinel `XXXXX-XXXXX-XXXXX-XXXXX`.
-        # npm/pnpm then send that sentinel as a bearer token and skip OIDC
-        # entirely, so the publish PUT comes back as 404. Node 24 ships npm
-        # 11.x which performs the Trusted Publisher OIDC exchange natively
-        # when no token is configured.
-        uses: actions/setup-node@v4
+        # an .npmrc with `_authToken=${NODE_AUTH_TOKEN}`, and a configured
+        # token keeps npm from the Trusted Publisher OIDC exchange. Node 24
+        # ships npm 11.x, which performs that exchange natively when no token
+        # is configured.
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 

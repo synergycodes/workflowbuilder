@@ -1,21 +1,23 @@
 ---
 title: Built-in Nodes Overview
-description: Production-ready node types that ship with Workflow Builder, covering triggers, actions, branching, delays, notifications, and AI agents.
+description: Built-in node types that ship with Workflow Builder, covering triggers, actions, branching, delays, notifications, and AI agents.
 sidebar:
   order: 0
 ---
 
-Workflow Builder ships with several production-ready node types that cover the most common workflow patterns. Each node comes with a full configuration UI, validation, and JSON serialization - ready to use as-is in your application.
+Workflow Builder ships with several built-in node types that cover the most common workflow patterns. Each node comes with a full configuration UI, validation, and JSON serialization. A node type describes a step in the editor; what the step does when a run reaches it is the executor you write.
 
 | Node                            | Purpose                                                                    |
 | ------------------------------- | -------------------------------------------------------------------------- |
 | [Trigger](./trigger/)           | Starts a workflow in response to an event, schedule, or condition          |
 | [Action](./action/)             | Executes a task such as sending email, calling an API, or running a script |
-| [Conditional](./conditional/)   | Splits the workflow into two branches based on a true/false condition      |
+| [Conditional](./conditional/)   | Evaluates a true/false condition that later steps can act on               |
 | [Decision](./decision/)         | Routes the workflow to one of several named branches                       |
 | [Delay](./delay/)               | Pauses the workflow for a fixed, dynamic, or conditional duration          |
 | [Notification](./notification/) | Sends a notification through email, SMS, push, webhook, or Slack           |
 | [AI Agent](./ai-agent/)         | Delegates a step to an AI model with tool access                           |
+
+These are editor node types from the demo app, not exports of the SDK. To use one, copy its folder from [`apps/demo/src/app/data/nodes/`](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes) into your app, pass the definition in `nodeTypes`, and register the icons it names. The reference worker in the repository runs a separate set, the AI Studio node types, so for the nodes in this table you write the executor yourself.
 
 ## Fully customizable
 

@@ -6,22 +6,28 @@
   --wb-public-button-icon-padding-xs: var(--wb-ds-space-75);
 }
 
+/* A floor, not a width: in S and XS the padding and the 14px icon add up to less than the height. */
 .xl {
+  min-width: var(--wb-public-button-height-xl);
   padding: var(--wb-public-button-icon-padding-xl);
 }
 
 .l {
+  min-width: var(--wb-public-button-height-l);
   padding: var(--wb-public-button-icon-padding-l);
 }
 
 .m {
+  min-width: var(--wb-public-button-height-m);
   padding: var(--wb-public-button-icon-padding-m);
 }
 
 .s {
+  min-width: var(--wb-public-button-height-s);
   padding: var(--wb-public-button-icon-padding-s);
 }
 
 .xs {
+  min-width: var(--wb-public-button-height-xs);
   padding: var(--wb-public-button-icon-padding-xs);
 }

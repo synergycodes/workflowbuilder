@@ -18,10 +18,10 @@ const fetchDefinition = {
   icon: 'PlayCircle',
   defaultPropertiesData: {},
   schema: { type: 'object', properties: {} },
-  schemaOutput: { type: 'default', bySourceHandle: {} },
+  outputSchema: { type: 'default', bySourceHandle: {} },
 } as unknown as PaletteItem;
 
-const bareDefinition = { ...fetchDefinition, type: 'bare', label: 'Bare', schemaOutput: undefined } as PaletteItem;
+const bareDefinition = { ...fetchDefinition, type: 'bare', label: 'Bare', outputSchema: undefined } as PaletteItem;
 
 type NodeOptions = { type?: string; label?: string; icon?: string };
 

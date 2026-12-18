@@ -15,6 +15,8 @@ below.
 now it reached consumers only bundled inside the SDK, so its version line starts here and
 is independent of the SDK's.
 
+To go on from 3.0 to 4.0, read [Upgrade to 4.0](/get-started/upgrade-to-4/) after this page.
+
 ## What replaced the bundled library
 
 Version 2.3.0 bundled `@synergycodes/overflow-ui@1.0.0-beta.27`, built on MUI, Mantine and

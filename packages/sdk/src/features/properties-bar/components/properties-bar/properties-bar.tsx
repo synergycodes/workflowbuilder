@@ -42,6 +42,7 @@ function PropertiesBarComponent(props: WorkflowBuilderPropertiesPanelProps) {
   const { t } = useTranslation();
   const isPropertiesBarOpen = useStore((state) => state.isPropertiesPanelOpen);
   const setIsPropertiesBarOpen = useStore((state) => state.setPropertiesPanelOpen);
+  const isReadOnly = useStore((state) => state.isReadOnly);
   const isDeleteVisible = useIsBuiltInControlVisible('delete');
 
   const isExpanded = !!selection && isPropertiesBarOpen;
@@ -104,7 +105,7 @@ function PropertiesBarComponent(props: WorkflowBuilderPropertiesPanelProps) {
         <>
           <AreaTarget area="propertiesPanelFooter" />
           {isDeleteVisible && onDeleteClick && (
-            <Button onClick={onDeleteClick} variant="ghost-critical">
+            <Button onClick={onDeleteClick} variant="ghost-critical" disabled={isReadOnly}>
               {selection?.node ? deleteNodeLabel : deleteEdgeLabel}
             </Button>
           )}

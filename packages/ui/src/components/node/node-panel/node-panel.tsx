@@ -8,9 +8,9 @@ type Props = {
   /** Whether the node panel is selected */
   selected: boolean;
   /**
-   * Renders the node in its disabled state (muted surface, text and icon,
-   * no hover). Used for node types that cannot be added right now, for
-   * example palette entries in read-only mode.
+   * Renders the node in its disabled state (muted surface, no hover). Used for
+   * node types that cannot be added right now, for example palette entries in
+   * read-only mode.
    */
   disabled?: boolean;
   /** The content of the node panel */

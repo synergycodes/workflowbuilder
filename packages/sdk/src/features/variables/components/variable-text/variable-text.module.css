@@ -45,6 +45,7 @@
 }
 
 .input {
+  /* Not yet the Body S and exact height of the UI fields (follow-up: variable-text-body-typography). */
   composes: wb-text-label-m from global;
   position: relative;
   z-index: 1;
@@ -251,6 +252,12 @@
   white-space: pre-wrap;
   word-wrap: break-word;
   resize: vertical;
+  overflow-y: auto;
+}
+
+.multiLine .input[rows] {
+  /* stylelint-disable-next-line csstools/value-no-unknown-custom-properties -- set from `rows` in variable-text.tsx */
+  min-height: calc(var(--wb-variable-text-rows) * 1lh + 2 * var(--wb-ds-space-125));
 }
 
 .multiLine .highlighter {
@@ -261,4 +268,6 @@
 .multiLine .input,
 .multiLine .highlighter {
   line-height: 170%;
+  /* Same gutter on both layers keeps their widths equal, so the highlights wrap like the text */
+  scrollbar-gutter: stable;
 }

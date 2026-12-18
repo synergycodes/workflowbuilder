@@ -46,6 +46,8 @@ Theming is done by overriding CSS custom properties on `.workflow-builder-root`,
 }
 ```
 
+The space, size and radius primitives (`--wb-ds-space-*`, `--wb-ds-size-*`, `--wb-ds-radius-*`) are the exception: the canvas tokens read them on `:root`, so override them there.
+
 Both light and dark mode tokens are defined separately, so you can customize each theme independently. Use a component's `--wb-public-*` variables when a change should not affect the shared token system.
 
 ## Light and dark mode

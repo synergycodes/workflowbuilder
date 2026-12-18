@@ -59,10 +59,10 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
               variableType: 'time',
               scope: scope('properties.timeSchedule.properties.starts.properties.time'),
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
             },
@@ -86,10 +86,10 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
               variableType: 'time',
               scope: scope('properties.timeSchedule.properties.ends.properties.time'),
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
             },
@@ -105,10 +105,10 @@ const timeBasedTriggerProperties: PaletteItem<TriggerNodeSchema>['uischema'] = {
               scope: scope('properties.timeSchedule.properties.frequency'),
               options: frequencyOptions,
               rule: {
-                effect: 'SHOW',
+                effect: 'HIDE',
                 condition: {
                   scope: scope('properties.timeSchedule.properties.allDay'),
-                  schema: { const: false },
+                  schema: { const: true },
                 },
               },
             },

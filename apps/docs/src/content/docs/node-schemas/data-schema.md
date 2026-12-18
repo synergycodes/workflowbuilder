@@ -52,7 +52,7 @@ Three primitive shapes, three date and time shapes and two composites cover ever
 | `type`                           | TypeScript | Typical control                   | Notes                                                                                 |
 | -------------------------------- | ---------- | --------------------------------- | ------------------------------------------------------------------------------------- |
 | `'string'`                       | `string`   | `Text`, `Select`                  | Default for free-text input. Adds `format` for validation.                            |
-| `'number'`                       | `number`   | (custom)                          | Use `minimum` / `maximum` for bounds.                                                 |
+| `'number'`                       | `number`   | `Text`, `VariableDynamic`         | Use `minimum` / `maximum` for bounds.                                                 |
 | `'boolean'`                      | `boolean`  | `Switch`                          | Two-state on/off.                                                                     |
 | `'date'`, `'datetime'`, `'time'` | `string`   | `VariableDynamic`                 | Zone-less wall time: `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`, `HH:mm`. Validated by the SDK. |
 | `'array'`                        | `T[]`      | `DynamicConditions`, `AiTools`, … | `items` describes one element shape (always an object).                               |
@@ -98,6 +98,16 @@ For "value must be one of a fixed list", reach for the SDK's `options` array on 
 
 Validation runs on every edit; failures populate `NodeData.properties.errors` and surface in the property panel via the per-field error indicator. Override or suppress that indicator with `errorIndicatorEnabled: false` on the matching uischema control.
 
+**Since 4.1.** Blank text is not stored as written: `VariableText` and `VariableTextArea` store no value and `TextArea` stores `''`.
+
+A value that is one whole `{{…}}` variable reference passes these checks in the form, because its value is known only at run time.
+
+**Since 4.1.** For a property your executor reads as written, without resolving references, set `variableReferences: false` on its top-level schema: the form then validates a reference in it, or nested under it, like any other text. To keep authors from inserting variables there, use a `Text` control in the uischema: it has no variable picker.
+
+```ts
+slug: { type: 'string', pattern: '^[a-z-]+$', variableReferences: false },
+```
+
 For conditional shape changes (e.g. _if `method === 'POST'`, then `body` is required_), use the standard JSON Schema `if` / `then` / `else` keywords inside `allOf` — see [`NodeSchema`](/api/types/nodeschema/) for the supported subset.
 
 ## Pairing with `uischema.ts`
@@ -136,7 +146,7 @@ export const schema = {
 [`statusOptions`](/api/utilities/statusoptions/) — the three canonical statuses (`active` / `draft` / `disabled`) with matching status icons. Use it as the `options` array on a `status: { type: 'string' }` field.
 
 ```ts
-import { sharedProperties, statusOptions } from '@workflowbuilder/sdk';
+import { type NodeSchema, sharedProperties, statusOptions } from '@workflowbuilder/sdk';
 
 const schema = {
   properties: {
@@ -153,10 +163,10 @@ const schema = {
 
 [`generalInformation`](/api/utilities/generalinformation/) — pre-built `Accordion` rendering Title / Status / Description for the three fields above. Drop it as a top-level element inside your node's `uischema.elements`.
 
-[`globalControls`](/api/utilities/globalcontrols/) — UISchema fragments rendered on every node regardless of type (today: the missing-previous-variable error slot used by the validation plugin). Spread the array into your node's top-level `elements` so the diagnostic surface stays consistent across node types.
+[`globalControls`](/api/utilities/globalcontrols/) - UISchema fragments rendered on every node regardless of type (today: one `MessageOnError` slot that shows any message you put in the node's `properties.customErrors` with `instancePath: '/customError'`). Spread the array into your node's top-level `elements` so the diagnostic surface stays consistent across node types.
 
 ```ts
-import { generalInformation, globalControls } from '@workflowbuilder/sdk';
+import { type UISchema, generalInformation, globalControls } from '@workflowbuilder/sdk';
 
 export const uischema: UISchema = {
   type: 'VerticalLayout',

@@ -8,7 +8,7 @@ import type { PaletteGroup, PaletteItem as PaletteItemType } from '../../../../n
 import { PaletteItem } from './palette-item';
 
 type PaletteItemsProps = {
-  onDragStart: (event: DragEvent) => void;
+  onDragStart: (event: DragEvent, type: string) => void;
   onPointerDown: (type: string) => void;
   items: (PaletteItemType | PaletteGroup)[];
   isDisabled?: boolean;

@@ -145,3 +145,97 @@ describe('workflowBuilderValidator date, datetime and time types', () => {
     expect(check(whenSchema('date', false), {}).valid).toBe(true);
   });
 });
+
+describe('workflowBuilderValidator variableReferences: false', () => {
+  it.each([
+    ['a string with a pattern', { type: 'string', pattern: '^[a-z]+$' }, '{{global.slug}}', 'pattern'],
+    ['a string array', { type: 'array', items: { type: 'string', format: 'email' } }, ['{{global.email}}'], 'format'],
+    [
+      'an object',
+      { type: 'object', properties: { url: { type: 'string', format: 'uri' } } },
+      { url: '{{global.url}}' },
+      'format',
+    ],
+    ['a date', { type: 'date' }, '{{global.day}}', 'type'],
+  ])('keeps the reference error of %s that opts out', (_, schema, value, keyword) => {
+    expect(check(noteSchema({ ...schema, variableReferences: false }), { note: value })).toEqual({
+      valid: false,
+      keywords: expect.arrayContaining([keyword]),
+    });
+    expect(check(noteSchema(schema), { note: value }).valid).toBe(true);
+  });
+
+  it.each([
+    [
+      'a string named after the keyword',
+      { format: { type: 'string' }, email: { type: 'string', format: 'email', variableReferences: false } },
+      { format: '{{global.f}}', email: '{{global.e}}' },
+      'format',
+    ],
+    [
+      'a `type` property',
+      { type: { type: 'string' }, count: { type: 'number', variableReferences: false } },
+      { type: '{{global.kind}}', count: '{{nodes.a.n}}' },
+      'type',
+    ],
+    [
+      'a string named after a nested required property',
+      {
+        url: { type: 'string' },
+        config: {
+          type: 'object',
+          properties: { url: { type: 'string' } },
+          required: ['url'],
+          variableReferences: false,
+        },
+      },
+      { url: '{{global.u}}', config: {} },
+      'required',
+    ],
+    [
+      'an array named after a nested property',
+      {
+        url: { type: 'array', items: { type: 'string', format: 'uri' } },
+        config: { type: 'object', properties: { url: { type: 'string', format: 'uri' } }, variableReferences: false },
+      },
+      { url: ['{{global.u}}'], config: { url: '{{global.c}}' } },
+      'format',
+    ],
+  ])('keeps the errors of an opted-out property when a reference sits in %s', (_, properties, data, keyword) => {
+    expect(check({ type: 'object', properties }, data)).toEqual({
+      valid: false,
+      keywords: expect.arrayContaining([keyword]),
+    });
+  });
+
+  it.each(['reply draft', 'a/b', 'a~b', '100%', 'zażółć'])(
+    'an opted-out property named %j keeps its errors when a sibling holds a reference',
+    (name) => {
+      const properties = {
+        format: { type: 'string' },
+        [name]: { type: 'string', format: 'email', variableReferences: false },
+      };
+
+      expect(check({ type: 'object', properties }, { format: '{{global.f}}', [name]: '{{global.e}}' })).toEqual({
+        valid: false,
+        keywords: expect.arrayContaining(['format']),
+      });
+    },
+  );
+
+  it('a date nested under an opted-out property is validated as written', () => {
+    const note = { type: 'object', properties: { day: { type: 'date' } } };
+
+    expect(check(noteSchema({ ...note, variableReferences: false }), { note: { day: '{{global.day}}' } }).valid).toBe(
+      false,
+    );
+    expect(check(noteSchema(note), { note: { day: '{{global.day}}' } }).valid).toBe(true);
+  });
+
+  it('adds no error to an opted-out property with a valid plain value or no value', () => {
+    const schema = noteSchema({ type: 'string', pattern: '^[a-z]+$', variableReferences: false }, false);
+
+    expect(check(schema, { note: 'abc' }).valid).toBe(true);
+    expect(check(schema, {}).valid).toBe(true);
+  });
+});
