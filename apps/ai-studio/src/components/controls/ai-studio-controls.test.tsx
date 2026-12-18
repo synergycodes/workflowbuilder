@@ -245,6 +245,17 @@ describe('AiStudioControls', () => {
       expect(noticeTexts()).toEqual([`The run did not start: step wait, after: ${PERIOD_MESSAGE}.`]);
     });
 
+    it('names an untitled step by its id when its title is only spaces', async () => {
+      act(() => useStore.setState({ nodes: [labelledNode('start', 'Start'), labelledNode('wait', '   ')] as never }));
+      fetchMock.mockImplementation(
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+      );
+
+      await clickIcon('Play');
+
+      expect(noticeTexts()).toEqual([`The run did not start: step wait, after: ${PERIOD_MESSAGE}.`]);
+    });
+
     it('counts the issues after the first', async () => {
       fetchMock.mockImplementation(
         refusingExecute(

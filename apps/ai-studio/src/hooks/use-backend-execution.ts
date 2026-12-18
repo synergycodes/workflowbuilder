@@ -10,6 +10,7 @@ import {
   setExecutionStarted,
   useExecutionStore,
 } from '../stores/use-execution-store';
+import { hasText } from '../utils/has-text';
 import { syncExecutionIdToAddress } from '../utils/open-from-url/address-execution-id';
 
 // A proxy 404 is not JSON, and only the backend's own code means the server forgot the run.
@@ -42,7 +43,7 @@ type IssueDetail = { path?: unknown; message?: unknown };
 
 function labelOf(node: unknown): string | undefined {
   const label = (node as { data?: { properties?: { label?: unknown } } } | undefined)?.data?.properties?.label;
-  return typeof label === 'string' && label !== '' ? label : undefined;
+  return hasText(label) ? label : undefined;
 }
 
 function stepName(nodes: unknown[], index: number): string | undefined {
