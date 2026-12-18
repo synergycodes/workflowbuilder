@@ -156,7 +156,7 @@ Run diagrams on the Temporal you already operate, self-hosted or Temporal Cloud.
 npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @temporalio/client @temporalio/workflow @temporalio/plugin
 ```
 
-Requires Node.js 20.3 or newer, ESM. Tested against the `1.23` line of the Temporal TypeScript SDK.
+Requires Node.js 20.3 or newer, ESM. Tested against the `1.28` line of the Temporal TypeScript SDK.
 
 Declare your node types, then register one executor per node type and a store for run events:
 
@@ -215,7 +215,7 @@ The [package README](./packages/temporal/README.md) has the full worker and clie
 
 Paths B and C run this repository locally and share these requirements and the preflight check below. Paths A and D need neither.
 
-- pnpm `10.17.0`: `npm i -g pnpm@10.17.0`. It fetches Node `22.12.0` on its own (`useNodeVersion` in `pnpm-workspace.yaml`), so no Node version manager is needed. Both versions are pinned in `package.json`. Do not use corepack: the one bundled with Node 22 cannot load pnpm 10 (`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`).
+- pnpm `10.17.0`: `npm i -g pnpm@10.17.0`. It fetches Node `26.15.1` on its own (`useNodeVersion` in `pnpm-workspace.yaml`), so no Node version manager is needed. Both versions are pinned in `package.json`. Do not use corepack: Node 26 no longer bundles it, and the one in Node 22 cannot load pnpm 10 (`ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`).
 - Docker Desktop. Only required for Path C.
 
 Works the same on macOS, Linux, and Windows. No platform-specific steps.

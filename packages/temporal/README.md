@@ -11,7 +11,7 @@ Run [Workflow Builder](https://www.workflowbuilder.io) diagrams as durable [Temp
 - **Guide:** <https://www.workflowbuilder.io/docs/guides/use-with-temporal/>
 - **Sample:** <https://github.com/synergycodes/workflowbuilder/tree/main/examples/workflow-builder-temporal>
 - **Live demo:** <https://aistudio.workflowbuilder.io/>, AI Studio running on this plugin
-- **Requires:** Node.js 20.3 or newer, ESM. Tested on every pull request against the `1.23` line of the Temporal TypeScript SDK, and weekly against its newest release.
+- **Requires:** Node.js 20.3 or newer, ESM. Tested on every pull request against the `1.28` line of the Temporal TypeScript SDK, and weekly against its newest release.
 - **Status:** pre-1.0. The API may still move between minor versions, see [Versioning and replay](#versioning-and-replay).
 
 Workflow Builder is an open-source AI workflow orchestration framework. Its editor, `@workflowbuilder/sdk`, is a React package, and what people draw on the editor's canvas is a diagram: a JSON graph of typed nodes and edges. This package runs that graph on Temporal. A diagram becomes one Workflow Execution and each node becomes an Activity, so retries, timeouts, cancellation and full Event History come from Temporal. Each node activity carries the node's label as its Summary, so Event History reads like the diagram. It is a Temporal Plugin: it registers the activities that execute a graph and ships the workflow-side runner you re-export from your own workflows module.
@@ -32,7 +32,7 @@ npm install @workflowbuilder/temporal @temporalio/worker @temporalio/activity @t
 
 The `@temporalio/*` packages are peer dependencies, as in Temporal's own plugins, and **all of them have to be one version**. Temporal's packages pin each other exactly, so a different version of one installs second copies of the others. Listing them explicitly, at the version your worker uses, is what keeps a package manager from resolving a newer one for this package alone.
 
-A backend that only starts and cancels runs uses `@temporalio/client` at run time, but declare the other peers too, at the same version, so the package manager does not pick its own. `@temporalio/worker` is the one it may leave out, and it is an optional peer for exactly that reason. This release is tested against the `1.23` line.
+A backend that only starts and cancels runs uses `@temporalio/client` at run time, but declare the other peers too, at the same version, so the package manager does not pick its own. `@temporalio/worker` is the one it may leave out, and it is an optional peer for exactly that reason. This release is tested against the `1.28` line.
 
 ## Worker
 
@@ -179,6 +179,10 @@ const { error } = await engine.resolveNode({
 });
 ```
 
+On Node.js 25 and newer, `lazyClient` needs Temporal SDK 1.27 or newer to connect over TLS to an IP address such as `10.0.0.5:7233`. Older Node.js versions, host names and the Worker's own connection have no such limit.
+
+For an IP address on those Node.js versions, pass a private CA as `tls.serverRootCACertificate` or through `NODE_EXTRA_CA_CERTS`. `lazyClient` does not read `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` or the OpenSSL CA store there.
+
 The engine and the worker default to the same task queue (`workflow-execution`). Override it in both places together, or leave both alone.
 
 ## What the plugin does not do
@@ -259,7 +263,7 @@ This package hands Temporal:
 - The arguments of every `updateStatus` call, including the `errorMessage` of a failed run and the `outcome` a verdict declares.
 - The payload of every `emitEvent` call `runGraph` makes. This is the only one that `execution-core` redacts first.
 - The Temporal Summary of every labelled node activity, taken from `node.label` and clamped (see [`event-history-labels.md`](https://github.com/synergycodes/workflowbuilder/blob/main/packages/temporal/event-history-labels.md)).
-- Every failure: the error's message, type and stack, and the run's own final failure. A classified error also carries a `NodeErrorEnvelope` in `details` and the original error in `cause`.
+- Every failure: the error's message, type and stack, and the run's own final failure. From Temporal SDK 1.24 it also carries the error's whole `cause` chain, and `node_failed` and the run's `errorMessage` show the deepest message in it. A classified error also carries a `NodeErrorEnvelope` in `details` and, with any SDK version, the original error in `cause`.
 
 ### Secrets
 

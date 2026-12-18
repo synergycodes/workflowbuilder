@@ -15,7 +15,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@temporalio/testing": "catalog:",
-    "@types/node": "^22.12.0",
+    "@types/node": "^26.6.12",
     "postgres": "^3.4.11"
   }
 }

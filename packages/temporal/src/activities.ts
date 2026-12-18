@@ -28,10 +28,9 @@ function currentAttempt(): number {
   }
 }
 
-// Unclassified: rethrown as-is, so the SDK wraps it exactly as before. Classified:
-// an ApplicationFailure — `nonRetryable` is what the server honours, and the code
-// and attempt ride in `details` because the SDK's own conversion keeps only the
-// message and type. The original stays on `cause` for its stack in Event History.
+// Unclassified: rethrown as-is; from 1.24 the SDK keeps its `cause`, so node_failed shows the
+// deepest message. Classified: an ApplicationFailure, because the server honours `nonRetryable`.
+// `details` carry the code and attempt the SDK would drop, `cause` the original error's stack.
 export function mapExecutorError(error: unknown, attempt: number): unknown {
   const classification = classifyNodeError(error);
   if (classification === undefined) {

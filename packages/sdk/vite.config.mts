@@ -174,5 +174,7 @@ export default defineConfig(({ command }) => ({
   test: {
     globals: true,
     environment: 'jsdom',
+    // Node 25+ has its own localStorage, undefined by default, and Vitest 3 keeps it over jsdom's.
+    poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
   },
 }));

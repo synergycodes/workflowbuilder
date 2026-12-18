@@ -150,4 +150,17 @@ describe('error classification across the activity boundary', () => {
     expect(attempts).toBe(DEFAULT_NODE_ACTIVITY_PROFILE.retry.maximumAttempts);
     expect(nodeFailedPayload(store)).toEqual({ error: { message: 'Unclassified failure' } });
   }, 60_000);
+
+  it('an unclassified throw with a cause reports the message of the cause', async () => {
+    const { store } = await run(
+      'unclassified-cause',
+      () => new Error('CRM lookup failed', { cause: new Error('connect ECONNREFUSED 10.0.0.9:5432') }),
+    );
+
+    expect(nodeFailedPayload(store)).toEqual({ error: { message: 'connect ECONNREFUSED 10.0.0.9:5432' } });
+    expect(store.statuses.at(-1)).toMatchObject({
+      status: 'failed',
+      errorMessage: 'connect ECONNREFUSED 10.0.0.9:5432',
+    });
+  }, 60_000);
 });

@@ -38,7 +38,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Enable Corepack
         run: npm i -g corepack@latest
@@ -83,7 +83,8 @@ jobs:
 
       - name: Test
         id: test
-        run: pnpm --filter @workflowbuilder/temporal test
+        # The second package holds the real TLS handshake tests of the plugin's lazyClient.
+        run: pnpm --filter @workflowbuilder/temporal --filter @workflow-builder/temporal-connection test
 
       - name: Build
         id: build

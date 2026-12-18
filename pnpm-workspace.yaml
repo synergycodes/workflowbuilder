@@ -41,5 +41,5 @@ catalog:
   'ai': ^7.1.3
   '@ai-sdk/openai-compatible': ^3.0.102
 
-useNodeVersion: 22.12.0
+useNodeVersion: 26.15.1
 engineStrict: true
