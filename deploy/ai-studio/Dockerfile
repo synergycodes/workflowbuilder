@@ -11,7 +11,7 @@
 # This step and `pnpm fetch` are the two that need the registry. Both mount an optional
 # `npmrc` secret, so a build can use a registry mirror without baking its token into a
 # layer (README "Air-gapped / offline install").
-FROM node:26.15.0-bookworm-slim AS base
+FROM node:26.15.1-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm \
     PATH="/pnpm:$PATH" \
     # husky needs the .git dir that the build context excludes

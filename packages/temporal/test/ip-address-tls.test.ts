@@ -5,7 +5,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { supportIpAddressOverTls } from '../src/client/ip-address-tls';
 
 const NODE_24 = '24.24.0';
-const NODE_26 = '26.15.0';
+const NODE_26 = '26.15.1';
 const CA = Buffer.from('private CA');
 
 // Added in Node 22.15 and 22.19.
