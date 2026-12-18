@@ -810,6 +810,37 @@ was fixed and measured again after; the runs live in that app's results log and 
 Not covered by the host app: the decision, AI-agent and start node templates, the conditions form and
 the syntax-highlighter node. The in-repo apps' test suites cover their behaviour.
 
+**Load order, for 5.18 (18.12.2026).** Four one-off runs, not committed. The first two walk the demo with
+one driver through its states; every pass compares the full computed style of every editor element and
+pseudo-element, unforced and with hover, hover and active, and focus forced. The driver skips a state
+that matches no new rule, so its state count differs from the first measurement's.
+
+- **Old prefix against new.** The demo from `main` at the branch point, in a separate working copy,
+  against the branch tip: 378 passes over 95 states, 216,608 element records. No difference comes from
+  the stylesheets. The variable text module's generated class names differ, because the file changed,
+  with equal values. A dropped canvas node in 21 states and Ace's bracket marker in the import modal
+  differed in the first pass; run again, only the marker differs, and its own inline position differs
+  with it.
+- **UI stylesheet appended.** The tip, with the combined UI stylesheet appended last in one step and a
+  leading comment, so the browser does not share one parsed sheet between the two copies: 381 passes
+  over 96 states, no computed difference and no winner change with a different value. Four winner
+  changes with equal values remain, all between two UI rules (6.9). The same run on `main` differs in
+  361 of 381 passes: default nodes grow from 60px to 68px, through the two ties named in 5.18.
+- **Packed tarballs.** The SDK and UI tarballs packed from the tip, in a production build of a scratch
+  Vite app outside the repository, with a page that imports `@workflowbuilder/ui/index.css` after
+  `@workflowbuilder/sdk/style.css` against the same app without that import. Over three states (template
+  selector, Simple Workflow, a node selected with the palette and the properties panel open), every
+  default node is 60px on both pages. Of 2.6 million computed values, the only differences are 22
+  variables that only the UI import defines: avatar, badge label and radio, which the SDK does not
+  bundle.
+- **AI Studio.** The elements the nine page-ID overrides reach, on the Refund Review template while a
+  run waits for a decision, through the end-to-end stack: 0 of 30,189 computed values differ between
+  `main` and the tip.
+
+Not covered: UI rules the demo never matches (247 of 536, among them avatar, badge label and radio, and
+most field, chip and checkbox states), and the external host app named above, which is left to its
+owner.
+
 What keeps the boundary from here on is in the repo: the checker (4.8) on every `build:lib` and PR;
 the plugin specs; `prefix-strength.spec.mts`, `prefix-weight.spec.mts` and the SDK's
 `postcss-pipeline.spec.mts` on real files; the SDK's `hand-written-prefix.spec.mts` and
