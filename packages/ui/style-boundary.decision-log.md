@@ -654,8 +654,9 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   `prefix-weight.spec.mts` asserts the lead by computed specificity on real files.
 - **Defaults:** inside `@layer wb-ui.base` the later declaration of a name wins, so the SDK declares
   no default the UI declares (it had `--wb-public-transition`); `packages/sdk/layered-defaults.spec.mts`
-  enforces it. SDK 4.x goes with `@workflowbuilder/ui` 2.x; with any other version, token and
-  variable defaults follow whichever copy loads later.
+  enforces it. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release; when the app's own copy is a
+  different version, what both copies declare under the same selector (token and variable defaults,
+  the `wb-text-*` typography classes) follows whichever copy loads later.
 - **Why no weight spares the host:** a host's `#app .workflow-builder-root .x` and a UI rule with two
   classes both weigh (1,2,0). No SDK weight sits above one and not above the other, so any fix that
   works by construction also takes the host's one-ID tie with it.
