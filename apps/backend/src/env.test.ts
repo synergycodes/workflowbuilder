@@ -66,25 +66,35 @@ describe('local defaults', () => {
 });
 
 describe('TRUST_PROXY', () => {
-  // Decides whether X-Forwarded-For is believed, so only the exact string opts in:
-  // anything else must leave the rate limiter keying on the socket address.
-  it.each(['true'])('trusts the proxy on %s', async (value) => {
+  it.each([
+    { value: 'true', proxies: 1 },
+    { value: '1', proxies: 1 },
+    { value: '2', proxies: 2 },
+    { value: '3', proxies: 3 },
+  ])('trusts $proxies on $value', async ({ value, proxies }) => {
     const env = await loadEnv({ TRUST_PROXY: value });
 
-    expect(env.TRUST_PROXY).toBe(true);
+    expect(env.TRUST_PROXY).toBe(proxies);
   });
 
-  it.each(['TRUE', 'True', '1', 'yes', ''])('does not trust the proxy on %s', async (value) => {
+  it.each(['false', '0', ''])('trusts no proxy on "%s"', async (value) => {
     const env = await loadEnv({ TRUST_PROXY: value });
 
-    expect(env.TRUST_PROXY).toBe(false);
+    expect(env.TRUST_PROXY).toBe(0);
   });
 
-  it('does not trust the proxy when unset', async () => {
+  it('trusts no proxy when unset', async () => {
     const env = await loadEnv({});
 
-    expect(env.TRUST_PROXY).toBe(false);
+    expect(env.TRUST_PROXY).toBe(0);
   });
+
+  it.each(['TRUE', 'True', 'yes', '-1', '+1', '1.5', '1e1', ' 2', 'two', '01', '00', '99999999999999999999999'])(
+    'refuses "%s"',
+    async (value) => {
+      await expect(loadEnv({ TRUST_PROXY: value })).rejects.toThrow(/TRUST_PROXY/);
+    },
+  );
 });
 
 describe('execute rate limits', () => {
