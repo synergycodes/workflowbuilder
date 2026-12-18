@@ -86,8 +86,8 @@
   }
 }
 
-/* The page id: the `wb-text-*` role on the same element is scoped in 4.0 and outweighs a plain class. */
-:global(#root .workflow-builder-root) .toggle {
+/* Over the `wb-text-*` role; outweighs SDK single-class rules and UI rules with up to two classes, in any order. */
+:global(#root .workflow-builder-root.workflow-builder-root) .toggle {
   font-size: var(--wb-ds-font-size-162);
   line-height: 1;
 }
@@ -110,8 +110,8 @@
   transform: rotate(180deg);
 }
 
-/* The page id: the Chip's own variant rule is scoped in 4.0 and outweighs a plain class. */
-:global(#root .workflow-builder-root) .chip {
+/* Over the Chip's own variant rule, in any load order. */
+:global(#root .workflow-builder-root.workflow-builder-root) .chip {
   color: var(--ai-studio-status-color--tone);
   background: color-mix(in srgb, var(--ai-studio-status-color--tone), transparent 88%);
 }
@@ -196,16 +196,16 @@
   white-space: pre-line;
 }
 
-:global(#root .workflow-builder-root) .title,
-:global(#root .workflow-builder-root) .message {
+:global(#root .workflow-builder-root.workflow-builder-root) .title,
+:global(#root .workflow-builder-root.workflow-builder-root) .message {
   line-height: 1.45;
 }
 
-:global(#root .workflow-builder-root) .title {
+:global(#root .workflow-builder-root.workflow-builder-root) .title {
   font-weight: 500;
 }
 
-:global(#root .workflow-builder-root) .message {
+:global(#root .workflow-builder-root.workflow-builder-root) .message {
   font-size: var(--wb-ds-font-size-137);
 }
 
@@ -248,7 +248,7 @@
   }
 }
 
-:global(#root .workflow-builder-root) .row--failed .title {
+:global(#root .workflow-builder-root.workflow-builder-root) .row--failed .title {
   font-weight: 700;
 }
 

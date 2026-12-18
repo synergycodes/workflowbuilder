@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
 
 import {
+  HEAD,
   type PrefixStrength,
   scopePrefixPlugin,
   startsWithBareRoot,
@@ -11,10 +12,26 @@ import {
 
 const VENDORED = /node_modules[\\/](react-day-picker|@xyflow)[\\/]/;
 
+const HAND_WRITTEN_FORMS = [
+  { name: 'in the descendant form', selector: (head: string) => `${head} :where(svg[fill='currentColor'])` },
+  { name: 'glued to the shell class', selector: (head: string) => `${head}.workflow-builder-root-shell` },
+  { name: 'glued to the popup container class', selector: (head: string) => `${head}.wb-portal` },
+  { name: 'glued to an attribute', selector: (head: string) => `${head}[data-wb-theme='dark']` },
+  { name: 'glued to :where()', selector: (head: string) => `${head}:where(.workflow-builder-root)` },
+];
+
 async function run(css: string, strength: PrefixStrength, from = '/fake/component.module.css'): Promise<string> {
   const result = await postcss([scopePrefixPlugin({ strength, vendoredFiles: VENDORED })]).process(css, { from });
   return result.css;
 }
+
+describe.each(['ui', 'sdk'] as const)('postcss-scope-prefix on a selector with the %s head', (strength) => {
+  it.each(HAND_WRITTEN_FORMS)('leaves it untouched $name', async ({ selector }) => {
+    const css = `${selector(HEAD[strength])} { color: red }`;
+    expect(await run(css, 'ui')).toBe(css);
+    expect(await run(css, 'sdk')).toBe(css);
+  });
+});
 
 describe('postcss-scope-prefix base styles', () => {
   it('keeps a hand-written :where() behind the prefix, so the rule weighs only the prefix', async () => {
@@ -64,7 +81,9 @@ describe('postcss-scope-prefix include', () => {
 
   it('prefixes a file inside include', async () => {
     const result = await postcss([plugin]).process('.panel { color: red }', { from: '/x/sdk/src/panel.module.css' });
-    expect(result.css).toBe(String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`);
+    expect(result.css).toBe(
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`,
+    );
   });
 
   it('leaves a file outside include untouched', async () => {
@@ -82,7 +101,7 @@ describe('postcss-scope-prefix', () => {
 
   it('uses the SDK strength', async () => {
     expect(await run('.panel { color: red }', 'sdk')).toBe(
-      String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`,
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`,
     );
   });
 
@@ -99,13 +118,13 @@ describe('postcss-scope-prefix', () => {
 
   it('prefixes a variable-only component rule so it keeps pace with its base rule', async () => {
     expect(await run("[data-wb-theme='dark'] .warning { --c: red }", 'sdk')).toBe(
-      String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root[data-wb-theme='dark'] .warning { --c: red }`,
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root[data-wb-theme='dark'] .warning { --c: red }`,
     );
   });
 
   it('compounds a painting rule on the bare themed box', async () => {
     expect(await run("[data-wb-theme='dark'] { color-scheme: dark }", 'sdk')).toBe(
-      String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root[data-wb-theme='dark'] { color-scheme: dark }`,
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root[data-wb-theme='dark'] { color-scheme: dark }`,
     );
   });
 
@@ -132,7 +151,7 @@ describe('postcss-scope-prefix', () => {
 
   it('handles top-level :global() and selector lists', async () => {
     expect(await run(':global(.ace_tooltip), .b { display: none }', 'sdk')).toBe(
-      String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root :global(.ace_tooltip), :is(#\#, .workflow-builder-root).workflow-builder-root .b { display: none }`,
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root :global(.ace_tooltip), :is(x x x#\#, .workflow-builder-root).workflow-builder-root .b { display: none }`,
     );
   });
 
@@ -150,7 +169,7 @@ describe('postcss-scope-prefix', () => {
   it('skips the scoped resets and keeps a hand-glued box rule', async () => {
     const reset = '.workflow-builder-root button { cursor: pointer }';
     expect(await run(reset, 'sdk')).toBe(reset);
-    const glued = String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root-shell { position: relative }`;
+    const glued = String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root-shell { position: relative }`;
     expect(await run(glued, 'sdk')).toBe(glued);
   });
 
@@ -160,5 +179,21 @@ describe('postcss-scope-prefix', () => {
     );
     await expect(run('.wb-portal { display: contents }', 'sdk')).rejects.toThrow(/names the editor box/);
     await expect(run('.workflow-builder-root ~ div { color: red }', 'sdk')).rejects.toThrow(/names the editor box/);
+  });
+
+  it('prefixes a selector whose head runs the SDK element names together, since it is no head', async () => {
+    const mangled = String.raw`:is(xxx#\#, .workflow-builder-root).workflow-builder-root-shell { color: red }`;
+    expect(await run(mangled, 'sdk')).toBe(
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root ${mangled}`,
+    );
+  });
+
+  it('shows the glued form of the rung being built in that error', async () => {
+    await expect(run('.wb-portal { display: contents }', 'sdk')).rejects.toThrow(
+      String.raw`:is(x x x#\#, .workflow-builder-root).<class>`,
+    );
+    await expect(run('.wb-portal { display: contents }', 'ui')).rejects.toThrow(
+      String.raw`:is(#\#, .workflow-builder-root).<class>`,
+    );
   });
 });

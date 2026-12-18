@@ -26,7 +26,7 @@ describe("editorPostcssPlugins('sdk') on real paths", () => {
     expect(fs.existsSync(file)).toBe(true);
 
     expect(await firstSelector('.x { color: red }', file)).toBe(
-      String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root .x`,
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .x`,
     );
   });
 

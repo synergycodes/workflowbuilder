@@ -69,6 +69,10 @@ keep `:root` for design tokens; the build only wraps them in the layer
 (`postcss-layer-root-defaults.mts` for component CSS, the token-copy transform in
 `vite.config.mts` for the generated token files).
 
+Inside the layer the later declaration of a name wins, so a default the SDK and the UI both
+declared would follow whichever copy of the UI CSS loads later. The SDK therefore declares no
+default the UI declares; `packages/sdk/layered-defaults.spec.mts` enforces it.
+
 ## Why painting rules are unlayered
 
 A layered rule loses to every unlayered rule on the page, so a host reset (`button { all: unset }`,
@@ -79,26 +83,36 @@ rules win by specificity instead.
 
 `postcss-scope-prefix.mts` prefixes every selector at build time:
 
-| Source                                     | Prefix                                                    | Added weight                     |
-| ------------------------------------------ | --------------------------------------------------------- | -------------------------------- |
-| Vendored CSS (react-day-picker, `@xyflow`) | `:where(.workflow-builder-root) `                         | (0,0,0)                          |
-| Base styles (`:where()` written in source) | `:is(#\#, .workflow-builder-root) :where(…)`              | (1,0,0), own selector weightless |
-| UI components                              | `:is(#\#, .workflow-builder-root) `                       | (1,0,0)                          |
-| SDK modules                                | `:is(#\#, .workflow-builder-root).workflow-builder-root ` | (1,1,0)                          |
+| Source                                     | Prefix                                                         | Added weight                     |
+| ------------------------------------------ | -------------------------------------------------------------- | -------------------------------- |
+| Vendored CSS (react-day-picker, `@xyflow`) | `:where(.workflow-builder-root) `                              | (0,0,0)                          |
+| Base styles (`:where()` written in source) | `:is(#\#, .workflow-builder-root) :where(…)`                   | (1,0,0), own selector weightless |
+| UI components                              | `:is(#\#, .workflow-builder-root) `                            | (1,0,0)                          |
+| SDK modules                                | `:is(x x x#\#, .workflow-builder-root).workflow-builder-root ` | (1,1,3)                          |
 
 `#\#` (the id `#`) is a made-up id: `:is()` takes the weight of its heaviest argument, so the rule
 gets an id's weight while only the class has to match. It is chosen so no page carries it; a word
 such as `wb` (the 4.0 previews used `#wb`) could be a host's real id and pull host markup in. The ladder makes vendored CSS lose to our
-theming, base styles lose to every component rule, and UI rules lose to SDK overrides, without
-depending on stylesheet order. Host rules without an id or `!important` lose to all but the
+theming and base styles lose to every component rule, without depending on stylesheet order;
+between UI rules and SDK overrides, weight decides as described below, never stylesheet order. Host rules without an id or `!important` lose to all but the
 vendored rules.
 
+The SDK head's first argument, `x x x#\#`, matches nothing, like `#\#`, and adds three
+element-level selectors to the class the SDK prefix already leads by. An app whose own copy of
+`@workflowbuilder/ui` loads after the SDK's stylesheet re-declares every UI rule later in the page,
+so a tie between an SDK rule and a UI rule would go to the UI. With the lead, stylesheet order
+never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule has two or
+more classes more than it, and that UI rule then wins in any order too. The lead is enough while no
+UI selector has three element-level selectors; the built-CSS checker reports one that does
+(`built-css-pitfalls.md`, "Element-heavy UI selector").
+
 The plugin leaves alone: rules inside `@layer`, `@keyframes` and `@font-face`; `:root…` and bare
-`[data-wb-theme…]` variable blocks; selectors that already carry a prefix (compared without
-whitespace, since the UI dist the SDK re-reads is minified); and the scoped resets that start
-with the bare root class followed by a descendant or child combinator (`.workflow-builder-root
-button`). Rules on the editor box itself are written with the glued prefix by hand
-(`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`), since a descendant prefix would
+`[data-wb-theme…]` variable blocks; selectors that start with the head of a prefix, its
+`:is(…)` or `:where(…)` part (compared with the spaces around `(`, `,` and `)` ignored, since the
+UI dist the SDK re-reads is minified, but the spaces in `x x x` kept); and the scoped resets that start with the bare root class followed by a descendant or
+child combinator (`.workflow-builder-root button`). Rules on the editor box itself are written
+with the glued head by hand (`:is(x x x#\#, .workflow-builder-root).workflow-builder-root-shell`),
+since a descendant prefix would
 never match the box: the plugin fails the build on a selector that starts with
 `.workflow-builder-root-shell`, `.wb-portal`, or the bare root with a state or a sibling
 combinator. A `[data-wb-theme…] .x` selector gets the

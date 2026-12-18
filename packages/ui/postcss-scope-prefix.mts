@@ -8,20 +8,46 @@ import { isThemeScopedDefaults, targetsRoot } from './postcss-layer-root-default
 
 export type PrefixStrength = 'vendored' | 'ui' | 'sdk';
 
-export const PREFIX: Record<PrefixStrength, string> = {
-  vendored: ':where(.workflow-builder-root) ',
-  ui: String.raw`:is(#\#, .workflow-builder-root) `,
-  sdk: String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root `,
+// What every prefix and every hand-glued selector (shell, popup container, theme) starts with.
+export const HEAD: Record<PrefixStrength, string> = {
+  vendored: ':where(.workflow-builder-root)',
+  ui: String.raw`:is(#\#, .workflow-builder-root)`,
+  // `x x x` matches nothing; its three element-level selectors settle ties with UI rules for the SDK (css-layers.md).
+  sdk: String.raw`:is(x x x#\#, .workflow-builder-root)`,
 };
 
-// Whitespace-free: the UI dist the SDK build re-reads is minified.
-const ALREADY_PREFIXED = Object.values(PREFIX).map((prefix) => prefix.replaceAll(/\s/g, ''));
+export const PREFIX: Record<PrefixStrength, string> = {
+  vendored: `${HEAD.vendored} `,
+  ui: `${HEAD.ui} `,
+  sdk: `${HEAD.sdk}.workflow-builder-root `,
+};
+
+// Minified CSS drops the spaces around `(`, `,` and `)`; the spaces in `x x x` are combinators and must stay.
+function compact(selector: string): string {
+  return selector
+    .trim()
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/\s*([(),])\s*/g, '$1');
+}
+
+const COMPACT_HEADS = (Object.entries(HEAD) as [PrefixStrength, string][]).map(
+  ([strength, head]) => [strength, compact(head)] as const,
+);
+
+export function rungOf(selector: string): PrefixStrength | undefined {
+  const text = compact(selector);
+  return COMPACT_HEADS.find(([, head]) => text.startsWith(head))?.[0];
+}
 
 // The bare root class followed by a descendant or child combinator: the scoped resets (`.workflow-builder-root
 // button`). A sibling combinator would reach the host's elements next to the editor, so it does not count.
-// Shared with the built-CSS checker so the plugin's exception and the checker's never drift apart.
 export function startsWithBareRoot(selector: string): boolean {
   return /^\.workflow-builder-root(?:\s+(?![+~])|\s*>\s*)\S/.test(selector.trim());
+}
+
+// Shared with the built-CSS checker so what the plugin leaves alone and what the checker accepts never drift apart.
+export function isScoped(selector: string): boolean {
+  return rungOf(selector) !== undefined || startsWithBareRoot(selector);
 }
 
 // The editor box or the popup container at the start of a selector, including the bare root with a state or a
@@ -46,11 +72,9 @@ export type ScopePrefixOptions = {
 // prefix's weight and every component rule overrides them.
 function prefixSelector(selector: string, prefix: string): string {
   const trimmed = selector.trim();
-  const compact = trimmed.replaceAll(/\s/g, '');
 
-  if (ALREADY_PREFIXED.some((done) => compact.startsWith(done))) return selector;
-  // Scoped resets under the bare root class keep one class of weight on purpose.
-  if (startsWithBareRoot(trimmed)) return selector;
+  // Prefixed already, or a scoped reset, which keeps one class of weight on purpose.
+  if (isScoped(trimmed)) return selector;
 
   // The theme attribute sits on the box, so the scope class is glued on, not a descendant.
   // Bare variable-only blocks never get here: prefixRule leaves them as defaults.
@@ -65,7 +89,7 @@ function prefixRule(rule: Rule, { strength, vendoredFiles }: ScopePrefixOptions)
   const boxSelector = rule.selectors.find(startsWithBoxClass);
   if (boxSelector) {
     throw rule.error(
-      `\`${boxSelector.trim()}\` names the editor box, which a descendant prefix never matches. Write the rule with the glued prefix (\`:is(#\\#, .workflow-builder-root).<class>\`) or as a scoped reset (\`.workflow-builder-root button\`).`,
+      `\`${boxSelector.trim()}\` names the editor box, which a descendant prefix never matches. Write the rule with the glued prefix (\`${HEAD[strength]}.<class>\`) or as a scoped reset (\`.workflow-builder-root button\`).`,
     );
   }
 

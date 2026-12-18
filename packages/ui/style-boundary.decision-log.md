@@ -4,9 +4,9 @@
 
 ### Proposed by: Michał Miszczuk
 
-### Date: 08.11.2026
+### Date: 08.11.2026 (SDK prefix revised 18.12.2026)
 
-Status: accepted, ships in 4.0 (breaking).
+Status: accepted, ships in 4.0 (breaking). Amended on 18.12.2026 by decision 5.18.
 Scope: `@workflowbuilder/ui`, `@workflowbuilder/sdk`, `packages/tokens`.
 Supersedes: the "Note on consumer CSS resets" in `packages/sdk/DECISION-LOG.md` §4, and the layer
 contract described in `packages/ui/css-layers.md` for everything except variable defaults.
@@ -87,9 +87,10 @@ Goals
   class-scoped resets, with or without a wrapper class, and includes popups.
 - **G3. One documented place to theme.** Variable overrides written there win regardless of load order
   and reach the popups.
-- **G4. Internal ordering does not depend on chunk load order.** Vendored CSS loses to UI components,
-  and UI components lose to SDK modules, in any order of arrival. This is what `ui.base` /
-  `ui.component` used to guarantee.
+- **G4. Internal ordering does not depend on chunk load order.** Vendored CSS loses to UI components in
+  any order of arrival. Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule
+  wins unless the UI rule has two or more classes more than it, and that UI rule then wins in any order
+  too (5.18). In 3.x the `ui.base` / `ui.component` layers did this.
 - **G5. Hosts can drive the editor's theme** in lockstep with their own.
 - **G6. The build fails** if a rule that breaks G1 or G2 is reintroduced.
 
@@ -213,8 +214,11 @@ treats the theme attribute and the editor box: `css-layers.md`, "The prefix ladd
 The four prefixes and the weight each adds are tabled in `css-layers.md`, "The prefix ladder". What
 the ladder is meant to guarantee:
 
-- Each rung beats the rung below it by specificity, not by load order. This restores what
-  `ui.base < ui.component` used to provide (G4).
+- Each rung's prefix outweighs the rung below it, so specificity, not load order, decides between rungs.
+  This restores what `ui.base < ui.component` used to provide (G4). Between the UI and SDK rungs:
+  stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule
+  has two or more classes more than it, and that UI rule then wins in any order too. 4.0.0 fell short of
+  this; 5.18 says why and what changed.
 - Every host rule without an ID or `!important` is below the base-file rung, because any ID beats any
   number of classes.
 - Vendored rules are weightless on purpose. They beat host tag resets only by their own class selectors
@@ -240,13 +244,13 @@ Geometry is on the shell class, not on `.workflow-builder-root`. The root class 
 container, the modal popup and the drag preview, and geometry there would paint a full-height box under
 `<body>`.
 
-The shell rule and the picker backdrop carry the glued sdk prefix,
-`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`, at (1,1,0). At one class of weight a host's
-`.app div { position: static; overflow: visible; height: auto }` collapsed the box, let the canvas spill over
-host content and let the backdrop escape to dim the host page. The prefixer fails the build on a bare
-`.workflow-builder-root-shell` or `.wb-portal` selector, and the checker reports either class behind a
-combinator in the built CSS; only the cosmetic resets (`.workflow-builder-root button`, scrollbars, inputs)
-keep one class of weight on purpose.
+The shell rule and the picker backdrop carry the glued SDK head,
+`:is(x x x#\#, .workflow-builder-root).workflow-builder-root-shell`, at (1,1,3) ((1,1,0) in 4.0.0, see
+5.18). At one class of weight a host's `.app div { position: static; overflow: visible; height: auto }`
+collapsed the box, let the canvas spill over host content and let the backdrop escape to dim the host
+page. The prefixer fails the build on a bare `.workflow-builder-root-shell` or `.wb-portal` selector,
+and the checker reports either class behind a combinator in the built CSS; only the cosmetic resets
+(`.workflow-builder-root button`, scrollbars, inputs) keep one class of weight on purpose.
 
 The remaining global rules (scrollbars, number and time inputs, button cursor) are scoped under the
 root. `wb-modal-open` is toggled on the shell, never on `<body>`.
@@ -319,7 +323,8 @@ dist as part of `build:lib`, so a rule that breaks the boundary fails the build 
 Every check and what it guards is listed in `built-css-pitfalls.md`, one section per message. Two checks
 depend on the package: public-default placement runs on the UI dist only, because the SDK legitimately
 writes scoped overrides such as `--wb-public-node-width` in the palette, and the SDK prefix is
-refused in the UI dist, where no rule may outrank a UI component.
+refused in the UI dist, where no rule may outrank a UI component. Both dists refuse a UI-prefixed
+selector with three element-level selectors, which would tie with an SDK rule again (5.18).
 
 ---
 
@@ -557,7 +562,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
 ### 5.15 The SDK prefix is one class above UI, not two IDs
 
 - **What:** SDK modules use `:is(#\#, .workflow-builder-root).workflow-builder-root` (1,1,0 prefix), not a
-  second ID.
+  second ID. This is what 4.0.0 shipped; 5.18 raised the weight to (1,1,3) and keeps the one-ID
+  reasoning below.
 - **Why:** The documented way for a host to override an editor internal on purpose is one ID of its own
   plus our class, for example `#app .workflow-builder-root ._x` (1,2,0 or more). A two-ID SDK prefix
   (2,x,y) would put every SDK rule above that, and hosts would need two IDs or `!important` for a
@@ -567,7 +573,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   weight, and order decides. Host CSS normally loads after `style.css`, so the host wins, which is the
   intended direction. Inside the editor, a UI rule with two classes of its own (a state such as
   `.container.disabled`, 1,2,0) ties with a one-class SDK `className` override (1,2,0), and source order
-  decides. The known cases are listed in 6.5 and are fixed per component rather than by a heavier prefix.
+  decides. The known cases are listed in 6.5. Both ties are superseded by 5.18: the host's one-ID
+  override now loses to SDK rules, and SDK rules win their ties with UI rules in every order.
 
 ---
 
@@ -594,9 +601,10 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   second override story for three properties.
 - **Cost if wrong:** a host that styled these properties on purpose through a tag rule now needs a rule
   with more weight, which is the documented override path. The same holds for a consumer class passed
-  through `className` to Button, Checkbox or Radio: `margin`, `min-width` and `min-height` there need
-  the id form (`#app .workflow-builder-root .x`), where 3.x honoured the plain class because it declared
-  none of them. AI Studio's Run/Stop button was the first case.
+  through `className` to Button, Checkbox or Radio: `margin`, `min-width` and `min-height` there need an
+  ID form, documented since 5.18 as `#app .workflow-builder-root.workflow-builder-root .x`, where 3.x
+  honoured the plain class because it declared none of them. AI Studio's Run/Stop button was the first
+  case.
 
 ### 5.17 Icon fill restated only for icons that ask for `currentColor`
 
@@ -624,13 +632,76 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   editor with a plain rule (`.my-icon path { fill: red }`) loses to these rules and has to tint the icon
   through `color`. A host `svg { width; height }` still resizes icons whose wrapper sets no size (6.7).
 
+### 5.18 The SDK prefix leads by one class and three element-level selectors (18.12.2026)
+
+- **What:** SDK modules use `:is(x x x#\#, .workflow-builder-root).workflow-builder-root ` (1,1,3
+  prefix); the hand-written SDK selectors at SDK strength carry the same head. `x x x#\#` matches
+  nothing, like `#\#`, and inside `:is()` it adds three element-level selectors to the weight. The UI,
+  base and vendored rungs are unchanged. This gives the rule G4 states: the SDK rule wins unless the UI
+  rule has two or more classes more than it, in any load order.
+- **Why:** The SDK's `style.css` bundles the UI library's rules, and an app that imports
+  `@workflowbuilder/ui` after it declares every UI rule again, later in the page. With the one-class
+  lead of 5.15, a UI rule with two classes tied with an SDK rule with one, and the later copy won:
+  default nodes grew from 60px to 68px. A first run on 15.12.2026, over 107 demo states, found two SDK
+  rules losing that way, both to the node panel's two-class rule on its content container, and of 24
+  pairs where an SDK and a UI rule set the same property on one element, 12 were decided only by the
+  prefix's class. Fixing each tie by hand, as 5.15 planned, cannot promise the next rule. Three
+  element-level selectors break every tie at one class of difference and can never add up to a class.
+- **The cap:** the lead holds while no UI selector has three element-level selectors and no rule on
+  either side has an ID of its own; with three, a UI rule with one class more ties again. The built-CSS
+  checker reports such a selector in either dist (`built-css-pitfalls.md`, "Element-heavy UI selector");
+  when this was decided the UI's built selectors had at most one and neither side had an ID.
+  `prefix-weight.spec.mts` asserts the lead by computed specificity on real files.
+- **Defaults:** inside `@layer wb-ui.base` the later declaration of a name wins, so the SDK declares
+  no default the UI declares (it had `--wb-public-transition`); `packages/sdk/layered-defaults.spec.mts`
+  enforces it. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release; when the app's own copy is a
+  different version, what both copies declare under the same selector (token and variable defaults,
+  the `wb-text-*` typography classes) follows whichever copy loads later.
+- **Why no weight spares the host:** a host's `#app .workflow-builder-root .x` and a UI rule with two
+  classes both weigh (1,2,0). No SDK weight sits above one and not above the other, so any fix that
+  works by construction also takes the host's one-ID tie with it.
+- **Rejected:**
+  - a second made-up ID on the SDK prefix: it leaves the host no override path with one ID and
+    classes (5.15);
+  - fixing each tying rule by hand: it cannot promise the next rule;
+  - cascade layers for painting rules: 4.0 left them so that host resets cannot win (4.2), and that
+    reason stands;
+  - `@scope` proximity: it also beats unscoped host rules, and it raises the browser floor;
+  - renaming the bundled copy's class names: it works only while the UI library is bundled;
+  - reordering stylesheets at runtime: the host's bundler places them, and moving them after load
+    paints once in the wrong order and has to follow every chunk injected later.
+- **Cost for hosts:** `#app .workflow-builder-root .x` (1,2,0) now loses to the SDK's single-class rules
+  (1,2,3) in every order; on 4.0.0 it tied and won when the host's CSS loaded later. The path with one
+  ID and no `!important` stays, with the root class doubled:
+  `#app .workflow-builder-root.workflow-builder-root .x` (1,3,0) beats the SDK's single-class rules and
+  every UI rule with up to two classes, in any order, on 4.0.0 as well. Against an SDK rule with more
+  class-level selectors than the override's own part, the root class is repeated once more for each
+  extra one, or `!important` is used. AI Studio's nine
+  page-ID overrides moved to the doubled form. The same holds for every host override with an ID that
+  tied with an SDK rule on 4.0.0 or beat it by fewer than three element-level selectors: a rule on the
+  editor element (`#app .workflow-builder-root`, (1,1,0) against the box rule's (1,1,3)), an element
+  after the class (`#app .workflow-builder-root .x > div`, (1,2,1), which won in every order on
+  4.0.0), and the doubled form against an SDK rule with a state ((1,3,0) against (1,3,3)). One more
+  root class restores each.
+- **Release:** a patch. `packages/RELEASE.md` counts a change to a behaviour an app relied on as
+  breaking, but the 4.0 upgrade guide documented the single-class override as tying with the SDK's
+  single-class rules and winning only when the host's CSS loads after `style.css`, so by its own
+  description it depended on load order. Not every form above did (`.x > div` won in every order), but
+  `RELEASE.md` also counts a change that only alters how the editor looks as not breaking, and that
+  covers every form. A major release was rejected for these reasons. The changeset and the upgrade
+  guide give the doubled form.
+- **Cost if wrong:** a host that kept one of these overrides loses it silently at the upgrade; the
+  changeset and the upgrade guide's "What looks different" are the only notice. A UI rule that needs
+  three element-level selectors fails the build until it is rewritten with a class or inside
+  `:where()`.
+
 ## 6. Known limits and follow-ups
 
 ### 6.1 Host IDs and `!important`
 
 A host rule with an ID selector, or with `!important`, that matches editor elements still wins. This is
-the documented boundary and the documented override path. Host CSS like `#root button { … }` will
-restyle the editor's buttons.
+the documented boundary and the documented override path. Against the SDK's rules the ID form needs the
+root class doubled (5.18). Host CSS like `#root button { … }` will restyle the editor's buttons.
 
 The variable text field is a visible case: its bundled dependency (`react-mentions-ts`) sets Tailwind-style
 class names such as `border` and `p-0`, and Bootstrap's same-named utilities are `!important`. On a
@@ -662,14 +733,16 @@ lock only the editor box, mirroring 5.2.
 
 ### 6.5 Open design items
 
-- **Background states that tie.** The conditions form gives its fields a white background (`.input` in
-  `conditions-form-field.module.css`), and the AI agent node gives its icon a gradient (`.icon` in
-  `ai-agent-node-template.module.css`). Both are SDK `className` overrides on UI components whose
-  disabled or critical states set a background with two classes. In 3.x the SDK always won, so a
-  disabled or invalid field and a disabled AI icon never showed the design system's state colour. In 4.0
-  they tie (5.15) and source order decides. The planned fix waits on the designer's answer to which
-  colour is right: either exclude the states in the SDK rule (`.input:not(:disabled, [aria-invalid='true'])`,
-  `.icon:not([data-disabled])`) or keep the SDK colour on purpose.
+- **Background states the SDK overrides.** The conditions form gives its fields a white background
+  (`.input` in `conditions-form-field.module.css`, (1,2,3) as built). The class lands on the UI
+  Input's wrapper, whose critical, success and read-only states set a background at (1,3,0) and whose
+  disabled state sets one at (1,2,0). In 3.x the SDK always won, so a disabled or invalid field never
+  showed the design system's state colour. In 4.0.0 the disabled state tied (5.15) and source order
+  decided; since 5.18 the SDK colour wins on a disabled field in every order, while the critical,
+  success and read-only colours win over it in every order, as they did on 4.0.0. Whether the disabled
+  field should keep the SDK colour waits on the designer's answer: either exclude the state in the SDK
+  rule (`.input:not([data-disabled])`, since the wrapper carries `data-disabled`) or keep the SDK
+  colour on purpose.
 - **Values without a design-system role.** About twenty places in the SDK and UI use a primitive colour,
   another component's token or a raw value where a role token should be (save status, conditions form,
   template selector, syntax highlighting, the AI icon gradient, the variable text colour, avatar and
@@ -720,6 +793,19 @@ inline `!important` styles (`visibility: hidden`, `height: 0`, `position: absolu
 host notices it only by selecting elements, for example `body > textarea` in a test. Removing it means
 replacing the library (follow-up: textarea-autosize-body-node).
 
+### 6.9 Ties between two UI rules from different files
+
+5.18 settles SDK against UI. Two UI rules of equal weight from different files that set the same
+property on one element are still decided by order, and a UI copy loaded after the SDK's stylesheet can
+reverse that order. A second run, on 16.12.2026, appended the UI stylesheets in reverse order over 114
+demo states, 470 passes with hover, focus and active forced: no tie between two UI rules with different
+values. Every change of winner was between identical declarations, from 7 rule pairs. Avatar, badge
+label and radio were not reached; field, chip, checkbox and most disabled, critical and read-only states
+barely. One module, the button's icon sizes, ships in two UI stylesheets, so its five icon-size defaults
+are declared twice with equal values. The open design point is a guard: such a tie needs two classes
+that meet on one element, which a static check cannot see without a browser or a record of which
+components compose which (follow-up: ui-cross-file-ties).
+
 ---
 
 ## 7. How it was verified
@@ -734,8 +820,44 @@ was fixed and measured again after; the runs live in that app's results log and 
 Not covered by the host app: the decision, AI-agent and start node templates, the conditions form and
 the syntax-highlighter node. The in-repo apps' test suites cover their behaviour.
 
+**Load order, for 5.18 (18.12.2026).** Four one-off runs, not committed. The first two walk the demo
+with one driver through its states; every pass compares the full computed style of every editor element
+and pseudo-element, unforced and with hover, hover and active, and focus forced. The driver skips a
+state that shows no element in a context it has not seen, so it measured 95 and 96 states where the
+first measurement had 107.
+
+- **Old prefix against new.** The demo with the 4.0.0 prefix, from `main` before this change in a
+  separate working copy, against the demo with the 5.18 prefix: 378 passes over 95 states, 216,608
+  element records. No difference comes from the stylesheets. The variable text module's generated class
+  names differ, because the file changed, with equal values. A dropped canvas node in 21 states and
+  Ace's bracket marker in the import modal differed on the first run. On a second run of those scenarios
+  the node matched, and only the marker differed, which Ace positions with an inline style that differed
+  too.
+- **UI stylesheet appended.** The demo with the 5.18 prefix, with the combined UI stylesheet appended
+  last in one step and a leading comment, so the browser does not share one parsed sheet between the two
+  copies: 381 passes over 96 states, no computed difference and no winner change with a different value.
+  Four winner changes with equal values remain, all between two UI rules (6.9). The same run with the
+  4.0.0 prefix differs in 361 of 381 passes: the node content container gains 8px of bottom padding and
+  default nodes grow from 60px to 68px, through the two ties named in 5.18.
+- **Packed tarballs.** The SDK and UI tarballs packed with the 5.18 prefix, in a production build of a
+  scratch Vite app outside the repository. A page that imports `@workflowbuilder/ui/index.css` after
+  `@workflowbuilder/sdk/style.css`, and one that imports `tokens.css`, `styles.css` and `index.css`
+  there, each against the same app without them. Over three states (template selector, Simple Workflow,
+  a node selected with the palette and the properties panel open), every default node is 60px on every
+  page. Of 2.6 million computed values per page, the only differences are 22 variables that only the UI
+  imports define: avatar, badge label and radio, which the SDK does not bundle.
+- **AI Studio.** The elements the nine page-ID overrides reach, on the Refund Review template while a
+  run waits for a decision, through the end-to-end stack: 0 of 30,189 computed values differ between
+  `main` before this change and after it.
+
+Not covered: UI rules the demo never matches (247 of 536, among them avatar, badge label and radio, and
+most field, chip and checkbox states), and the external host app named above, which is left to its
+owner.
+
 What keeps the boundary from here on is in the repo: the checker (4.8) on every `build:lib` and PR;
-the plugin specs; `prefix-strength.spec.mts` and the SDK's `postcss-pipeline.spec.mts` on real files;
+the plugin specs; `prefix-strength.spec.mts`, `prefix-weight.spec.mts` and the SDK's
+`postcss-pipeline.spec.mts` on real files; the SDK's `hand-written-prefix.spec.mts` and
+`layered-defaults.spec.mts` for 5.18;
 `restated-defaults.spec.mts`, `root-resets.spec.ts` and the SDK's `host-inheritance.spec.mts` for the
 declarations in 5.9, 5.16 and 5.17; and the
 root-shell and portal-container specs for the DOM side.
