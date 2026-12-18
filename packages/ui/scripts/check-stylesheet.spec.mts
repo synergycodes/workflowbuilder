@@ -39,6 +39,58 @@ describe.each(['ui', 'sdk'] as const)('checkStylesheet on a selector with the %s
   });
 });
 
+const UI_HEAD = String.raw`:is(#\#,.workflow-builder-root)`;
+const SDK_PREFIX = String.raw`:is(x x x#\#,.workflow-builder-root).workflow-builder-root`;
+
+function capProblems(selector: string, options: CheckOptions): string {
+  return problems(`@layer wb-ui.base;\n${selector}{color:red}`, options);
+}
+
+describe('checkStylesheet cap on element-level selectors in UI rules', () => {
+  it.each([
+    ['three element names', `${UI_HEAD} div span a`],
+    ['two element names and a pseudo-element', `${UI_HEAD} div span::before`],
+    [':is() weighed as its heaviest argument', `${UI_HEAD} :is(div span a) .x`],
+  ])('reports a UI selector with %s, in both bundles', (_, selector) => {
+    expect(capProblems(selector, ui)).toMatch(/Element-heavy UI selector/);
+    expect(capProblems(selector, sdk)).toMatch(/Element-heavy UI selector/);
+  });
+
+  it('names the selector it reports', () => {
+    expect(capProblems(`${UI_HEAD} div span a`, sdk)).toContain(`${UI_HEAD} div span a`);
+  });
+
+  it.each([
+    ['two element names', `${UI_HEAD} div span`],
+    ['element names inside :where()', `${UI_HEAD} :where(div span a)`],
+    [':is() whose heaviest argument is a class', `${UI_HEAD} :is(div span a, .x.y) b`],
+    ['the vendored head', ':where(.workflow-builder-root) div span a'],
+    ['the bare root class', '.workflow-builder-root div span a'],
+  ])('leaves a selector with %s alone', (_, selector) => {
+    expect(capProblems(selector, sdk)).not.toMatch(/Element-heavy UI selector/);
+  });
+
+  it('leaves SDK selectors alone, also one whose own part starts with an element name', () => {
+    expect(capProblems(`${SDK_PREFIX} div._container_5q9yk_1:after`, sdk)).toBe('');
+    expect(capProblems(`${SDK_PREFIX} ._a div span a`, sdk)).toBe('');
+  });
+});
+
+describe('checkStylesheet reading the rung from the head', () => {
+  it.each([
+    ['followed by a descendant class', `${SDK_PREFIX} ._panel_x`],
+    ['glued to a class', String.raw`:is(x x x#\#,.workflow-builder-root).workflow-builder-root-shell`],
+    ['followed by an element name', `${SDK_PREFIX} div._container_5q9yk_1:after`],
+  ])('reports the SDK head in the UI bundle when %s', (_, selector) => {
+    expect(capProblems(selector, ui)).toMatch(/SDK prefix in the UI dist/);
+  });
+
+  it('does not take a head with its element names run together for the SDK head', () => {
+    const mangled = String.raw`:is(xxx#\#,.workflow-builder-root).workflow-builder-root ._panel_x`;
+    expect(capProblems(mangled, sdk)).toMatch(/Unprefixed built CSS/);
+  });
+});
+
 describe('checkStylesheet', () => {
   it('accepts a conforming stylesheet', () => {
     expect(problems(conforming)).toBe('');
@@ -154,8 +206,9 @@ describe('checkStylesheet', () => {
     expect(problems(scopedOverride, sdk)).toBe('');
   });
 
-  it('refuses the SDK prefix in the UI dist only, and not a glued box rule', () => {
-    const sdkRule = '@layer wb-ui.base;\n:is(x x x#\\#,.workflow-builder-root).workflow-builder-root ._panel_x{color:red}';
+  it('refuses the SDK prefix in the UI dist only, and not a box rule glued to the UI head', () => {
+    const sdkRule =
+      '@layer wb-ui.base;\n:is(x x x#\\#,.workflow-builder-root).workflow-builder-root ._panel_x{color:red}';
     expect(problems(sdkRule, ui)).toMatch(/SDK prefix in the UI dist/);
     expect(problems(sdkRule, sdk)).toBe('');
     expect(

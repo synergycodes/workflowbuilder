@@ -81,7 +81,9 @@ describe('postcss-scope-prefix include', () => {
 
   it('prefixes a file inside include', async () => {
     const result = await postcss([plugin]).process('.panel { color: red }', { from: '/x/sdk/src/panel.module.css' });
-    expect(result.css).toBe(String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`);
+    expect(result.css).toBe(
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .panel { color: red }`,
+    );
   });
 
   it('leaves a file outside include untouched', async () => {
@@ -177,6 +179,13 @@ describe('postcss-scope-prefix', () => {
     );
     await expect(run('.wb-portal { display: contents }', 'sdk')).rejects.toThrow(/names the editor box/);
     await expect(run('.workflow-builder-root ~ div { color: red }', 'sdk')).rejects.toThrow(/names the editor box/);
+  });
+
+  it('prefixes a selector whose head runs the SDK element names together, since it is no head', async () => {
+    const mangled = String.raw`:is(xxx#\#, .workflow-builder-root).workflow-builder-root-shell { color: red }`;
+    expect(await run(mangled, 'sdk')).toBe(
+      String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root ${mangled}`,
+    );
   });
 
   it('shows the glued form of the rung being built in that error', async () => {
