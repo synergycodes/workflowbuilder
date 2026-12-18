@@ -88,7 +88,7 @@ describe('checkStylesheet', () => {
   it('reports a box class behind a combinator: the built rule would match nothing', () => {
     expect(
       problems(
-        '@layer wb-ui.base;\n:is(#\\#,.workflow-builder-root).workflow-builder-root .workflow-builder-root-shell{position:relative}',
+        '@layer wb-ui.base;\n:is(x x x#\\#,.workflow-builder-root).workflow-builder-root .workflow-builder-root-shell{position:relative}',
       ),
     ).toMatch(/Box class behind a combinator/);
     expect(problems('@layer wb-ui.base;\n:is(#\\#,.workflow-builder-root) .wb-portal{display:contents}')).toMatch(
@@ -100,7 +100,7 @@ describe('checkStylesheet', () => {
   it('rejects a foreign class hashed by CSS modules, even behind a prefix', () => {
     expect(
       problems(
-        '@layer wb-ui.base;\n:is(#\\#,.workflow-builder-root).workflow-builder-root :where(._workflow-builder-root_14e4s_3) :where(._target_14e4s_3) { display: contents }',
+        '@layer wb-ui.base;\n:is(x x x#\\#,.workflow-builder-root).workflow-builder-root :where(._workflow-builder-root_14e4s_3) :where(._target_14e4s_3) { display: contents }',
       ),
     ).toMatch(/Hashed foreign class/);
     expect(
@@ -155,7 +155,7 @@ describe('checkStylesheet', () => {
   });
 
   it('refuses the SDK prefix in the UI dist only, and not a glued box rule', () => {
-    const sdkRule = '@layer wb-ui.base;\n:is(#\\#,.workflow-builder-root).workflow-builder-root ._panel_x{color:red}';
+    const sdkRule = '@layer wb-ui.base;\n:is(x x x#\\#,.workflow-builder-root).workflow-builder-root ._panel_x{color:red}';
     expect(problems(sdkRule, ui)).toMatch(/SDK prefix in the UI dist/);
     expect(problems(sdkRule, sdk)).toBe('');
     expect(
