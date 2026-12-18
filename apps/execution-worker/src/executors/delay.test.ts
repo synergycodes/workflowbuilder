@@ -71,6 +71,14 @@ describe('executeDelay', () => {
     expect(failureOf(delayNode('{{trigger.waitDays}}'), context({ waitDays: 3 })).code).toBe('deadline_invalid');
   });
 
+  it('names the template, not the value it resolved to, which the run log would show unredacted', () => {
+    const error = failureOf(delayNode('{{trigger.secret}}'), context({ secret: 'hunter2' }));
+
+    expect(error.code).toBe('deadline_invalid');
+    expect(error.message).toContain('{{trigger.secret}}');
+    expect(error.message).not.toContain('hunter2');
+  });
+
   it('keeps the template errors', () => {
     expect(failureOf(delayNode('{{trigger.missing}}d')).code).toBe('template_unresolved');
     expect(failureOf(delayNode('{{trigger.days!}}d')).code).toBe('template_malformed');

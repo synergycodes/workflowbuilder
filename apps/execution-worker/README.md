@@ -123,7 +123,7 @@ The backend refuses a deadline its rules do not allow before a run starts, so th
 
 `ai-studio/delay` runs `src/executors/delay.ts`. It parks with `config.after` as its deadline, resolved and parsed as a decision step's `after` above, and returns `{ waiting: true, yieldsToFailure: true, deadline: { afterMs, onExpiry } }`. It carries no decision request, and when the period passes it completes with `{ resolvedBy: 'timer' }` on no port, so every line out of it goes on. Nobody acts on it, so a fatal failure elsewhere in the run drops its wait at once instead of keeping the run open for its period; a decision sent to it is refused by the backend, and its due time moves through the backend's due-time route.
 
-Publish and execute refuse a missing or malformed period, a fixed `0d` among them. A period from the run's data that resolves to no duration fails the step permanently with `deadline_invalid` when the run reaches it; a reference the run lacks fails with `template_unresolved`; a zero from the data waits and resolves at once. Tests: `src/executors/delay.test.ts`. The reasons are in [`delay.decision-log.md`](src/executors/delay.decision-log.md).
+Publish and execute refuse a missing or malformed period, a fixed `0d` among them. A period from the run's data that resolves to no duration fails the step permanently with `deadline_invalid` when the run reaches it, and the message quotes the template, never the value, which the run log would show unredacted; a reference the run lacks fails with `template_unresolved`; a zero from the data waits and resolves at once. Tests: `src/executors/delay.test.ts`. The reasons are in [`delay.decision-log.md`](src/executors/delay.decision-log.md).
 
 ## Template references
 
