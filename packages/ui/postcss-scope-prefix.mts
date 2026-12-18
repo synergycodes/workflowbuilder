@@ -34,7 +34,6 @@ const COMPACT_HEADS = (Object.entries(HEAD) as [PrefixStrength, string][]).map(
   ([strength, head]) => [strength, compact(head)] as const,
 );
 
-// The rung a prefixed selector belongs to, read from its head; undefined when it starts with none.
 export function rungOf(selector: string): PrefixStrength | undefined {
   const text = compact(selector);
   return COMPACT_HEADS.find(([, head]) => text.startsWith(head))?.[0];

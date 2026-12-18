@@ -99,8 +99,8 @@ vendored rules.
 
 The plugin leaves alone: rules inside `@layer`, `@keyframes` and `@font-face`; `:root…` and bare
 `[data-wb-theme…]` variable blocks; selectors that start with the head of a prefix, its
-`:is(…)` or `:where(…)` part (compared without whitespace, since the UI dist the SDK re-reads is
-minified); and the scoped resets that start with the bare root class followed by a descendant or
+`:is(…)` or `:where(…)` part (compared with the spaces around `(`, `,` and `)` ignored, since the
+UI dist the SDK re-reads is minified, but the spaces in `x x x` kept); and the scoped resets that start with the bare root class followed by a descendant or
 child combinator (`.workflow-builder-root button`). Rules on the editor box itself are written
 with the glued prefix by hand (`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`),
 since a descendant prefix would
