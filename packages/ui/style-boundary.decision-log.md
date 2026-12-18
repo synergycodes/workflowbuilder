@@ -675,13 +675,18 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   `#app .workflow-builder-root.workflow-builder-root .x` (1,3,0) beats the SDK's single-class rules and
   every UI rule with up to two classes, in any order, on 4.0.0 as well. Against an SDK rule with a state
   or a second class, the root class is repeated once more or `!important` is used. AI Studio's nine
-  page-ID overrides moved to the doubled form.
+  page-ID overrides moved to the doubled form. The same holds for every host override with an ID that
+  tied with an SDK rule on 4.0.0 or beat it by fewer than three element-level selectors: a rule on the
+  editor element (`#app .workflow-builder-root`, (1,1,0) against the box rule's (1,1,3)), an element
+  after the class (`#app .workflow-builder-root .x > div`, (1,2,1), which won in every order on
+  4.0.0), and the doubled form against an SDK rule with a state ((1,3,0) against (1,3,3)). One more
+  root class restores each.
 - **Release:** a patch. `packages/RELEASE.md` counts a change to a behaviour an app relied on as
   breaking, but the 4.0 upgrade guide documented the single-class override as tying with the SDK's
   single-class rules and winning only when the host's CSS loads after `style.css`, so by its own
   description it depended on load order. A major release was rejected for that reason. The changeset and
   the upgrade guide give the doubled form.
-- **Cost if wrong:** a host that kept the single-class override loses it silently at the upgrade; the
+- **Cost if wrong:** a host that kept one of these overrides loses it silently at the upgrade; the
   changeset and the upgrade guide's "What looks different" are the only notice. A UI rule that needs
   three element-level selectors fails the build until it is rewritten with a class or inside
   `:where()`.
