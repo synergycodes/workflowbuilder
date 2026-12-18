@@ -8,7 +8,7 @@ import { isThemeScopedDefaults, targetsRoot } from './postcss-layer-root-default
 
 export type PrefixStrength = 'vendored' | 'ui' | 'sdk';
 
-// What a selector prefixed by hand starts with: the shell, the popup container and the theme rules glue it on.
+// What every prefix and every hand-glued selector (shell, popup container, theme) starts with.
 export const HEAD: Record<PrefixStrength, string> = {
   vendored: ':where(.workflow-builder-root)',
   ui: String.raw`:is(#\#, .workflow-builder-root)`,
