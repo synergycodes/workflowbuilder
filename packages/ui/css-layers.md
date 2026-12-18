@@ -93,8 +93,8 @@ rules win by specificity instead.
 `#\#` (the id `#`) is a made-up id: `:is()` takes the weight of its heaviest argument, so the rule
 gets an id's weight while only the class has to match. It is chosen so no page carries it; a word
 such as `wb` (the 4.0 previews used `#wb`) could be a host's real id and pull host markup in. The ladder makes vendored CSS lose to our
-theming, base styles lose to every component rule, and UI rules lose to SDK overrides, without
-depending on stylesheet order. Host rules without an id or `!important` lose to all but the
+theming and base styles lose to every component rule, without depending on stylesheet order;
+between UI rules and SDK overrides, weight decides as described below, never stylesheet order. Host rules without an id or `!important` lose to all but the
 vendored rules.
 
 The SDK head's first argument, `x x x#\#`, matches nothing, like `#\#`, and adds three
