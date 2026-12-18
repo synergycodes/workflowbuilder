@@ -877,27 +877,30 @@ a host rule with a class and an element, such as `.app button { … }`, can stil
 internals.
 
 Variables remain the supported way to change the look. When you need to override an editor
-element directly, use an id of your own plus the editor's class, or `!important`:
+element directly, use an id of your own plus the editor's class written twice, or `!important`:
 
 ```css
-#app .workflow-builder-root .my-node-title {
+#app .workflow-builder-root.workflow-builder-root .my-node-title {
   font-weight: 700;
 }
 ```
 
-That selector ties with the SDK's single-class rules, so it wins when your CSS loads after the
-SDK's `style.css`, which is the usual order, and it loses to SDK rules that carry a state or a
-second class (`:hover`, `.a.b`). Repeating the class
-(`#app .workflow-builder-root.workflow-builder-root .my-node-title`) adds one class of weight; the
-one override that always wins is `!important`. Popups (menus, selects, tooltips, modals, date
-pickers) render in a container under `<body>`, outside `#app`, so this selector does not reach
-them; use `!important` for an element inside a popup.
+That selector beats the SDK's single-class rules and every UI rule with up to two classes, in any
+order. Against an SDK rule with a state or a second class (`:hover`, `.a.b`), repeat the root class
+once more or use `!important`. Popups (menus, selects, tooltips, modals, date pickers) render in a
+container under `<body>`, outside `#app`, so this selector does not reach them; use `!important`
+for an element inside a popup.
+
+Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI
+rule has two or more classes more than it, and that UI rule then wins in any order too. SDK 4.x
+goes with `@workflowbuilder/ui` 2.x; with any other version, token and variable defaults follow
+whichever copy loads later.
 
 The same rule applies to a class you pass through `className` to the UI library's Button, Checkbox
 or Radio. 4.0 restates their `margin`, `min-width` and `min-height` to block host resets, so a plain
 `.save-button { margin-top: 1rem }` no longer reaches them; write it as
-`#app .workflow-builder-root .save-button { … }`. Icons that use `fill="currentColor"` are
-restated the same way, shapes inside them included, so tint them through `color`; a direct `fill` or
+`#app .workflow-builder-root.workflow-builder-root .save-button { … }`. Icons that use
+`fill="currentColor"` are restated the same way, shapes inside them included, so tint them through `color`; a direct `fill` or
 `stroke` on such an icon or on its paths (`.my-icon path { fill: red }`) needs the id form too.
 To colour single shapes without a rule, give the shape its own `fill` attribute or an inline style.
 
@@ -1029,6 +1032,10 @@ shows the 3.0 editor does not come as a surprise.
   string.
 - **Select.** `Select` no longer calls `onValueChange` when the user picks the current value
   again.
+- **Overrides with one root class.** In releases after 4.0.0, a host override written as
+  `#app .workflow-builder-root .x` loses to the SDK's rules in every load order. Write
+  `#app .workflow-builder-root.workflow-builder-root .x`, which also works on 4.0.0 (see
+  [Overriding editor internals](#overriding-editor-internals)).
 
 One behaviour change needs no step but can surprise a custom form control: the properties form
 mounts anew for each selected node, so a custom `jsonForm` renderer loses its local state and runs
