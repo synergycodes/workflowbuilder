@@ -10,7 +10,7 @@ export type ProposalSourceResolution =
   | { sourceNodeId?: undefined; error: UnresolvedSourceReason };
 
 // The backend's rule at publish and execute, kept in step by the case table in proposal-source.test.ts:
-// the declared source, else the one step in front, looking through any Delay.
+// the declared source, else the one step in front; behind a Delay, the one step that reaches it through Delays alone.
 export function resolveProposalSource(
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
@@ -21,14 +21,23 @@ export function resolveProposalSource(
   if (declared !== undefined && !predecessors.includes(declared)) {
     return { error: 'explicit_source_not_a_predecessor' };
   }
-  let resolution = declared === undefined ? onlyOf(predecessors) : { sourceNodeId: declared };
+  const resolution = declared === undefined ? onlyOf(predecessors) : { sourceNodeId: declared };
+  if (resolution.sourceNodeId === undefined || !isDelayNode(nodes, resolution.sourceNodeId)) return resolution;
 
-  const visited = new Set([nodeId]);
-  while (resolution.sourceNodeId !== undefined && isDelayNode(nodes, resolution.sourceNodeId)) {
-    visited.add(resolution.sourceNodeId);
-    resolution = onlyOf(predecessorsOf(edges, resolution.sourceNodeId).filter((id) => !visited.has(id)));
+  const steps = new Set<string>();
+  const reached = new Set([resolution.sourceNodeId]);
+  const pending = [resolution.sourceNodeId];
+  while (pending.length > 0) {
+    for (const id of predecessorsOf(edges, pending.pop()!)) {
+      if (!isDelayNode(nodes, id)) {
+        if (id !== nodeId) steps.add(id);
+      } else if (!reached.has(id)) {
+        reached.add(id);
+        pending.push(id);
+      }
+    }
   }
-  return resolution;
+  return onlyOf([...steps]);
 }
 
 export function predecessorsOf(edges: readonly GraphEdge[], nodeId: string): string[] {

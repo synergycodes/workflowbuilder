@@ -149,6 +149,73 @@ const cases: [name: string, flow: Flow, expected: ReturnType<typeof resolvePropo
     { error: 'no_predecessor' },
   ],
   [
+    'one step in front of Delays that branch and meet again',
+    {
+      steps: { a: AGENT, left: delayNodeType, right: delayNodeType, meet: delayNodeType },
+      lines: [
+        ['a', 'left'],
+        ['a', 'right'],
+        ['left', 'meet'],
+        ['right', 'meet'],
+        ['meet', DECIDE],
+      ],
+    },
+    { sourceNodeId: 'a' },
+  ],
+  [
+    'two steps in front of Delays that meet',
+    {
+      steps: { a: AGENT, b: AGENT, left: delayNodeType, right: delayNodeType, meet: delayNodeType },
+      lines: [
+        ['a', 'left'],
+        ['b', 'right'],
+        ['left', 'meet'],
+        ['right', 'meet'],
+        ['meet', DECIDE],
+      ],
+    },
+    { error: 'ambiguous_predecessor' },
+  ],
+  [
+    'a Delay that a loop of Delays also leads into',
+    {
+      steps: { a: AGENT, wait: delayNodeType, again: delayNodeType },
+      lines: [
+        ['a', 'wait'],
+        ['wait', 'again'],
+        ['again', 'wait'],
+        ['wait', DECIDE],
+      ],
+    },
+    { sourceNodeId: 'a' },
+  ],
+  [
+    'Delays linked both ways in a row',
+    {
+      steps: { a: AGENT, first: delayNodeType, second: delayNodeType },
+      lines: [
+        ['a', 'first'],
+        ['first', 'second'],
+        ['second', 'first'],
+        ['second', DECIDE],
+      ],
+    },
+    { sourceNodeId: 'a' },
+  ],
+  [
+    'a Delay the decision node loops back into through another Delay',
+    {
+      steps: { a: AGENT, wait: delayNodeType, back: delayNodeType },
+      lines: [
+        ['a', 'wait'],
+        ['wait', DECIDE],
+        [DECIDE, 'back'],
+        ['back', 'wait'],
+      ],
+    },
+    { sourceNodeId: 'a' },
+  ],
+  [
     'a step of another type with a Delay-like id',
     {
       steps: { a: AGENT, delay: AGENT },

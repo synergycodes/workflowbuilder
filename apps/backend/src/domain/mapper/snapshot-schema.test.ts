@@ -430,6 +430,40 @@ describe('workflowSnapshotSchema: decision requests', () => {
     expect(performance.now() - begun).toBeLessThan(1000);
   });
 
+  // The decision and due-time routes re-check a stored run's flow on every request, with no rate limit.
+  it.each([
+    { name: 'a chain of Delays', delays: 4000, decisions: 1450, linesBack: false },
+    { name: 'a chain of Delays linked both ways', delays: 2500, decisions: 1500, linesBack: true },
+  ])(
+    'checks the largest flow the 1 MiB body limit lets in, decision steps behind $name, within half a second',
+    ({ delays, decisions, linesBack }) => {
+      const waits = Array.from({ length: delays }, (_, index) => `wait-${index}`);
+      const reviews = Array.from({ length: decisions }, (_, index) => `review-${index}`);
+      const last = waits.at(-1)!;
+      const snapshot = {
+        nodes: [
+          node('a'),
+          ...waits.map((id) => delayNode(id, { after: '1d' })),
+          ...reviews.map((id) => decisionNode(id, { actions: [approve] })),
+        ],
+        edges: [
+          edge('a', waits[0]!),
+          ...waits
+            .slice(1)
+            .flatMap((id, index) => [edge(waits[index]!, id), ...(linesBack ? [edge(id, waits[index]!)] : [])]),
+          ...reviews.map((id) => edge(last, id)),
+        ],
+      };
+      expect(JSON.stringify(snapshot).length).toBeLessThanOrEqual(1024 * 1024);
+
+      const begun = performance.now();
+      const issues = issuesOf(snapshot);
+
+      expect(issues).toEqual([]);
+      expect(performance.now() - begun).toBeLessThan(500);
+    },
+  );
+
   function withErrorPolicy(deciding: ReturnType<typeof decisionNode>, errorPolicy: string) {
     return { ...deciding, data: { ...deciding.data, properties: { ...deciding.data.properties, errorPolicy } } };
   }
