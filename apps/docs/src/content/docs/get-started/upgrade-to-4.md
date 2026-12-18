@@ -1032,9 +1032,12 @@ shows the 3.0 editor does not come as a surprise.
   string.
 - **Select.** `Select` no longer calls `onValueChange` when the user picks the current value
   again.
-- **Overrides with one root class.** In releases after 4.0.0, a host override written as
-  `#app .workflow-builder-root .x` loses to the SDK's rules in every load order. Write
-  `#app .workflow-builder-root.workflow-builder-root .x`, which also works on 4.0.0 (see
+- **Overrides with an id.** In releases after 4.0.0, a host override with an id that tied with an
+  SDK rule, or beat it only by element names, loses to it in every load order. That covers
+  `#app .workflow-builder-root .x`, `#app .workflow-builder-root .x > div`, a rule on the editor
+  element itself (`#app .workflow-builder-root { … }`) and a doubled override against an SDK rule
+  with a state such as `:hover`. Add the root class once more to each, as in
+  `#app .workflow-builder-root.workflow-builder-root .x`; the result also works on 4.0.0 (see
   [Overriding editor internals](#overriding-editor-internals)).
 
 One behaviour change needs no step but can surprise a custom form control: the properties form
