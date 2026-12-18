@@ -35,7 +35,7 @@ export const SOURCE_HINTS = {
   },
   unconnectedDelay: {
     variant: 'neutral',
-    text: "Nothing leads into the Delay in front of this block yet. Connect a block before the Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
+    text: "Nothing leads into the Delays in front of this block yet. Connect a block before the first Delay - its output fields will appear here (e.g. the AI step). Run won't start until then.",
   },
   ambiguous: {
     variant: 'neutral',
@@ -43,7 +43,7 @@ export const SOURCE_HINTS = {
   },
   ambiguousDelay: {
     variant: 'neutral',
-    text: 'Several blocks lead into the Delay in front of this block - keep one connection into the Delay so its output fields appear here.',
+    text: 'Several blocks lead into the Delays in front of this block - keep one block before them so its output fields appear here.',
   },
   noFields: {
     variant: 'warning',

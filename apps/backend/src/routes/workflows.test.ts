@@ -669,7 +669,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
   });
 
   it.each([{ name: 'no source' }, { name: 'the Delay as its source', proposalSourceNodeId: 'wait' }])(
-    'refuses a decision step behind a Delay that several steps lead into, naming $name, and says to keep one connection into the Delay',
+    'refuses a decision step behind a Delay that several steps lead into, naming $name, and says to keep one step in front of the Delays',
     async ({ proposalSourceNodeId }) => {
       const draftJson = decisionBehindDelaySnapshot({ stepsInFront: 2, proposalSourceNodeId });
       databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
@@ -683,7 +683,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
           path: ['nodes', 3, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'],
           domainCode: 'source_ambiguous',
           message:
-            'several steps lead into this node, or into the Delay in front of it; name the step it judges in proposalSourceNodeId, with a line from that step straight into this node, or keep one connection into the Delay',
+            'several steps lead into this node, or into the Delays in front of it; name the step it judges in proposalSourceNodeId, with a line from that step straight into this node, or keep one step in front of the Delays',
         }),
       ]);
       expect(databaseMock.update).not.toHaveBeenCalled();
@@ -706,7 +706,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     expect(executeResponse.status).toBe(202);
   });
 
-  it('refuses a decision step behind a Delay that nothing leads into, and says to connect the step into the Delay', async () => {
+  it('refuses a decision step behind a Delay that nothing leads into, and says to connect the step into the first Delay', async () => {
     const draftJson = decisionBehindDelaySnapshot({ stepsInFront: 0 });
     databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
 
@@ -719,7 +719,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
         path: ['nodes', 3, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'],
         domainCode: 'source_missing',
         message:
-          'nothing leads into this node, so it has nothing to judge; connect the step whose output it judges, or, when a Delay is the only step in front, connect that step into the Delay',
+          'nothing leads into this node, so it has nothing to judge; connect the step whose output it judges, or, when Delays stand in front, connect that step into the first of them',
       }),
     ]);
     expect(databaseMock.update).not.toHaveBeenCalled();
