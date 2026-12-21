@@ -39,7 +39,7 @@ export type ChipVariant = 'solid' | 'outline';
 export type ChipSize = 's' | 'm' | 'l' | 'xl';
 
 /**
- * A small label. Colour it through `--wb-public-chip-*` variables, on `:root`, a container or one instance.
+ * A small label. Colour it through `--wb-public-chip-*` variables, on `.workflow-builder-root`, an element inside it or one instance.
  *
  * @category Chip
  */

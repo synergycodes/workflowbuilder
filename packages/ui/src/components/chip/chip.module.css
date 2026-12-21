@@ -2,7 +2,7 @@
   --wb-public-chip-background-color: var(--wb-ds-components-chips-bg-solid);
   --wb-public-chip-color: var(--wb-ds-components-chips-fg-solid);
   --wb-public-chip-color-outline: var(--wb-ds-components-chips-fg-outline);
-  --wb-public-chip-background-color-outline: var(--wb-ds-components-chips-overlay-outline);
+  --wb-public-chip-overlay-color-outline: var(--wb-ds-components-chips-overlay-outline);
   --wb-public-chip-focus-ring-color: var(--wb-ds-shadow-ui-focus);
 }
 
@@ -22,8 +22,8 @@
 .outline {
   background-color: var(--wb-public-chip-color-outline);
   background-image: linear-gradient(
-    var(--wb-public-chip-background-color-outline),
-    var(--wb-public-chip-background-color-outline)
+    var(--wb-public-chip-overlay-color-outline),
+    var(--wb-public-chip-overlay-color-outline)
   );
   box-shadow: 0 0 0 var(--wb-ds-size-12) var(--wb-public-chip-color-outline);
   color: var(--wb-public-chip-color-outline);

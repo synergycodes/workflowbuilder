@@ -33,7 +33,7 @@ function NodeHeader({ label, description }) {
 
 ## Colour
 
-A `NodeIcon` takes its colour from two CSS variables, `--wb-public-node-icon-container-background-color` for the background and `--wb-public-node-icon-color` for the foreground. Set them on `:root` to change every `NodeIcon`, on a container to change the ones inside it, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
+A `NodeIcon` takes its colour from two CSS variables, `--wb-public-node-icon-container-background-color` for the background and `--wb-public-node-icon-color` for the foreground. Set them on `.workflow-builder-root` to change every `NodeIcon`, on an element inside it to change the ones it contains, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
 
 ```tsx
 import type { CSSProperties } from 'react';
@@ -49,9 +49,9 @@ import type { CSSProperties } from 'react';
 />;
 ```
 
-A raw value does not follow the theme. If your app has Light and Dark, set a pair for each, for example under `[data-theme='dark']`.
+A raw value does not follow the theme. For Light and Dark, set the pair in a class instead of `style`, with the Dark value under `.workflow-builder-root[data-wb-theme='dark']`.
 
-Use `accent` in a node definition, where the SDK draws the icon and your app cannot reach the instance. Everywhere else, set the variables. When an `accent` is set, its own variables win over this pair on that icon.
+Use `accent` in a node definition, where the SDK draws the icon and your app cannot reach the instance. Everywhere else, set the variables. When an `accent` is set, its own variables win over this pair on that icon; an accent name without variables falls back to the pair.
 
 ## Accent
 

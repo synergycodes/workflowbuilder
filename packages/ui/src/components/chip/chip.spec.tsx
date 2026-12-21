@@ -47,14 +47,14 @@ describe('Chip', () => {
           label="Tag"
           variant="outline"
           style={
-            { '--wb-public-chip-color-outline': 'blue', '--wb-public-chip-background-color-outline': 'pink' } as never
+            { '--wb-public-chip-color-outline': 'blue', '--wb-public-chip-overlay-color-outline': 'pink' } as never
           }
         />,
       ),
     );
 
     expect(rendered().style.getPropertyValue('--wb-public-chip-color-outline')).toBe('blue');
-    expect(rendered().style.getPropertyValue('--wb-public-chip-background-color-outline')).toBe('pink');
+    expect(rendered().style.getPropertyValue('--wb-public-chip-overlay-color-outline')).toBe('pink');
   });
 
   it('puts className on the root', () => {
@@ -84,9 +84,13 @@ describe('chip.module.css', () => {
     ['--wb-public-chip-background-color', 'chips-bg-solid'],
     ['--wb-public-chip-color', 'chips-fg-solid'],
     ['--wb-public-chip-color-outline', 'chips-fg-outline'],
-    ['--wb-public-chip-background-color-outline', 'chips-overlay-outline'],
+    ['--wb-public-chip-overlay-color-outline', 'chips-overlay-outline'],
   ])("defaults %s to today's token %s on [data-wb-theme]", (variable, token) => {
     expect(defaults.get(variable)).toBe(`var(--wb-ds-components-${token})`);
+  });
+
+  it('defaults --wb-public-chip-focus-ring-color to the focus shadow token on [data-wb-theme]', () => {
+    expect(defaults.get('--wb-public-chip-focus-ring-color')).toBe('var(--wb-ds-shadow-ui-focus)');
   });
 
   it('draws solid from the solid pair', () => {
@@ -95,12 +99,12 @@ describe('chip.module.css', () => {
     expect(rule.get('color')).toBe('var(--wb-public-chip-color)');
   });
 
-  it('draws outline text, ring and fill from the outline colour, and the wash from the outline background', () => {
+  it('draws outline text, ring and fill from the outline colour, and the overlay from the outline overlay', () => {
     const rule = declarations('.outline');
     expect(rule.get('color')).toBe('var(--wb-public-chip-color-outline)');
     expect(rule.get('background-color')).toBe('var(--wb-public-chip-color-outline)');
     expect(rule.get('box-shadow')).toContain('var(--wb-public-chip-color-outline)');
-    expect(rule.get('background-image')).toContain('var(--wb-public-chip-background-color-outline)');
+    expect(rule.get('background-image')).toContain('var(--wb-public-chip-overlay-color-outline)');
   });
 
   it('reads no design-system chip token outside the [data-wb-theme] defaults', () => {

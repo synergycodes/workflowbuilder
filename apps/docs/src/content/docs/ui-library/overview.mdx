@@ -149,7 +149,7 @@ Override a generated `--wb-ds-*` design token to retune colors, spacing, or radi
 
 ### Setting a component's colour
 
-A component that takes a free colour, such as [Chip](/ui-library/ui-components/chip/), [BadgeLabel](/ui-library/ui-components/badge-label/) and [NodeIcon](/ui-library/diagram-components/node-icon/), exposes it as a pair of public variables: a background and a foreground. A variant that has its own colours, such as the `outline` Chip, has its own pair. Set the pair on `:root` to change every instance, on a container to change the ones inside it, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
+A component that takes a free colour, such as [Chip](/ui-library/ui-components/chip/), [BadgeLabel](/ui-library/ui-components/badge-label/) and [NodeIcon](/ui-library/diagram-components/node-icon/), exposes it as a pair of public variables: a background and a foreground. A variant that has its own colours, such as the `outline` Chip, has its own pair. Set the pair on `.workflow-builder-root` to change every instance, on an element inside it to change the ones it contains, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
 
 ```tsx
 import type { CSSProperties } from 'react';
@@ -160,8 +160,10 @@ import type { CSSProperties } from 'react';
 />;
 ```
 
-A free colour is a pair of public variables. The only prop that takes a free colour is `accent` on `NodeIcon`, for node definitions where the SDK draws the icon and your app cannot reach the instance. Everywhere else, set the variables.
+A raw value does not follow the theme. For Light and Dark, set the pair in a class instead of `style`, with the Dark value under `.workflow-builder-root[data-wb-theme='dark']`. Once you set your own colour, its contrast is yours to check: text needs at least 4.5:1 against its background in each theme.
 
-A variant or a status is chosen by a prop (`variant`, `tone`), and each variant has its own set of public variables. For example, the run status tones read `--wb-public-node-run-status-{stroke,halo,bg,fg}-<tone>`. A custom tone is a custom variant defined by the same variables, see [Run status](/ui-library/diagram-components/run-status/#custom-tone).
+A free colour is a pair of public variables. A prop never takes a raw colour value: `variant`, `tone` and `accent` choose a named variant. A variant or tone that has its own colours reads its own public variables. For example, the run status tones read `--wb-public-node-run-status-{stroke,halo,bg,fg}-<tone>`. A custom tone is a custom variant defined by the same variables, see [Run status](/ui-library/diagram-components/run-status/#custom-tone).
+
+`accent` on `NodeIcon` works the same way: a built-in name, or your own name defined by two variables, see [Custom accent](/ui-library/diagram-components/node-icon/#custom-accent). Use it in node definitions, where the SDK draws the icon and your app cannot reach the instance.
 
 `NodeRunBadge` takes its colour from the status palette, not from `--wb-public-badge-label-*`, except for the `inverse` tone.
