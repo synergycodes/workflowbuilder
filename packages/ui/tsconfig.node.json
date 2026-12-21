@@ -15,6 +15,7 @@
     "postcss-scope-prefix.mts",
     "combine-css-bundle.mts",
     "declaration-extensions.mts",
+    "hand-written-forms.mts",
     "scripts"
   ],
   "exclude": ["node_modules", "dist", "**/*.spec.mts"]

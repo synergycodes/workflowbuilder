@@ -1,5 +1,7 @@
+import { selectorSpecificity } from '@csstools/selector-specificity';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import selectorParser from 'postcss-selector-parser';
 
 import postcss, { AtRule, type ChildNode, type Declaration, type Node, type Root, type Rule } from 'postcss';
 
@@ -9,7 +11,7 @@ import {
   isVariableOnlyRule,
   targetsRoot,
 } from '../postcss-layer-root-defaults.mjs';
-import { PREFIX, startsWithBareRoot } from '../postcss-scope-prefix.mjs';
+import { PREFIX, isScoped, rungOf } from '../postcss-scope-prefix.mjs';
 
 const packageDirectory = path.resolve(import.meta.dirname, '..');
 const repositoryDirectory = path.resolve(packageDirectory, '../..');
@@ -28,9 +30,8 @@ if (!knownLayers.has(DEFAULTS_LAYER)) {
 }
 const urlPattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi;
 const sanctionedPrefixes = ['--wb-ds-', '--wb-sdk-', '--wb-public-'];
-// Whitespace-free: built CSS is minified.
-const scopePrefixes = Object.values(PREFIX).map((prefix) => prefix.replaceAll(/\s/g, ''));
-const sdkPrefix = PREFIX.sdk.replaceAll(/\s/g, '');
+// A UI selector, prefix included, with as many element-level selectors as the SDK prefix could tie with an SDK rule.
+const sdkElementFloor = specificityOf(PREFIX.sdk.trim()).c;
 const checkedInside = new Set(['media', 'supports', 'container']);
 const standalone = new Set(['keyframes', 'font-face', 'import']);
 
@@ -87,16 +88,16 @@ function isPublicDefault(declaration: Declaration): boolean {
   return ancestor instanceof AtRule && ancestor.params.trim() === DEFAULTS_LAYER;
 }
 
-// Scoped resets name the bare root class; `.workflow-builder-root-shell` is not it and carries the glued prefix.
-function isScoped(selector: string): boolean {
-  const compact = selector.replaceAll(/\s/g, '');
-  return scopePrefixes.some((prefix) => compact.startsWith(prefix)) || startsWithBareRoot(selector);
+function specificityOf(selector: string): { a: number; b: number; c: number } {
+  return selectorSpecificity(selectorParser().astSync(selector).first);
 }
 
-// The class boundary keeps a glued box rule (`…).workflow-builder-root-shell`) out of the match.
-function hasSdkPrefix(selector: string): boolean {
-  const compact = selector.replaceAll(/\s/g, '');
-  return compact.startsWith(sdkPrefix) && !/^[\w-]/.test(compact.slice(sdkPrefix.length));
+function hasSdkHead(selector: string): boolean {
+  return rungOf(selector) === 'sdk';
+}
+
+function isElementHeavyUiSelector(selector: string): boolean {
+  return rungOf(selector) === 'ui' && specificityOf(selector).c >= sdkElementFloor;
 }
 
 // The box and the popup container have no ancestor with the root class, so behind a combinator they match nothing.
@@ -117,7 +118,10 @@ function hasHashedForeignClass(selector: string): boolean {
 function checkUnlayered(container: Root | AtRule, bundle: CheckOptions['bundle'], report: Report): void {
   for (const node of container.nodes ?? []) {
     if (node.type === 'rule') {
-      if (bundle === 'ui' && node.selectors.some(hasSdkPrefix)) report(node, 'SDK prefix in the UI dist');
+      if (bundle === 'ui' && node.selectors.some(hasSdkHead)) report(node, 'SDK prefix in the UI dist');
+      for (const selector of node.selectors.filter(isElementHeavyUiSelector)) {
+        report(node, `Element-heavy UI selector \`${selector.trim()}\``);
+      }
       if (node.selectors.some(hasHashedForeignClass)) report(node, 'Hashed foreign class');
       if (node.selectors.some(hasBoxClassBehindCombinator)) report(node, 'Box class behind a combinator');
       if (isDefaultsBlock(node)) report(node, 'Defaults block outside @layer');

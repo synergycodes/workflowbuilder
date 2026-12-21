@@ -31,37 +31,47 @@ checker's verdict comes from `pnpm build:lib` instead, run before a push and aga
 
 **Why it is silent** - The stylesheet is valid; the host rule simply wins on specificity.
 
-**How to spot it** - Parse dist CSS. Outside `@layer`, every rule must start with `:is(#\#, .workflow-builder-root)` (UI), `:is(#\#, .workflow-builder-root).workflow-builder-root` (SDK) or `:where(.workflow-builder-root)` (third-party files), or be a scoped reset under the bare root class followed by a descendant or child combinator (`.workflow-builder-root button`). A sibling combinator (`.workflow-builder-root ~ div`) would reach the host's elements next to the editor and is reported. The editor box's own rules carry the glued SDK prefix (`:is(#\#, .workflow-builder-root).workflow-builder-root-shell`); a bare `.workflow-builder-root-shell` rule is reported here, and `postcss-scope-prefix.mts` fails the build on it before that. `@keyframes` and `@font-face` stand alone; `@media`, `@supports` and `@container` are checked inside. The prefix comes from the plugin, so a rule without one usually means a stylesheet bypassed the PostCSS pipeline.
+**How to spot it** - Parse dist CSS. Outside `@layer`, every rule must start with the head of a prefix, `:is(#\#, .workflow-builder-root)` (UI), `:is(x x x#\#, .workflow-builder-root)` (SDK) or `:where(.workflow-builder-root)` (third-party files), compared with the spaces around `(`, `,` and `)` ignored but the spaces in `x x x` kept, or be a scoped reset under the bare root class followed by a descendant or child combinator (`.workflow-builder-root button`). A sibling combinator (`.workflow-builder-root ~ div`) would reach the host's elements next to the editor and is reported. The editor box's own rules glue their class onto the SDK head (`:is(x x x#\#, .workflow-builder-root).workflow-builder-root-shell`); a bare `.workflow-builder-root-shell` rule is reported here, and `postcss-scope-prefix.mts` fails the build on it before that. `@keyframes` and `@font-face` stand alone; `@media`, `@supports` and `@container` are checked inside. The prefix comes from the plugin, so a rule without one usually means a stylesheet bypassed the PostCSS pipeline.
 
 **Automated?** - Yes, in every checked dist. `Unprefixed built CSS` checks root-level rules and recurses into the conditional at-rules; any other at-rule is flagged for a human look.
 
 ## Wrong prefix strength
 
-**What breaks** - Two prefix strengths come from filename lists (`VENDORED_FILES` and `SDK_FILES` in `postcss-pipeline.mts`); base styles take theirs from the `:where()` they write in source. Vendored CSS at component weight beats our theming; a base style without `:where()` gets full component weight and beats the variants that should override it.
+**What breaks** - Two prefix strengths come from filename lists (`VENDORED_FILES` and `SDK_FILES` in `postcss-pipeline.mts`); base styles take theirs from the `:where()` they write in source; the SDK's hand-glued selectors (editor box, shell, popup container) take theirs from the head they write in source. Vendored CSS at component weight beats our theming; a base style without `:where()` gets full component weight and beats the variants that should override it. A hand-written head the plugin does not recognise, through a typo or a later change to `HEAD`, is prefixed again, and the rule matches nothing.
 
 **Why it is silent** - Every weight is a valid prefix, so `Unprefixed built CSS` accepts any of them on any rule.
 
 **How to spot it** - Check a known selector per class in the output: the base button behind `:where()`, react-day-picker and `@xyflow` behind `:where(.workflow-builder-root)`, a component module at full weight.
 
-**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths.
+**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths. `packages/sdk/hand-written-prefix.spec.mts` requires every made-up-id head in SDK source to be the SDK head with a root class glued on, or the UI head in front of `:where()`.
 
 ## SDK prefix in the UI dist
 
-**What breaks** - A UI rule emitted with the SDK prefix (`:is(#\#, .workflow-builder-root).workflow-builder-root `) weighs one class more than every other UI rule, so it beats the component variants and SDK overrides that should win over it.
+**What breaks** - A UI rule emitted with the SDK prefix (`:is(x x x#\#, .workflow-builder-root).workflow-builder-root `) weighs one class and three element-level selectors more than every other UI rule, so it beats the component variants and SDK overrides that should win over it.
 
 **Why it is silent** - The SDK prefix is a valid scope prefix, so `Unprefixed built CSS` accepts it.
 
-**How to spot it** - Search this package's dist for the SDK prefix followed by a space, `.`, `[` or `:`. A glued box rule (`…).workflow-builder-root-shell`) belongs to the SDK and is not part of this match.
+**How to spot it** - Search this package's dist for selectors that start with the SDK head, `:is(x x x#\#,.workflow-builder-root)` as the minifier writes it, whatever follows: a descendant, a glued class such as the shell's, or an element name.
 
-**Automated?** - Yes, for this package's dist only. `SDK prefix in the UI dist` checks every rule outside `@layer`, also inside the conditional at-rules.
+**Automated?** - Yes, for this package's dist only. `SDK prefix in the UI dist` reads the rung from each selector's head (`rungOf` in `postcss-scope-prefix.mts`) and checks every rule outside `@layer`, also inside the conditional at-rules.
+
+## Element-heavy UI selector
+
+**What breaks** - The SDK prefix leads the UI prefix by one class and three element-level selectors (element names and pseudo-elements), so a UI rule never ties with an SDK rule and stylesheet order never decides between them (`css-layers.md`, "The prefix ladder"). A UI selector with three or more element-level selectors can tie with an SDK rule again, and a host that loads `@workflowbuilder/ui` after the SDK's stylesheet then gets the UI rule.
+
+**Why it is silent** - With one copy of the UI CSS the order inside the SDK's stylesheet is fixed, so the tie resolves the same way in every app that loads no second copy. Nothing differs until a host does.
+
+**How to spot it** - Compute the specificity of every selector that starts with the UI head: what stands inside `:where()` counts as nothing, `:is()` as its heaviest argument, a pseudo-element as an element name. The third number must stay below three. Restructure an offending selector with a class on the inner element in place of element names (`.menu .item` rather than `.menu ul li a`), or wrap the element part in `:where()` when it should add no weight.
+
+**Automated?** - Yes, in every checked dist; the SDK dist carries the UI rules it re-reads. `Element-heavy UI selector` names the selector.
 
 ## Box class behind a combinator
 
-**What breaks** - `.workflow-builder-root-shell` (the editor box) and `.wb-portal` (the popup container under `<body>`) have no ancestor that carries the root class, so a selector that reaches them through a combinator (`:is(#\#, .workflow-builder-root).workflow-builder-root .workflow-builder-root-shell`) matches nothing. The box loses its geometry or the container its `display: contents`, and the rule looks correctly prefixed.
+**What breaks** - `.workflow-builder-root-shell` (the editor box) and `.wb-portal` (the popup container under `<body>`) have no ancestor that carries the root class, so a selector that reaches them through a combinator (`:is(x x x#\#, .workflow-builder-root).workflow-builder-root .workflow-builder-root-shell`) matches nothing. The box loses its geometry or the container its `display: contents`, and the rule looks correctly prefixed.
 
 **Why it is silent** - The selector is valid and carries the prefix; it is only never satisfied.
 
-**How to spot it** - Search built selectors for a space or combinator followed by `.workflow-builder-root-shell` or `.wb-portal`. In source, rules on the box are written with the glued prefix by hand; the plugin fails the build when it meets a bare box class at the start of a selector.
+**How to spot it** - Search built selectors for a space or combinator followed by `.workflow-builder-root-shell` or `.wb-portal`. In source, rules on the box are written with the glued head by hand; the plugin fails the build when it meets a bare box class at the start of a selector.
 
 **Automated?** - Yes, in every checked dist. `Box class behind a combinator` checks every rule outside `@layer`, also inside the conditional at-rules.
 

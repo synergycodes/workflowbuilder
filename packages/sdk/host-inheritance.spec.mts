@@ -18,7 +18,10 @@ function declarationsOf(file: string, selector: string): Record<string, string> 
   return declarations;
 }
 
-const sdkRoot = declarationsOf('src/index.css', String.raw`:is(#\#, .workflow-builder-root).workflow-builder-root`);
+const sdkRoot = declarationsOf(
+  'src/index.css',
+  String.raw`:is(x x x#\#, .workflow-builder-root).workflow-builder-root`,
+);
 const uiWrapper = declarationsOf(
   '../ui/src/styles/typography.css',
   String.raw`:is(#\#, .workflow-builder-root):where(.workflow-builder-root:not(.workflow-builder-root *))`,

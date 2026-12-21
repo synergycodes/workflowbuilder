@@ -426,12 +426,18 @@ not restyle it. These still do:
 - properties the editor leaves unset: a host `p { line-height: 2 }` still applies to editor text
   that sets no line height, because the editor's rules win only for what they declare.
 
-To override an editor element on purpose, use your own id plus the class, for example
-`#app .workflow-builder-root .my-node-title { … }`. That selector ties with the SDK's single-class
-rules, so it wins when your CSS loads after `style.css` (the usual order), and it loses to SDK rules
-that carry a state or a second class (`:hover`, `.a.b`). Repeating the class
-(`#app .workflow-builder-root.workflow-builder-root .my-node-title`) adds one class of weight; the
-one override that always wins is `!important`.
+To override an editor element on purpose, use your own id plus the class written twice, for
+example `#app .workflow-builder-root.workflow-builder-root .my-node-title { … }`. It beats the SDK's
+single-class rules and every UI rule with up to two class-level selectors (classes, attributes,
+states such as `:hover`), in any order. Against an SDK rule with more class-level selectors than the
+part of your selector after the root classes, add the root class once more for each extra one, or
+use `!important`.
+
+**Load order and versions.** Stylesheet order never decides between an SDK component rule and a UI
+rule. The SDK rule wins unless the UI rule has two or more class-level selectors more than it, and
+that UI rule then wins in any order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When
+your own copy is a different version, what both copies declare under the same selector (token and
+variable defaults, the `wb-text-*` typography classes) follows whichever copy loads later.
 
 Upgrading from 3.x: see [Upgrade to 4.0](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/).
 
