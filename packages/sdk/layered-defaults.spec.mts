@@ -28,7 +28,8 @@ function layeredDefaults(root: Root): string[] {
   return names;
 }
 
-// Built SDK CSS cannot tell the two origins apart: the UI's button and nav button both declare the icon sizes.
+// Reads SDK source: in the built SDK CSS the bundled UI copy's own duplicates (the button and nav button icon sizes)
+// would look like SDK restatements.
 describe('layered variable defaults', () => {
   it('are not declared by the SDK when the UI library already declares them', async () => {
     const uiDefaults = new Set(
