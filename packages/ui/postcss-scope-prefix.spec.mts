@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import postcss from 'postcss';
 
+import { HAND_WRITTEN_FORMS } from './hand-written-forms.mts';
 import {
   HEAD,
   type PrefixStrength,
@@ -11,14 +12,6 @@ import {
 } from './postcss-scope-prefix.mts';
 
 const VENDORED = /node_modules[\\/](react-day-picker|@xyflow)[\\/]/;
-
-const HAND_WRITTEN_FORMS = [
-  { name: 'in the descendant form', selector: (head: string) => `${head} :where(svg[fill='currentColor'])` },
-  { name: 'glued to the shell class', selector: (head: string) => `${head}.workflow-builder-root-shell` },
-  { name: 'glued to the popup container class', selector: (head: string) => `${head}.wb-portal` },
-  { name: 'glued to an attribute', selector: (head: string) => `${head}[data-wb-theme='dark']` },
-  { name: 'glued to :where()', selector: (head: string) => `${head}:where(.workflow-builder-root)` },
-];
 
 async function run(css: string, strength: PrefixStrength, from = '/fake/component.module.css'): Promise<string> {
   const result = await postcss([scopePrefixPlugin({ strength, vendoredFiles: VENDORED })]).process(css, { from });

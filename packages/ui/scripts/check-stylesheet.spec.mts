@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { HAND_WRITTEN_FORMS } from '../hand-written-forms.mts';
 import { HEAD } from '../postcss-scope-prefix.mts';
 import { type CheckOptions, checkStylesheet } from './check-stylesheet';
 
@@ -21,14 +22,6 @@ const conforming = [
   ':where(.workflow-builder-root) .rdp { color: red }',
   '@keyframes k { from { opacity: 0 } }',
 ].join('\n');
-
-const HAND_WRITTEN_FORMS = [
-  { name: 'in the descendant form', selector: (head: string) => `${head} :where(svg[fill='currentColor'])` },
-  { name: 'glued to the shell class', selector: (head: string) => `${head}.workflow-builder-root-shell` },
-  { name: 'glued to the popup container class', selector: (head: string) => `${head}.wb-portal` },
-  { name: 'glued to an attribute', selector: (head: string) => `${head}[data-wb-theme='dark']` },
-  { name: 'glued to :where()', selector: (head: string) => `${head}:where(.workflow-builder-root)` },
-];
 
 describe.each(['ui', 'sdk'] as const)('checkStylesheet on a selector with the %s head', (strength) => {
   it.each(HAND_WRITTEN_FORMS)('accepts it as scoped $name in the SDK bundle, also minified', ({ selector }) => {
