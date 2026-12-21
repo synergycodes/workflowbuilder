@@ -86,7 +86,7 @@
   }
 }
 
-/* Over the `wb-text-*` role; outweighs SDK single-class rules and UI rules with up to two classes, in any order. */
+/* Over the `wb-text-*` role, in any load order. */
 :global(#root .workflow-builder-root.workflow-builder-root) .toggle {
   font-size: var(--wb-ds-font-size-162);
   line-height: 1;

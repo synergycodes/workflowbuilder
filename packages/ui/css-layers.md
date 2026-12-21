@@ -102,8 +102,9 @@ element-level selectors to the class the SDK prefix already leads by. An app who
 `@workflowbuilder/ui` loads after the SDK's stylesheet re-declares every UI rule later in the page,
 so a tie between an SDK rule and a UI rule would go to the UI. With the lead, stylesheet order
 never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule has two or
-more classes more than it, and that UI rule then wins in any order too. The lead is enough while no
-UI selector has three element-level selectors; the built-CSS checker reports one that does
+more class-level selectors (classes, attributes, pseudo-classes) more than it, and that UI rule
+then wins in any order too. The lead is enough while no UI selector has three element-level
+selectors; the built-CSS checker reports one that does
 (`built-css-pitfalls.md`, "Element-heavy UI selector").
 
 The plugin leaves alone: rules inside `@layer`, `@keyframes` and `@font-face`; `:root…` and bare

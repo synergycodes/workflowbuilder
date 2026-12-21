@@ -428,12 +428,13 @@ not restyle it. These still do:
 
 To override an editor element on purpose, use your own id plus the class written twice, for
 example `#app .workflow-builder-root.workflow-builder-root .my-node-title { … }`. It beats the SDK's
-single-class rules and every UI rule with up to two classes, in any order. Against an SDK rule with
-more class-level selectors (classes, attributes, states such as `:hover`) than your own selector,
-add the root class once more for each extra one, or use `!important`.
+single-class rules and every UI rule with up to two class-level selectors (classes, attributes,
+states such as `:hover`), in any order. Against an SDK rule with more class-level selectors than the
+part of your selector after the root classes, add the root class once more for each extra one, or
+use `!important`.
 
 **Load order and versions.** Stylesheet order never decides between an SDK rule and a UI rule. The
-SDK rule wins unless the UI rule has two or more classes more than it, and that UI rule then wins
+SDK rule wins unless the UI rule has two or more class-level selectors more than it, and that UI rule then wins
 in any order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a
 different version, what both copies declare under the same selector (token and variable defaults,
 the `wb-text-*` typography classes) follows whichever copy loads later.

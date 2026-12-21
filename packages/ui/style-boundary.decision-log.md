@@ -89,8 +89,8 @@ Goals
   and reach the popups.
 - **G4. Internal ordering does not depend on chunk load order.** Vendored CSS loses to UI components in
   any order of arrival. Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule
-  wins unless the UI rule has two or more classes more than it, and that UI rule then wins in any order
-  too (5.18). In 3.x the `ui.base` / `ui.component` layers did this.
+  wins unless the UI rule has two or more class-level selectors more than it, and that UI rule then wins
+  in any order too (5.18). In 3.x the `ui.base` / `ui.component` layers did this.
 - **G5. Hosts can drive the editor's theme** in lockstep with their own.
 - **G6. The build fails** if a rule that breaks G1 or G2 is reintroduced.
 
@@ -217,8 +217,8 @@ the ladder is meant to guarantee:
 - Each rung's prefix outweighs the rung below it, so specificity, not load order, decides between rungs.
   This restores what `ui.base < ui.component` used to provide (G4). Between the UI and SDK rungs:
   stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule
-  has two or more classes more than it, and that UI rule then wins in any order too. 4.0.0 fell short of
-  this; 5.18 says why and what changed.
+  has two or more class-level selectors more than it, and that UI rule then wins in any order too. 4.0.0
+  fell short of this; 5.18 says why and what changed.
 - Every host rule without an ID or `!important` is below the base-file rung, because any ID beats any
   number of classes.
 - Vendored rules are weightless on purpose. They beat host tag resets only by their own class selectors
@@ -638,7 +638,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   prefix); the hand-written SDK selectors at SDK strength carry the same head. `x x x#\#` matches
   nothing, like `#\#`, and inside `:is()` it adds three element-level selectors to the weight. The UI,
   base and vendored rungs are unchanged. This gives the rule G4 states: the SDK rule wins unless the UI
-  rule has two or more classes more than it, in any load order.
+  rule has two or more class-level selectors (classes, attributes, pseudo-classes) more than it, in any
+  load order.
 - **Why:** The SDK's `style.css` bundles the UI library's rules, and an app that imports
   `@workflowbuilder/ui` after it declares every UI rule again, later in the page. With the one-class
   lead of 5.15, a UI rule with two classes tied with an SDK rule with one, and the later copy won:
@@ -674,9 +675,9 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   (1,2,3) in every order; on 4.0.0 it tied and won when the host's CSS loaded later. The path with one
   ID and no `!important` stays, with the root class doubled:
   `#app .workflow-builder-root.workflow-builder-root .x` (1,3,0) beats the SDK's single-class rules and
-  every UI rule with up to two classes, in any order, on 4.0.0 as well. Against an SDK rule with more
-  class-level selectors than the override's own part, the root class is repeated once more for each
-  extra one, or `!important` is used. AI Studio's nine
+  every UI rule with up to two class-level selectors, in any order, on 4.0.0 as well. Against an SDK
+  rule with more class-level selectors than the override's own part, the root class is repeated once
+  more for each extra one, or `!important` is used. AI Studio's nine
   page-ID overrides moved to the doubled form. The same holds for every host override with an ID that
   tied with an SDK rule on 4.0.0 or beat it by fewer than three element-level selectors: a rule on the
   editor element (`#app .workflow-builder-root`, (1,1,0) against the box rule's (1,1,3)), an element

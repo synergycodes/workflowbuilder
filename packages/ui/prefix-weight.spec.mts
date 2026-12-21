@@ -24,9 +24,13 @@ async function prefixed(selector: string, bundle: 'ui' | 'sdk'): Promise<string>
   return (result.root.first as Rule).selector;
 }
 
-async function weight(selector: string, bundle: 'ui' | 'sdk'): Promise<Weight> {
-  const specificity = selectorSpecificity(selectorParser().astSync(await prefixed(selector, bundle)).first);
+function weightOf(selector: string): Weight {
+  const specificity = selectorSpecificity(selectorParser().astSync(selector).first);
   return [specificity.a, specificity.b, specificity.c];
+}
+
+async function weight(selector: string, bundle: 'ui' | 'sdk'): Promise<Weight> {
+  return weightOf(await prefixed(selector, bundle));
 }
 
 function heavier(left: Weight, right: Weight): boolean {
@@ -49,5 +53,28 @@ describe('SDK prefix weight against the UI prefix', () => {
 
   it('lets a UI rule with three classes outweigh a one-class SDK rule', async () => {
     expect(heavier(await weight('.a .b .c', 'ui'), await weight('.a', 'sdk'))).toBe(true);
+  });
+});
+
+describe('host override with the root class doubled', () => {
+  const doubled = weightOf('#app .workflow-builder-root.workflow-builder-root .x');
+
+  it.each([
+    ['SDK', '.a', 'sdk'],
+    ['UI', '.a .b', 'ui'],
+    ['UI', '.a:hover', 'ui'],
+    ['UI', '.a[data-state] div', 'ui'],
+  ] as const)('outweighs the %s rule %s', async (_, selector, bundle) => {
+    expect(heavier(doubled, await weight(selector, bundle))).toBe(true);
+  });
+
+  it('ties a UI rule with three class-level selectors, the edge of the any-order promise', async () => {
+    expect(doubled).toEqual(await weight('.a:not(:disabled):hover', 'ui'));
+  });
+
+  it('needs the root class once more against an SDK rule with a state', async () => {
+    const sdk = await weight('.a:hover', 'sdk');
+    const tripled = weightOf('#app .workflow-builder-root.workflow-builder-root.workflow-builder-root .x');
+    expect([heavier(sdk, doubled), heavier(tripled, sdk)]).toEqual([true, true]);
   });
 });

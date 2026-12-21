@@ -885,10 +885,10 @@ element directly, use an id of your own plus the editor's class written twice, o
 }
 ```
 
-That selector beats the SDK's single-class rules and every UI rule with up to two classes, in any
-order. Against an SDK rule with more class-level selectors (classes, attributes, states such as
-`:hover`) than your own selector, add the root class once more for each extra one, or use
-`!important`. Popups (menus, selects, tooltips, modals, date pickers) render in a
+That selector beats the SDK's single-class rules and every UI rule with up to two class-level
+selectors (classes, attributes, states such as `:hover`), in any order. Against an SDK rule with
+more class-level selectors than the part of your selector after the root classes, add the root
+class once more for each extra one, or use `!important`. Popups (menus, selects, tooltips, modals, date pickers) render in a
 container under `<body>`, outside `#app`, so this selector does not reach them; use `!important`
 for an element inside a popup.
 
@@ -901,7 +901,7 @@ through `color`; a direct `fill` or `stroke` on such an icon or on its paths (`.
 To colour single shapes without a rule, give the shape its own `fill` attribute or an inline style.
 
 Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI
-rule has two or more classes more than it, and that UI rule then wins in any order too. SDK 4.x
+rule has two or more class-level selectors more than it, and that UI rule then wins in any order too. SDK 4.x
 bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a different version, what both
 copies declare under the same selector (token and variable defaults, the `wb-text-*` typography
 classes) follows whichever copy loads later.

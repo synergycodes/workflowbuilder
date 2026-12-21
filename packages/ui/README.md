@@ -155,7 +155,7 @@ unlayered overrides on `.workflow-builder-root` win whatever the load order.
 Variables are the supported way to customize. To override a component rule directly, outweigh
 it with an id of your own plus the class written twice, for example
 `#app .workflow-builder-root.workflow-builder-root .my-input { … }`, or use `!important`. That
-form beats every component rule with up to two classes, in any order. Component class names are
+form beats every component rule with up to two class-level selectors (classes, attributes, states such as `:hover`), in any order. Component class names are
 generated and can change between releases.
 
 ## Prop naming
