@@ -906,6 +906,14 @@ order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When your own 
 version, what both copies declare under the same selector (token and variable defaults, the
 `wb-text-*` typography classes) follows whichever copy loads later.
 
+**Overrides with an id, after 4.0.0.** In releases after 4.0.0, a host override with an id that
+tied with an SDK rule, or beat it only by element names, loses to it in every load order. That
+covers `#app .workflow-builder-root .x`, `#app .workflow-builder-root .x > div`, a rule on the
+editor element itself (`#app .workflow-builder-root { … }`) and a doubled override against an SDK
+rule with a state such as `:hover`. Add the root class once more to each, as in
+`#app .workflow-builder-root.workflow-builder-root .x`; the result also works on 4.0.0, so you can
+change it before you upgrade.
+
 Class names inside the editor are generated and can change between releases, so prefer your
 own classes, for example on custom node templates, as the target.
 
@@ -1034,13 +1042,6 @@ shows the 3.0 editor does not come as a surprise.
   string.
 - **Select.** `Select` no longer calls `onValueChange` when the user picks the current value
   again.
-- **Overrides with an id.** In releases after 4.0.0, a host override with an id that tied with an
-  SDK rule, or beat it only by element names, loses to it in every load order. That covers
-  `#app .workflow-builder-root .x`, `#app .workflow-builder-root .x > div`, a rule on the editor
-  element itself (`#app .workflow-builder-root { … }`) and a doubled override against an SDK rule
-  with a state such as `:hover`. Add the root class once more to each, as in
-  `#app .workflow-builder-root.workflow-builder-root .x`; the result also works on 4.0.0 (see
-  [Overriding editor internals](#overriding-editor-internals)).
 
 One behaviour change needs no step but can surprise a custom form control: the properties form
 mounts anew for each selected node, so a custom `jsonForm` renderer loses its local state and runs

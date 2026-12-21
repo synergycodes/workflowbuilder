@@ -700,8 +700,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   covers every form. A major release was rejected for these reasons. The changeset and the upgrade
   guide give the doubled form.
 - **Cost if wrong:** a host that kept one of these overrides loses it silently at the upgrade; the
-  changeset and the upgrade guide's "What looks different" are the only notice. A UI rule that needs
-  three element-level selectors fails the build until it is rewritten with a class or inside
+  changeset and the upgrade guide's "Overriding editor internals" are the only notice. A UI rule that
+  needs three element-level selectors fails the build until it is rewritten with a class or inside
   `:where()`.
 
 ## 6. Known limits and follow-ups
