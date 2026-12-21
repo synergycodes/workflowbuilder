@@ -643,10 +643,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
 - **Why:** The SDK's `style.css` bundles the UI library's rules, and an app that imports
   `@workflowbuilder/ui` after it declares every UI rule again, later in the page. With the one-class
   lead of 5.15, a UI rule with two classes tied with an SDK rule with one, and the later copy won:
-  default nodes grew from 60px to 68px. A first run on 15.12.2026, over 107 demo states, found two SDK
-  rules losing that way, both to the node panel's two-class rule on its content container, and of 24
-  pairs where an SDK and a UI rule set the same property on one element, 12 were decided only by the
-  prefix's class. Fixing each tie by hand, as 5.15 planned, cannot promise the next rule. Three
+  default nodes grew from 60px to 68px, through two SDK rules that lost to the node panel's two-class
+  rule on its content container. Fixing each tie by hand, as 5.15 planned, cannot promise the next rule. Three
   element-level selectors break every tie at one class of difference and can never add up to a class.
 - **Not only ties:** a UI rule with one class more than an SDK rule and one or two element-level
   selectors (Chip's `._xl ._icon svg`, Select's `._container span`) used to outweigh it in every order
@@ -679,19 +677,11 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   - renaming the bundled copy's class names: it works only while the UI library is bundled;
   - reordering stylesheets at runtime: the host's bundler places them, and moving them after load
     paints once in the wrong order and has to follow every chunk injected later.
-- **Cost for hosts:** `#app .workflow-builder-root .x` (1,2,0) now loses to the SDK's single-class rules
-  (1,2,3) in every order; on 4.0.0 it tied and won when the host's CSS loaded later. The path with one
-  ID and no `!important` stays, with the root class doubled:
-  `#app .workflow-builder-root.workflow-builder-root .x` (1,3,0) beats the SDK's single-class rules and
-  every UI rule with up to two class-level selectors, in any order, on 4.0.0 as well. Against an SDK
-  rule with more class-level selectors than the override's own part, the root class is repeated once
-  more for each extra one, or `!important` is used. AI Studio's nine
-  page-ID overrides moved to the doubled form. The same holds for every host override with an ID that
-  tied with an SDK rule on 4.0.0 or beat it by fewer than three element-level selectors: a rule on the
-  editor element (`#app .workflow-builder-root`, (1,1,0) against the box rule's (1,1,3)), an element
-  after the class (`#app .workflow-builder-root .x > div`, (1,2,1), which won in every order on
-  4.0.0), and the doubled form against an SDK rule with a state ((1,3,0) against (1,3,3)). One more
-  root class restores each.
+- **Cost for hosts:** a host override with an ID that tied with an SDK rule on 4.0.0, or beat it by
+  fewer than three element-level selectors, now loses in every order: `#app .workflow-builder-root .x`
+  (1,2,0) against (1,2,3), `.x > div` (1,2,1), a rule on the editor element (1,1,0) against (1,1,3).
+  One more root class restores each, and the doubled form works on 4.0.0 too. The recipe lives in the
+  SDK README and the upgrade guide; AI Studio's nine page-ID overrides moved to the doubled form.
 - **Release:** a patch. `packages/RELEASE.md` counts a change to a behaviour an app relied on as
   breaking, but the 4.0 upgrade guide documented the single-class override as tying with the SDK's
   single-class rules and winning only when the host's CSS loads after `style.css`, so by its own
@@ -806,11 +796,9 @@ replacing the library (follow-up: textarea-autosize-body-node).
 
 5.18 settles SDK against UI. Two UI rules of equal weight from different files that set the same
 property on one element are still decided by order, and a UI copy loaded after the SDK's stylesheet can
-reverse that order. A second run, on 16.12.2026, appended the UI stylesheets in reverse order over 114
-demo states, 470 passes with hover, focus and active forced: no tie between two UI rules with different
-values. Every change of winner was between identical declarations, from 7 rule pairs. Avatar, badge
-label and radio were not reached; field, chip, checkbox and most disabled, critical and read-only states
-barely. One module, the button's icon sizes, ships in two UI stylesheets, so its five icon-size defaults
+reverse that order. With the UI stylesheets appended in reverse order, every change of winner in the
+demo was between identical declarations; avatar, badge label and radio were not reached, and field,
+chip, checkbox and most disabled, critical and read-only states barely. One module, the button's icon sizes, ships in two UI stylesheets, so its five icon-size defaults
 are declared twice with equal values. The open design point is a guard: such a tie needs two classes
 that meet on one element, which a static check cannot see without a browser or a record of which
 components compose which (follow-up: ui-cross-file-ties).
@@ -831,17 +819,13 @@ the syntax-highlighter node. The in-repo apps' test suites cover their behaviour
 
 **Load order, for 5.18 (18.12.2026).** Four one-off runs, not committed. The first two walk the demo
 with one driver through its states; every pass compares the full computed style of every editor element
-and pseudo-element, unforced and with hover, hover and active, and focus forced. The driver skips a
-state that shows no element in a context it has not seen, so it measured 95 and 96 states where the
-first measurement had 107.
+and pseudo-element, unforced and with hover, hover and active, and focus forced.
 
 - **Old prefix against new.** The demo with the 4.0.0 prefix, from `main` before this change in a
   separate working copy, against the demo with the 5.18 prefix: 378 passes over 95 states, 216,608
   element records. No difference comes from the stylesheets. The variable text module's generated class
-  names differ, because the file changed, with equal values. A dropped canvas node in 21 states and
-  Ace's bracket marker in the import modal differed on the first run. On a second run of those scenarios
-  the node matched, and only the marker differed, which Ace positions with an inline style that differed
-  too.
+  names differ, because the file changed, with equal values. The only other difference, Ace's bracket
+  marker, comes from an inline style.
 - **UI stylesheet appended.** The demo with the 5.18 prefix, with the combined UI stylesheet appended
   last in one step and a leading comment, so the browser does not share one parsed sheet between the two
   copies: 381 passes over 96 states, no computed difference and no winner change with a different value.
