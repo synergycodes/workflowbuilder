@@ -28,6 +28,7 @@ import {
   SINGLE_GATE_GRAPH,
   createPauseExecutors,
   deadlineGateGraph,
+  delayGraph,
   twoDeadlineGatesGraph,
 } from './fixtures/pause-graph';
 import { type RecordingStore, createRecordingStore } from './fixtures/recording-store';
@@ -82,6 +83,17 @@ function firedAtMs(history: History): number[] {
   return (history.events ?? [])
     .filter((event) => event.timerFiredEventAttributes)
     .map((event) => tsToMs(event.eventTime));
+}
+
+// Workflow time is the start of the task that parked the node, the task whose completion started the timer.
+function parkedAtMs(history: History): number {
+  const events = history.events ?? [];
+  const timerAt = events.findIndex((event) => event.timerStartedEventAttributes);
+  const taskStarted = events
+    .slice(0, timerAt)
+    .reverse()
+    .find((event) => event.workflowTaskStartedEventAttributes);
+  return tsToMs(taskStarted?.eventTime);
 }
 
 function ran(harness: PauseHarness, nodeId: string): number {
@@ -177,14 +189,7 @@ describe('deadline on a parked node', () => {
       nextPort: ROUTE_EXPIRY.nextPort,
     });
 
-    // Workflow time is the start of the task that parked the node, the task whose completion started the timer.
-    const events = history.events ?? [];
-    const timerAt = events.findIndex((event) => event.timerStartedEventAttributes);
-    const taskStarted = events
-      .slice(0, timerAt)
-      .reverse()
-      .find((event) => event.workflowTaskStartedEventAttributes);
-    expect(waitingPayload(store, 'gate')?.dueAt).toBe(new Date(tsToMs(taskStarted?.eventTime) + MINUTE).toISOString());
+    expect(waitingPayload(store, 'gate')?.dueAt).toBe(new Date(parkedAtMs(history) + MINUTE).toISOString());
   }, 120_000);
 
   it('reject: the run completes with outcome rejected by timer', async () => {
@@ -710,5 +715,43 @@ describe('deadline on a parked node', () => {
     expect(ran(harness, 'a-after-resume')).toBe(0);
     expect(deadlineChanges(store, 'gate-a')).toHaveLength(0);
     expect(timersFired(await handle.fetchHistory())).toBe(1);
+  }, 120_000);
+
+  it('a Delay waits for its period, then completes with resolvedBy timer and the run goes on', async () => {
+    const { store, harness, history } = await run('delay-completes', delayGraph(MINUTE));
+
+    expect(harness.executed).toEqual(['start', 'delay', 'after']);
+    expect(store.events.filter((event) => event.nodeId === 'delay').map((event) => event.type)).toEqual([
+      'node_started',
+      'node_waiting',
+      'node_completed',
+    ]);
+    expect(waitingPayload(store, 'delay')?.dueAt).toBe(new Date(parkedAtMs(history) + MINUTE).toISOString());
+    expect(store.events.find((event) => event.type === 'node_completed' && event.nodeId === 'delay')?.payload).toEqual({
+      output: { resolvedBy: 'timer' },
+    });
+    expect(timersFired(history)).toBe(1);
+    expect(store.statuses.at(-1)).toMatchObject({ status: 'completed' });
+  }, 120_000);
+
+  it("a Delay's due time moves both ways: later, then into the past, and the Delay goes on at once", async () => {
+    let announced = '';
+    let later = '';
+    let past = '';
+    const { store, harness, history } = await run('delay-moved', delayGraph(HOUR), async (_handle, store) => {
+      await whenAnnounced(store, 'delay');
+      const announcedMs = dueAtMsOf(store, 'delay');
+      [announced, later, past] = [iso(announcedMs), iso(announcedMs + HOUR), iso(announcedMs - 2 * HOUR)];
+      const engine = engineFor('delay-moved');
+      await expect(engine.changeDeadline('delay', later)).resolves.toEqual({ dueAt: later });
+      await expect(engine.changeDeadline('delay', past)).resolves.toEqual({ dueAt: past });
+    });
+
+    expect(deadlineChanges(store, 'delay').map((event) => event.payload)).toEqual([
+      { dueAt: later, previousDueAt: announced },
+      { dueAt: past, previousDueAt: later },
+    ]);
+    expect(harness.executed).toEqual(['start', 'delay', 'after']);
+    expect(timersFired(history)).toBe(0);
   }, 120_000);
 });

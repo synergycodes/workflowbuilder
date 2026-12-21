@@ -130,6 +130,14 @@ export async function setTriggerInput(page: Page, nodeId: string, input: string)
   await field.blur();
 }
 
+// Refund Review's Delay waits a minute, longer than a test should; a run reads the period at the Run click.
+export async function setDelayPeriod(page: Page, nodeId: string, period: string) {
+  await canvasNode(page, nodeId).click();
+  const field = propertiesPanel(page).getByLabel('Wait for');
+  await field.fill(period);
+  await field.blur();
+}
+
 export function runButton(page: Page): Locator {
   return page.getByRole('button', { name: 'Run', exact: true });
 }

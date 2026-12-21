@@ -41,16 +41,30 @@ type VisualizeNodeConfig = Record<string, never>;
 // What to ask a person travels on BaseNode.decisionRequest, lifted off config by the backend.
 type HumanDecisionNodeConfig = Record<string, never>;
 
+type DelayNodeConfig = {
+  // A duration such as 2d, or one {{reference}} followed by its unit; publish checks its form, the run its value.
+  after?: string;
+};
+
 export type TriggerNode = ProductNode<'ai-studio/trigger', TriggerNodeConfig>;
 
 export type AiAgentNode = ProductNode<'ai-studio/ai-agent', AiAgentNodeConfig>;
 
 export type DecisionNode = ProductNode<'ai-studio/decision', DecisionNodeConfig>;
 
-type VisualizeNode = ProductNode<'ai-studio/visualize', VisualizeNodeConfig>;
+export type VisualizeNode = ProductNode<'ai-studio/visualize', VisualizeNodeConfig>;
 
 export type HumanDecisionNode = ProductNode<'ai-studio/human-decision', HumanDecisionNodeConfig>;
 
 export type ReviewNode = ProductNode<'ai-studio/review', HumanDecisionNodeConfig>;
 
-export type AiStudioNode = TriggerNode | AiAgentNode | DecisionNode | VisualizeNode | HumanDecisionNode | ReviewNode;
+export type DelayNode = ProductNode<'ai-studio/delay', DelayNodeConfig>;
+
+export type AiStudioNode =
+  | TriggerNode
+  | AiAgentNode
+  | DecisionNode
+  | VisualizeNode
+  | HumanDecisionNode
+  | ReviewNode
+  | DelayNode;

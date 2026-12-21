@@ -1,4 +1,4 @@
-import { type OptionalNodeOverlay, type WorkflowBuilderDecoratorWrapperProps } from '@workflowbuilder/sdk';
+import { type OptionalNodeOverlay, type WorkflowBuilderDecoratorWrapperProps, useStore } from '@workflowbuilder/sdk';
 import {
   NodeRunBadge,
   NodeRunIndicator,
@@ -8,7 +8,9 @@ import {
   runStatusPresets,
 } from '@workflowbuilder/ui';
 
-import { type NodeExecutionState, useExecutionStore } from '../../stores/use-execution-store';
+import { isDelayNode } from '../../nodes/delay';
+import { type NodeExecutionState, dueAtOf, useExecutionStore } from '../../stores/use-execution-store';
+import { formatDueTime } from '../../utils/format-due-time';
 
 type SlotProps = React.ComponentProps<typeof OptionalNodeOverlay>;
 
@@ -22,9 +24,11 @@ const PRESET_BY_STATUS: Record<NodeExecutionState['status'], NodeRunStatusPreset
 };
 
 function useNodeRunPreset(nodeId: string) {
+  const isDelay = useStore((state) => isDelayNode(state.nodes, nodeId));
   return useExecutionStore((state) => {
     const nodeState = state.nodeStates[nodeId];
     if (state.status === 'disconnected' && nodeState?.status === 'running') return runStatusPresets.noSignal;
+    if (isDelay && nodeState?.status === 'waiting') return runStatusPresets.waitingUntil;
     return nodeState && PRESET_BY_STATUS[nodeState.status];
   });
 }
@@ -51,16 +55,23 @@ function useWaitingSince(nodeId: string) {
   });
 }
 
-const formatTime = (isoTimestamp: string) =>
-  new Date(isoTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const TIME_FORMAT = { hour: '2-digit', minute: '2-digit' } as const;
+
+const formatTime = (isoTimestamp: string) => new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
 
 export function NodeRunCorner({ props, children }: WorkflowBuilderDecoratorWrapperProps<SlotProps>) {
   const preset = useNodeRunPreset(props.nodeId);
   const waitingSince = useWaitingSince(props.nodeId);
+  const dueAt = useExecutionStore((state) => dueAtOf(state.events, props.nodeId));
   if (!preset) return children;
 
-  const label = waitingSince ? `${preset.badge.label} · since ${formatTime(waitingSince)}` : preset.badge.label;
-  return <NodeRunBadge {...preset.badge} label={label} />;
+  const { label } = preset.badge;
+  if (preset === runStatusPresets.waitingUntil && dueAt && waitingSince) {
+    return <NodeRunBadge {...preset.badge} label={`${label} ${formatDueTime(dueAt, waitingSince, TIME_FORMAT)}`} />;
+  }
+  return (
+    <NodeRunBadge {...preset.badge} label={waitingSince ? `${label} · since ${formatTime(waitingSince)}` : label} />
+  );
 }
 
 export function NodeRunHeaderEnd({ props }: { props: SlotProps }) {

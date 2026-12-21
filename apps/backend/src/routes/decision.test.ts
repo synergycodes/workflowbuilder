@@ -334,6 +334,23 @@ describe('POST /api/executions/:id/decision - the node', () => {
     });
   });
 
+  it('409 node_not_waiting for a waiting Delay, which carries no decision request', async () => {
+    const delay = {
+      id: 'delay-1',
+      data: { type: 'ai-studio/delay', properties: { label: 'Wait two days', after: '2d' } },
+    };
+    program({ ...waitingExecution, workflowSnapshotJson: { ...snapshot, nodes: [...snapshot.nodes, delay] } });
+
+    const response = await decide(buildApp(allowAll()), { ...approveBody, nodeId: 'delay-1' });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      code: 'node_not_waiting',
+      message: "Node 'delay-1' carries no decision request",
+    });
+    expect(engineMock.resolveNode).not.toHaveBeenCalled();
+  });
+
   it('409 node_not_waiting for a node that has never parked', async () => {
     program(waitingExecution, 0);
 

@@ -6,7 +6,7 @@
 
 ### Your users draw the workflow. Temporal runs it. You see every step.
 
-![In AI Studio, a Review step is dragged into the Refund Review workflow and connected. The run pauses for a decision, the reviewer corrects the refund amount from 49 to 39 and approves, and the run completes with the customer's confirmation.](docs/assets/ai-studio-refund-review-run.gif)
+![In AI Studio, a Review step is dragged into the Refund Review workflow, given a 5-minute deadline and connected. The run pauses for a decision, the reviewer corrects the refund amount from 49 to 39 and approves, and the run sends the customer's confirmation and, after a Delay, a check-in.](docs/assets/ai-studio-refund-review-run.gif)
 
 Workflow Builder is an open-source AI workflow orchestration framework. Each step is your code, an AI agent, or a person, and a run can wait for weeks. It ships the full stack: a white-label React workflow builder for your users, durable execution on your own [Temporal](https://temporal.io), human approval steps for AI agents and business processes, and a live view of every run.
 

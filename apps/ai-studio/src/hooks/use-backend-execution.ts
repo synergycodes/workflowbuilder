@@ -10,6 +10,7 @@ import {
   setExecutionStarted,
   useExecutionStore,
 } from '../stores/use-execution-store';
+import { hasText } from '../utils/has-text';
 import { syncExecutionIdToAddress } from '../utils/open-from-url/address-execution-id';
 
 // A proxy 404 is not JSON, and only the backend's own code means the server forgot the run.
@@ -36,6 +37,34 @@ async function workflowToRun(nodes: unknown[], edges: unknown[], targetWorkflowI
 
   const { id } = (await response.json()) as { id: string };
   return id;
+}
+
+type IssueDetail = { path?: unknown; message?: unknown };
+
+function labelOf(node: unknown): string | undefined {
+  const label = (node as { data?: { properties?: { label?: unknown } } } | undefined)?.data?.properties?.label;
+  return hasText(label) ? label : undefined;
+}
+
+function stepName(nodes: unknown[], index: number): string | undefined {
+  const id = (nodes[index] as { id?: unknown } | undefined)?.id;
+  const label = labelOf(nodes[index]);
+  if (label === undefined) return typeof id === 'string' ? id : undefined;
+  const isShared = nodes.some((node, other) => other !== index && labelOf(node) === label);
+  return isShared && typeof id === 'string' ? `"${label}" (${id})` : `"${label}"`;
+}
+
+// The snapshot's nodes arrive in the order they were sent, so a `nodes` index finds the step.
+function refusalMessage(body: { message?: string; details?: IssueDetail[] }, nodes: unknown[]): string {
+  const details = Array.isArray(body.details) ? body.details : [];
+  const first = details[0];
+  if (typeof first?.message !== 'string') return body.message ?? 'Execute failed';
+  const more = details.length > 1 ? ` (and ${details.length - 1} more)` : '';
+  const path = Array.isArray(first.path) ? first.path : [];
+  const name = path[0] === 'nodes' && typeof path[1] === 'number' ? stepName(nodes, path[1]) : undefined;
+  if (name === undefined) return `${first.message}${more}`;
+  const field = path[2] === 'data' && path[3] === 'properties' ? path.slice(4).join('.') : '';
+  return `step ${name}${field === '' ? '' : `, ${field}`}: ${first.message}${more}`;
 }
 
 /** `onForget` runs once the client forgets the run: on Reset, and when Stop learns the server no longer has it. */
@@ -91,8 +120,8 @@ export function useBackendExecution(onForget?: () => void) {
       });
 
       if (!execResponse.ok) {
-        const error = (await execResponse.json()) as { message?: string };
-        throw new Error(error.message ?? 'Execute failed');
+        const error = (await execResponse.json()) as { message?: string; details?: IssueDetail[] };
+        throw new Error(refusalMessage(error, nodes));
       }
 
       const { executionId: execId, streamUrl } = (await execResponse.json()) as {

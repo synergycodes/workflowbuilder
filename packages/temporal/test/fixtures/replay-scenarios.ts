@@ -16,6 +16,8 @@ import {
   TWO_GATES_GRAPH,
   deadlineGateExecutor,
   deadlineGateGraph,
+  delayExecutor,
+  delayGraph,
 } from './pause-graph';
 import type { RecordingStore } from './recording-store';
 
@@ -67,6 +69,7 @@ const executors: NodeExecutorRegistry<ReplayScenarioNode> = {
   },
   'test/gate': () => ({ waiting: true }),
   'test/deadline-gate': deadlineGateExecutor,
+  'test/delay': delayExecutor,
 };
 
 // How a run ended is asserted from the store and the history, not from the result — but
@@ -169,6 +172,20 @@ const DEADLINE_CHANGED: ReplayScenario = {
       await settle(handle);
     },
   }),
+};
+
+const DELAY: ReplayScenario = {
+  // start ─▶ delay ─▶ after   Nobody acts on the Delay: its 1 s timer fires and the run goes on.
+  ...DEADLINE_SCENARIO,
+  name: 'delay',
+  graph: delayGraph(1000),
+  expectedActivities: { ...DEADLINE_SCENARIO.expectedActivities, emitEvent: 9 },
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    delay: ['node_started', 'node_waiting', 'node_completed'],
+    after: ['node_started', 'node_completed'],
+  },
+  stage: () => ({ executors, drive: settle }),
 };
 
 const BRANCH_BESIDE_PARK: ReplayScenario = {
@@ -457,6 +474,7 @@ export const REPLAY_SCENARIOS: ReplayScenario[] = [
   DEADLINE_EXPIRED,
   DEADLINE_VERDICT_FIRST,
   DEADLINE_CHANGED,
+  DELAY,
   FATAL_BESIDE_PARK,
   BRANCH_BESIDE_PARK,
 ];

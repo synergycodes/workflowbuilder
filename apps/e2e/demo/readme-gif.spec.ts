@@ -18,6 +18,7 @@ import { startRecording } from './recorder';
 // Review, not Human decision: only the Review preset has the Escalated output the template's escalation path needs.
 const PALETTE_ITEM = 'Review';
 const CORRECTED_AMOUNT = '39';
+const DEADLINE = '5m';
 // The README GIF is dark; `DEMO_THEME=light` records a light one.
 const THEME = process.env['DEMO_THEME'] ?? 'dark';
 if (THEME !== 'dark' && THEME !== 'light') throw new Error(`DEMO_THEME must be dark or light, not ${THEME}.`);
@@ -32,6 +33,8 @@ const PAN_MS = 650;
 const FIT_MS = 900;
 // How long the effect of a key action stays on screen before the pointer moves on.
 const ACTION_MS = 600;
+// How long a step stays running on screen before the wait for its result is cut.
+const RUNNING_MS = 1000;
 
 const handle = (from: Locator, id: string) => from.locator(`.react-flow__handle[data-handleid="${id}"]`);
 
@@ -72,13 +75,15 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   if (await confirm.isVisible()) await confirm.getByRole('button', { name: 'Delete' }).click();
   await expect(confirm).toBeHidden();
   await expect(review).toHaveCount(0);
+  // Where the last frame leaves the pointer, off any node, so the GIF loops without a jump.
+  await mouse.moveTo({ x: 800, y: 600 });
   // Closing the template dialog returns focus to its button, which would show a focus ring in the first frame.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   // The first frame is the fit Reset ends on, so the GIF loops without a jump.
   await page.keyboard.press('Shift+Digit1');
   await beat(FIT_MS);
-  const [draft, send, escalate, rejected] = await Promise.all(
-    ['draft-1', 'send-1', 'escalate-1', 'rejected-1'].map((id) => flowRect(page, node(id))),
+  const [draft, send, escalate, rejected, expired] = await Promise.all(
+    ['draft-1', 'send-1', 'escalate-1', 'rejected-1', 'expired-1'].map((id) => flowRect(page, node(id))),
   );
 
   const recording = await startRecording(page, OUTPUT);
@@ -110,7 +115,16 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   const addedId = after.find((id) => id !== undefined && !before.includes(id))!;
   const added = node(addedId);
 
-  // 2. Connect the draft in: the step now offers the draft's fields, and the decider may correct the amount.
+  // 2. Give it a deadline while the panel still fits the field: the step draws its Expired output.
+  const expiresAfter = panel.getByLabel('Expires after');
+  await mouse.click(expiresAfter);
+  await page.keyboard.type(DEADLINE, { delay: 120 });
+  // The field is written on blur; a click elsewhere would select something.
+  await expiresAfter.blur();
+  await expect(handle(added, 'source:inner:expired')).toBeVisible();
+  await beat(ACTION_MS);
+
+  // 3. Connect the draft in: the step now offers the draft's fields, and the decider may correct the amount.
   const wire = async (from: Locator, port: string, to: Locator) => {
     const [start, end] = await Promise.all([mouse.centerOf(handle(from, port)), mouse.centerOf(handle(to, 'target'))]);
     await drag(start, end);
@@ -122,16 +136,17 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   await mouse.click(page.getByRole('option', { name: 'Editable', exact: true }));
   await beat(800);
 
-  // 3. Wire the three outcomes with the panel out of the way.
+  // 4. Wire the three outcomes and Expired with the panel out of the way.
   await clickAbove(added);
   // Mostly a pan, which reads as a jump at 12 fps unless it is slower than a zoom.
-  await frame([gap, send!, escalate!, rejected!], FULL_WIDTH, PAN_MS);
+  await frame([gap, send!, escalate!, rejected!, expired!], FULL_WIDTH, PAN_MS);
   await beat(300);
   await wire(added, 'source:inner:approved', node('send-1'));
   await wire(added, 'source:inner:escalated', node('escalate-1'));
   await wire(added, 'source:inner:rejected', node('rejected-1'));
+  await wire(added, 'source:inner:expired', node('expired-1'));
 
-  // 4. Run. Waits for the backend and the model are cut; each new state stays on screen briefly.
+  // 5. Run. Waits for the backend and the model are cut; each new state stays on screen briefly.
   const step = async (state: Locator, hold: number) => {
     recording.cutStart();
     await expect(state).toBeVisible();
@@ -153,14 +168,14 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   await pointAt(node('trigger-1'));
   await step(logRow(page, 'trigger-1', 'Completed'), 800);
   await pointAt(node('draft-1'));
-  await step(logRow(page, 'draft-1', 'Started'), 800);
+  await step(logRow(page, 'draft-1', 'Started'), RUNNING_MS);
   // The notice steps aside while the waiting node is selected, which is why the step was deselected.
   const decide = page.getByRole('button', { name: 'Decide', exact: true });
   await step(decide, 0);
   await pointAt(added);
   await beat(1000);
 
-  // 5. Open the decision from the notice, correct the amount, approve.
+  // 6. Open the decision from the notice, correct the amount, approve.
   await mouse.click(decide);
   const amount = decisionField(panel.getByRole('group', { name: 'Decision' }), 'Refund amount');
   await mouse.click(amount);
@@ -171,7 +186,7 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   // Deselecting while the run still reports the wait would bring the Decide notice back.
   await step(logRow(page, addedId, 'Completed'), 800);
 
-  // 6. Follow the run to the result on the diagram the run fitted.
+  // 7. Follow the run to the result on the diagram the run fitted.
   await clickAbove(node('draft-1'));
   // Opening the decision scrolled the log to the step's row, so it stopped following new rows; at the bottom it follows
   // again and ends on the result.
@@ -183,14 +198,21 @@ test('README GIF: a Review step added to Refund Review, a run that waits, a corr
   });
   await beat(300);
   await pointAt(node('send-1'));
+  await step(logRow(page, 'send-1', 'Started'), RUNNING_MS);
   await step(logRow(page, 'send-1', 'Completed'), 800);
   await pointAt(node('done-1'));
+  await step(logRow(page, 'done-1', 'Completed'), 800);
+  await pointAt(node('delay-1'));
+  await step(logRow(page, 'delay-1', /^Waiting until/), RUNNING_MS);
+  await pointAt(node('follow-up-1'));
+  await step(logRow(page, 'follow-up-1', 'Started'), RUNNING_MS);
+  await pointAt(node('follow-up-view-1'));
   recording.cutStart();
   await expect(runStatus(page)).toHaveText('Completed');
   recording.cutEnd();
   await beat(1200);
 
-  // 7. Reset clears the run, brings the palette back and fits again, so the last frame leads back into the first one.
+  // 8. Reset clears the run, brings the palette back and fits again, so the last frame leads back into the first one.
   await mouse.click(page.getByRole('button', { name: 'Reset', exact: true }));
   // Away from the button, so its tooltip does not stay in the last frame.
   await mouse.moveTo({ x: 800, y: 600 });

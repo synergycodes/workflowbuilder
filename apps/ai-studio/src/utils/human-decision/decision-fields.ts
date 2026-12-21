@@ -3,6 +3,7 @@ import type { JsonSchema } from '@workflowbuilder/sdk';
 import { shownFields } from '../editor-form/editor-layout';
 import { requiredFields, schemaFields } from '../editor-form/form-schema';
 import { hasText } from '../has-text';
+import type { ProposalSourceResolution } from './proposal-source';
 
 /** What the author picks per field, in dropdown order. */
 export const FIELD_MODES = ['hidden', 'readOnly', 'editable', 'required'] as const;
@@ -31,19 +32,25 @@ export function fieldRows(outputSchema: unknown, schema: unknown): FieldRow[] {
   ];
 }
 
-/** Why no source supplies the list: nothing connected, several blocks with none declared, or no field the form can show. */
-export type SourceHint = 'unconnected' | 'ambiguous' | 'noFields';
+/** Why no source supplies the list: nothing connected, nothing in front of the Delay before it, several blocks in front with none declared, several in front of the Delay before it, or no field the form can show. */
+export type SourceHint = 'unconnected' | 'unconnectedDelay' | 'ambiguous' | 'ambiguousDelay' | 'noFields';
 
 export function sourceHintOf(
-  sourceId: string | undefined,
+  resolution: ProposalSourceResolution,
   predecessorCount: number,
   rows: readonly FieldRow[],
 ): SourceHint | undefined {
-  if (sourceId === undefined) {
+  if (resolution.sourceNodeId === undefined) {
     if (predecessorCount === 0) {
       return 'unconnected';
     }
-    return predecessorCount > 1 ? 'ambiguous' : undefined;
+    if (predecessorCount > 1) {
+      return 'ambiguous';
+    }
+    if (resolution.error === 'ambiguous_predecessor') {
+      return 'ambiguousDelay';
+    }
+    return resolution.error === 'no_predecessor' ? 'unconnectedDelay' : undefined;
   }
   return rows.some((row) => row.declaration !== undefined) ? undefined : 'noFields';
 }
