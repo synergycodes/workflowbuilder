@@ -181,6 +181,50 @@ describe('use-execution-store: a node waiting for a person', () => {
     expect(state.events).toHaveLength(events.length);
   });
 
+  describe('a due time', () => {
+    const waitingWithDueTime = event({
+      type: 'node_waiting',
+      nodeId: 'human-1',
+      payload: { dueAt: '2026-09-15T12:30:00.000Z' },
+    });
+    const dueTimeChanged = event({
+      type: 'node_deadline_changed',
+      nodeId: 'human-1',
+      payload: { dueAt: '2026-09-15T13:30:00.000Z', previousDueAt: '2026-09-15T12:30:00.000Z' },
+    });
+
+    it('a change of it leaves the step and the run waiting, and joins the log with both times', () => {
+      applyEvent(event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }));
+      applyEvent(waitingWithDueTime);
+      requestDecisionFocus('human-1');
+
+      applyEvent(dueTimeChanged);
+
+      const state = useExecutionStore.getState();
+      expect(state.status).toBe('waiting');
+      expect(nodeState('human-1')).toEqual({ status: 'waiting' });
+      expect(focusRequest()).toBe('human-1');
+      expect(state.events.slice(-2).map(({ payload }) => payload)).toEqual([
+        { dueAt: '2026-09-15T12:30:00.000Z' },
+        { dueAt: '2026-09-15T13:30:00.000Z', previousDueAt: '2026-09-15T12:30:00.000Z' },
+      ]);
+    });
+
+    it('a snapshot replayed after a change of it rebuilds the step waiting', () => {
+      const events = [
+        event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }),
+        waitingWithDueTime,
+        dueTimeChanged,
+      ];
+
+      applySnapshot({ executionId: 'exec-1', status: 'waiting', lastSequence: lastSequence(), events });
+
+      expect(useExecutionStore.getState().status).toBe('waiting');
+      expect(nodeState('human-1')).toEqual({ status: 'waiting' });
+      expect(useExecutionStore.getState().events).toEqual(events);
+    });
+  });
+
   it.each(terminalCases)(
     '%s closes the run for good: a node event that arrives after it does not reopen it',
     (type, status) => {

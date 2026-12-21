@@ -8,9 +8,15 @@ import {
   PermanentNodeExecutionError,
   type WorkflowDefinition,
 } from '../../src/index';
-import { resolveNodeUpdate } from '../../src/workflow/index';
+import { changeNodeDeadlineUpdate, resolveNodeUpdate } from '../../src/workflow/index';
 import { waitUntil } from './helpers';
-import { type PauseTestNode, SINGLE_GATE_GRAPH, TWO_GATES_GRAPH } from './pause-graph';
+import {
+  type PauseTestNode,
+  SINGLE_GATE_GRAPH,
+  TWO_GATES_GRAPH,
+  deadlineGateExecutor,
+  deadlineGateGraph,
+} from './pause-graph';
 import type { RecordingStore } from './recording-store';
 
 export type ReplayScenarioNode =
@@ -60,6 +66,7 @@ const executors: NodeExecutorRegistry<ReplayScenarioNode> = {
     throw new Error('test/block is staged by the scenario that uses it');
   },
   'test/gate': () => ({ waiting: true }),
+  'test/deadline-gate': deadlineGateExecutor,
 };
 
 // How a run ended is asserted from the store and the history, not from the result — but
@@ -88,6 +95,81 @@ async function deliverVerdict(handle: WorkflowHandle, store: RecordingStore): Pr
   });
   await settle(handle);
 }
+
+const ROUTE_EXPIRY = { output: { expired: true, resolvedBy: 'timer' }, nextPort: 'expired' };
+
+// The deadline scenarios park once and resume, so they write the same activities.
+const DEADLINE_SCENARIO: Pick<ReplayScenario, 'terminalEvent' | 'statuses' | 'closeAttributes' | 'expectedActivities'> =
+  {
+    terminalEvent: 'execution_completed',
+    statuses: ['running', 'waiting', 'running', 'completed'],
+    closeAttributes: 'workflowExecutionCompletedEventAttributes',
+    expectedActivities: { executeNode: 3, emitEvent: 10, updateStatus: 4 },
+  };
+
+const DEADLINE_EXPIRED: ReplayScenario = {
+  // start ─▶ gate ─(resumed)─▶ after-resume   No verdict comes: the timer fires after 1 s and
+  //               └(expired)─▶ after-expiry   the node completes onto the expiry port.
+  ...DEADLINE_SCENARIO,
+  name: 'deadline-expired',
+  graph: deadlineGateGraph({ afterMs: 1000, onExpiry: ROUTE_EXPIRY }),
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    gate: ['node_started', 'node_waiting', 'node_completed'],
+    'after-resume': ['node_skipped'],
+    'after-expiry': ['node_started', 'node_completed'],
+  },
+  stage: () => ({ executors, drive: settle }),
+};
+
+const DEADLINE_VERDICT_FIRST: ReplayScenario = {
+  // start ─▶ gate ─(resumed)─▶ after-resume   A verdict comes long before the one-hour deadline,
+  //               └(expired)─▶ after-expiry   so the timer is cancelled and never fires.
+  ...DEADLINE_SCENARIO,
+  name: 'deadline-verdict-first',
+  graph: deadlineGateGraph({ afterMs: 60 * 60_000, onExpiry: ROUTE_EXPIRY }),
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    gate: ['node_started', 'node_waiting', 'node_completed'],
+    'after-resume': ['node_started', 'node_completed'],
+    'after-expiry': ['node_skipped'],
+  },
+  stage: () => ({
+    executors,
+    drive: async (handle, store) => {
+      await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+      await handle.executeUpdate(resolveNodeUpdate, {
+        args: [{ nodeId: 'gate', resolution: { output: 'resumed', nextPort: 'resumed' } }],
+      });
+      await settle(handle);
+    },
+  }),
+};
+
+const DEADLINE_CHANGED: ReplayScenario = {
+  // start ─▶ gate ─(resumed)─▶ after-resume   The 2 s deadline is moved 1 s later while the node
+  //               └(expired)─▶ after-expiry   waits: the first timer is cancelled and the second fires.
+  ...DEADLINE_SCENARIO,
+  name: 'deadline-changed',
+  graph: deadlineGateGraph({ afterMs: 2000, onExpiry: ROUTE_EXPIRY }),
+  expectedActivities: { ...DEADLINE_SCENARIO.expectedActivities, emitEvent: 11 },
+  nodeEvents: {
+    start: ['node_started', 'node_completed'],
+    gate: ['node_started', 'node_waiting', 'node_deadline_changed', 'node_completed'],
+    'after-resume': ['node_skipped'],
+    'after-expiry': ['node_started', 'node_completed'],
+  },
+  stage: () => ({
+    executors,
+    drive: async (handle, store) => {
+      await waitUntil(() => store.statuses.some((entry) => entry.status === 'waiting'), 'the waiting status');
+      const waiting = store.events.find((event) => event.type === 'node_waiting')?.payload as { dueAt: string };
+      const dueAt = new Date(Date.parse(waiting.dueAt) + 1000).toISOString();
+      await handle.executeUpdate(changeNodeDeadlineUpdate, { args: [{ nodeId: 'gate', dueAt }] });
+      await settle(handle);
+    },
+  }),
+};
 
 const BRANCH_BESIDE_PARK: ReplayScenario = {
   // start ─┬─▶ gate ─▶ after   side and beyond run beside gate; the verdict comes only
@@ -131,14 +213,14 @@ const BRANCH_BESIDE_PARK: ReplayScenario = {
 };
 
 const FATAL_BESIDE_PARK: ReplayScenario = {
-  // start ─┬─▶ gate   gate parks; fail is held until then and throws: gate still takes
-  //        └─▶ fail   its verdict, nothing propagates, and the run fails.
+  // start ─┬─▶ gate   gate parks with a one-hour deadline; fail is held until then and throws:
+  //        └─▶ fail   gate still takes its verdict, nothing propagates, and the run fails.
   name: 'fatal-beside-park',
   graph: {
     workflowId: 'replay-fatal-beside-park',
     nodes: [
       { id: 'start', type: 'test/step', role: 'start', config: {} },
-      { id: 'gate', type: 'test/gate', config: {} },
+      { id: 'gate', type: 'test/deadline-gate', config: { afterMs: 60 * 60_000, onExpiry: { output: 'expired' } } },
       { id: 'fail', type: 'test/block', config: {} },
     ],
     edges: [
@@ -372,6 +454,9 @@ export const REPLAY_SCENARIOS: ReplayScenario[] = [
       },
     }),
   },
+  DEADLINE_EXPIRED,
+  DEADLINE_VERDICT_FIRST,
+  DEADLINE_CHANGED,
   FATAL_BESIDE_PARK,
   BRANCH_BESIDE_PARK,
 ];

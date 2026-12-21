@@ -1,5 +1,8 @@
 export type { BaseNode, NodeErrorPolicy } from '@workflow-builder/types/workflow-execution/execution-model';
 
+export { MAX_DURATION_MS, MIN_DURATION_MS, parseDuration } from './duration';
+export { isDeadlineAfter } from './deadline-after';
+
 export { runGraph } from './graph-runner';
 export type { RunGraphOutcome } from './graph-runner';
 
@@ -13,8 +16,12 @@ export type { NodeErrorClassification, NodeErrorEnvelope } from './errors';
 
 export type { ExecutionContext } from './execution-context';
 
-export { RESOLVE_NODE_REJECTIONS } from './ports/workflow-engine.port';
+export { CHANGE_NODE_DEADLINE_REJECTIONS, RESOLVE_NODE_REJECTIONS } from './ports/workflow-engine.port';
 export type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
+  DeadlineChangeRejection,
   ResolveNodeInput,
   ResolveNodeRejection,
   ResolveNodeResult,
@@ -27,6 +34,7 @@ export type {
   CompletedNodeExecution,
   NodeExecutionResult,
   ParkedNode,
+  WaitingDeadline,
   WaitingNodeExecution,
 } from './ports/activity-runner.port';
 export type { EventEmitterPort } from './ports/event-emitter.port';
@@ -39,7 +47,7 @@ export type { ConsoleLoggerOptions } from './console-logger';
 export type { NodeExecutor, NodeExecutorRegistry } from './registry/node-executor-registry';
 export { resolveExecutor } from './registry/node-executor-registry';
 
-export { resolveTemplate } from './templates/resolve-template';
+export { isTemplateReference, resolveTemplate } from './templates/resolve-template';
 
 export { compareDateTime } from './compare-date-time';
 export type { DateTimeComparisonOperator } from './compare-date-time';

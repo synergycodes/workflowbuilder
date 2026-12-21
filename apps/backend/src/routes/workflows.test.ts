@@ -415,7 +415,16 @@ const validDecisionSnapshot = snapshotWithDecisionActions([approve]);
 const twoResumesSnapshot = snapshotWithDecisionActions([approve, hold]);
 const sharedPortSnapshot = snapshotWithDecisionActions([approve, { ...hold, port: 'approved' }]);
 const portlessResumeSnapshot = snapshotWithDecisionActions([{ name: 'approve', label: 'Approve', effect: 'resume' }]);
-const deadlineSnapshot = snapshotWithDecisionActions([approve], {}, { deadline: { after: '3d', policy: 'reject' } });
+const reject = { name: 'reject', label: 'Reject', effect: 'reject', port: 'rejected' };
+const routeDeadline = { after: '3d', policy: 'route', port: 'expired' };
+const rejectDeadline = { after: '3d', policy: 'reject' };
+const rejectDeadlineSnapshot = snapshotWithDecisionActions([approve, reject], {}, { deadline: rejectDeadline });
+const routeDeadlineSnapshot = snapshotWithDecisionActions([approve], {}, { deadline: routeDeadline });
+const invalidDeadlineSnapshot = snapshotWithDecisionActions(
+  [approve],
+  {},
+  { deadline: { ...routeDeadline, after: '0s' } },
+);
 
 type InvalidSnapshotBody = {
   code: string;
@@ -485,8 +494,63 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     expect(databaseMock.update).not.toHaveBeenCalled();
   });
 
-  it('refuses a decision request with a deadline, which nothing enforces yet, and writes nothing', async () => {
-    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson: deadlineSnapshot }]));
+  it.each([
+    { name: "'reject' with a reject action", draftJson: rejectDeadlineSnapshot, deadline: rejectDeadline },
+    { name: "'route' with a port of its own", draftJson: routeDeadlineSnapshot, deadline: routeDeadline },
+  ])('publishes and executes a deadline with $name', async ({ draftJson, deadline }) => {
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
+    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, publishedJson: draftJson }]));
+    captureExecuteInsert();
+
+    const publishResponse = await publish(allowAllApp());
+    const executeResponse = await jsonRequest(allowAllApp(), '/api/workflows/w-1/execute', 'POST', {
+      sourceVersion: 'draft',
+    });
+
+    expect(publishResponse.status).toBe(200);
+    expect(executeResponse.status).toBe(202);
+    const submitted = engineMock.submit.mock.calls[0]?.[0] as {
+      definition: { nodes: { id: string; decisionRequest?: { deadline?: unknown } }[] };
+    };
+    const review = submitted.definition.nodes.find((node) => node.id === 'review');
+    expect(review?.decisionRequest?.deadline).toEqual(deadline);
+  });
+
+  it.each([
+    {
+      domainCode: 'deadline_policy',
+      actions: [approve],
+      deadline: { after: '3d', policy: 'escalate' },
+      at: 'policy',
+    },
+    {
+      domainCode: 'deadline_reject_action_missing',
+      actions: [approve],
+      deadline: rejectDeadline,
+      at: 'policy',
+    },
+    {
+      domainCode: 'deadline_port_required',
+      actions: [approve],
+      deadline: { after: '3d', policy: 'route' },
+      at: 'port',
+    },
+    {
+      domainCode: 'deadline_port_equals_action_port',
+      actions: [approve],
+      deadline: { ...routeDeadline, port: 'approved' },
+      at: 'port',
+    },
+    {
+      domainCode: 'deadline_port_not_allowed',
+      actions: [approve, reject],
+      deadline: { ...rejectDeadline, port: 'expired' },
+      at: 'port',
+    },
+    { domainCode: 'deadline_format', actions: [approve], deadline: { ...routeDeadline, after: '0s' }, at: 'after' },
+  ])('refuses $domainCode at the deadline and writes nothing', async ({ domainCode, actions, deadline, at }) => {
+    const draftJson = snapshotWithDecisionActions(actions, {}, { deadline });
+    databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
 
     const response = await publish(allowAllApp());
     const body = (await response.json()) as InvalidSnapshotBody;
@@ -495,8 +559,8 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
     expect(body.code).toBe('invalid_snapshot');
     expect(body.details).toEqual([
       expect.objectContaining({
-        path: ['nodes', 1, 'data', 'properties', 'decisionRequest', 'deadline'],
-        domainCode: 'deadline_not_supported',
+        path: ['nodes', 1, 'data', 'properties', 'decisionRequest', 'deadline', at],
+        domainCode,
       }),
     ]);
     expect(databaseMock.update).not.toHaveBeenCalled();
@@ -554,7 +618,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
   it.each([
     { name: 'a broken decision request', draftJson: sharedPortSnapshot },
     { name: 'a decision request without a port', draftJson: portlessResumeSnapshot },
-    { name: 'a decision request with a deadline', draftJson: deadlineSnapshot },
+    { name: 'a decision request with a deadline publish refuses', draftJson: invalidDeadlineSnapshot },
     { name: 'an empty string', draftJson: '' },
     { name: 'zero', draftJson: 0 },
     { name: 'false', draftJson: false },
@@ -575,12 +639,13 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
 });
 
 describe('createWorkflowsRoutes - draft save never validates the snapshot', () => {
-  it('stores a draft with a broken decision request', async () => {
-    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson: sharedPortSnapshot }]));
+  it.each([
+    { name: 'a broken decision request', draftJson: sharedPortSnapshot },
+    { name: 'a deadline publish would refuse', draftJson: invalidDeadlineSnapshot },
+  ])('stores a draft with $name', async ({ draftJson }) => {
+    databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
 
-    const response = await jsonRequest(allowAllApp(), '/api/workflows/w-1/draft', 'PATCH', {
-      draftJson: sharedPortSnapshot,
-    });
+    const response = await jsonRequest(allowAllApp(), '/api/workflows/w-1/draft', 'PATCH', { draftJson });
 
     expect(response.status).toBe(200);
     expect(databaseMock.update).toHaveBeenCalledTimes(1);

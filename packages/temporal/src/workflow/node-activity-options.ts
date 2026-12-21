@@ -43,13 +43,18 @@ export function resolveFromValidatedProfiles(node: BaseNode, profiles: NodeActiv
     retry: { maximumAttempts: profile.retry.maximumAttempts },
   };
 
+  const summary = summaryOf(node);
+  return summary === undefined ? options : { ...options, summary };
+}
+
+// The node's label as a Temporal Summary, or undefined for none: a blank Summary renders as
+// nothing, while an absent one falls back to the command's type.
+export function summaryOf(node: BaseNode): string | undefined {
   // Not trusted from the caller: any consumer can build the workflow input. Temporal
   // renders the Summary as single-line markdown, so newlines collapse.
   const label = typeof node.label === 'string' ? node.label : '';
   const summary = clampToSummaryBytes(label.replaceAll(/\s+/g, ' ').trim()).trimEnd();
-
-  // A blank Summary renders as nothing; an absent key falls back to the activity type.
-  return summary === '' ? options : { ...options, summary };
+  return summary === '' ? undefined : summary;
 }
 
 // The exported form, for checking a map without reading it back out of Event History.

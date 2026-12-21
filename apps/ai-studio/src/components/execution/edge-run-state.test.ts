@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { NodeExecutionState, RunStatus } from '../../stores/use-execution-store';
+import { EXPIRED_PORT } from '../../utils/human-decision/deadline';
 import { edgeRunState } from './edge-run-state';
 
 type Status = NodeExecutionState['status'] | undefined;
@@ -59,6 +60,13 @@ describe('edgeRunState', () => {
     ['once the run ended', undefined, 'completed', 'completed', 'outOfRun'],
   ])('does not move into a running target before its source finished, %s', (_, source, target, run, expected) => {
     expect(edgeRunState(node(source), node(target), run)).toBe(expected);
+  });
+
+  it('lights the Expired edge of a decision step its deadline closed, and leaves its action edges out', () => {
+    const expired: NodeExecutionState = { status: 'completed', nextPort: EXPIRED_PORT };
+
+    expect(edgeRunState(expired, node('completed'), 'completed', EXPIRED_PORT)).toBe('completed');
+    expect(edgeRunState(expired, node('skipped'), 'completed', 'source:inner:approved')).toBe('outOfRun');
   });
 
   describe('a decision that took "yes", with "no" wired straight into the join', () => {

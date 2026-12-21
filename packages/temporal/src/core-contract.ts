@@ -17,6 +17,7 @@ import type { NodeExecutionResult } from './workflow/core-contract';
 // Everything the package needs from the core passes through here, which also keeps the
 // published surface deliberate rather than accidental.
 export {
+  CHANGE_NODE_DEADLINE_REJECTIONS,
   NodeExecutionError,
   PermanentNodeExecutionError,
   RESOLVE_NODE_REJECTIONS,
@@ -40,6 +41,9 @@ export type {
 
 // Defined on the sandbox-safe side so both halves of the package share one definition.
 export type {
+  ChangeNodeDeadlineInput,
+  ChangeNodeDeadlineRejection,
+  ChangeNodeDeadlineResult,
   CompletedNodeExecution,
   ExecutionEventType,
   ExecutionOutcome,

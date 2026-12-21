@@ -124,6 +124,13 @@ describe('validateVerdict', () => {
     expect(rejection({ nodeId: 'gate', resolution: { output: 1 } }, waits)).toBe('verdict_already_delivered');
   });
 
+  it('reads a node its deadline resolved as resolved after the deadline', () => {
+    const waits = new Map<string, NodeWaitState>([
+      ['gate', { status: 'resolved', resolution: { output: 'expired' }, byDeadline: true }],
+    ]);
+    expect(rejection({ nodeId: 'gate', resolution: { output: 1 } }, waits)).toBe('verdict_after_deadline');
+  });
+
   it('rejects a known node that is not waiting', () => {
     expect(rejection({ nodeId: 'after', resolution: { output: 1 } })).toBe('node_not_waiting');
   });
