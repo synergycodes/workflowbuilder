@@ -696,8 +696,8 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   breaking, but the 4.0 upgrade guide documented the single-class override as tying with the SDK's
   single-class rules and winning only when the host's CSS loads after `style.css`, so by its own
   description it depended on load order. Not every form above did (`.x > div` won in every order), but
-  `RELEASE.md` also counts a change that only alters how the editor looks as not breaking, and that
-  covers every form. A major release was rejected for these reasons. The changeset and the upgrade
+  `RELEASE.md` counts a change after which a host override of the editor's internal selectors stops
+  winning as not breaking, and that covers every form. A major release was rejected for these reasons. The changeset and the upgrade
   guide give the doubled form.
 - **Cost if wrong:** a host that kept one of these overrides loses it silently at the upgrade; the
   changeset and the upgrade guide's "Overriding editor internals" are the only notice. A UI rule that
