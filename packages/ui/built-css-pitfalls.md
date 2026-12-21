@@ -43,7 +43,7 @@ checker's verdict comes from `pnpm build:lib` instead, run before a push and aga
 
 **How to spot it** - Check a known selector per class in the output: the base button behind `:where()`, react-day-picker and `@xyflow` behind `:where(.workflow-builder-root)`, a component module at full weight.
 
-**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths. `packages/sdk/hand-written-prefix.spec.mts` requires every made-up-id head in SDK source to be the SDK head, or the UI head in front of `:where()`.
+**Automated?** - Partly in the dist, mostly as tests. `SDK prefix in the UI dist` refuses the heaviest prefix in this package's dist; the reverse cannot be checked, because the SDK dist carries the UI rules it re-reads. `prefix-strength.spec.mts` (UI) runs real source files through the UI options and pins the base-file list by name; `packages/sdk/postcss-pipeline.spec.mts` does the same for the SDK paths. `packages/sdk/hand-written-prefix.spec.mts` requires every made-up-id head in SDK source to be the SDK head with a root class glued on, or the UI head in front of `:where()`.
 
 ## SDK prefix in the UI dist
 
