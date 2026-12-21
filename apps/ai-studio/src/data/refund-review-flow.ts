@@ -185,7 +185,7 @@ Answer with the message alone.`,
       {
         id: 'done-1',
         type: 'node',
-        position: { x: 2150, y: 100 },
+        position: { x: 2150, y: 350 },
         data: {
           segments: [],
           properties: {
@@ -303,7 +303,7 @@ internalReasoning is for the team: leave it out. Sign it "Lumen Support". Answer
       {
         id: 'delay-1',
         type: 'node',
-        position: { x: 2150, y: 350 },
+        position: { x: 2150, y: 100 },
         data: {
           segments: [],
           properties: {
@@ -318,7 +318,7 @@ internalReasoning is for the team: leave it out. Sign it "Lumen Support". Answer
       {
         id: 'follow-up-1',
         type: 'node',
-        position: { x: 2500, y: 350 },
+        position: { x: 2500, y: 100 },
         data: {
           segments: [],
           properties: {
@@ -341,7 +341,7 @@ internalReasoning is for the team: leave it out. Sign it "Lumen Support". Answer
       {
         id: 'follow-up-view-1',
         type: 'node',
-        position: { x: 2850, y: 350 },
+        position: { x: 2850, y: 100 },
         data: {
           segments: [],
           properties: {
