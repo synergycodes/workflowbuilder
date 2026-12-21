@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
+import { parseDuration } from '@workflow-builder/execution-core';
 import type { DecisionRequest } from '@workflow-builder/types/workflow-execution/decision-request';
 
 // The schema publish admits, by relative path, as decision-request-contract.test.ts does.
 import { admittedSnapshotSchema } from '../../../backend/src/domain/mapper/snapshot-schema';
+import { delayNodeType } from '../nodes/delay';
 import { humanDecisionNodeType } from '../nodes/human-decision';
 import { defaultDecisionRequest } from '../nodes/human-decision/default-properties-data';
 import { reviewNodeType } from '../nodes/review';
 import { reviewDecisionRequest } from '../nodes/review/default-properties-data';
 import { refundReviewOutputSchema } from '../utils/ai-agent/response-options';
 import { editableFields } from '../utils/editor-form/editor-layout';
+import { EXPIRED_PORT } from '../utils/human-decision/deadline';
 import { aiStudioTemplates } from './ai-studio-templates';
-import { refundReviewFlow, refundReviewRequest, seniorReviewRequest } from './refund-review-flow';
+import {
+  FOLLOW_UP_DELAY,
+  REVIEW_DEADLINE,
+  SENIOR_DEADLINE,
+  refundReviewFlow,
+  refundReviewRequest,
+  seniorReviewRequest,
+} from './refund-review-flow';
 
 const { nodes, edges } = refundReviewFlow.value.diagram;
 const nodeById = (id: string) => nodes.find((node) => node.id === id)!;
@@ -32,6 +42,18 @@ const ports = (request: DecisionRequest) =>
 const portOf = (request: DecisionRequest, name: string) => {
   const action = request.actions.find((entry) => entry.name === name);
   return action && 'port' in action ? action.port : undefined;
+};
+const sourcesOf = (nodeId: string) => edgesInto(nodeId).map((edge) => [edge.source, edge.sourceHandle]);
+const reachableFrom = (nodeId: string) => {
+  const seen = new Set<string>();
+  const next = [nodeId];
+  for (let id = next.pop(); id !== undefined; id = next.pop()) {
+    for (const edge of edgesOutOf(id)) {
+      if (!seen.has(edge.target)) next.push(edge.target);
+      seen.add(edge.target);
+    }
+  }
+  return seen;
 };
 
 describe('refundReviewFlow', () => {
@@ -79,11 +101,11 @@ describe('refundReviewFlow', () => {
     expect(brief.data.properties['outputSchema']).toBe(refundReviewOutputSchema);
   });
 
-  it('draws one edge per action port of each decider and none from a port it does not offer', () => {
+  it('draws one edge per action port of each decider, and from the Expired port, and none from a port it does not offer', () => {
     const reviewHandles = edgesOutOf('review-1').map((edge) => edge.sourceHandle);
     const seniorHandles = edgesOutOf('senior-1').map((edge) => edge.sourceHandle);
 
-    expect([...reviewHandles].sort()).toEqual([...ports(refundReviewRequest)].sort());
+    expect([...reviewHandles].sort()).toEqual([...ports(refundReviewRequest), EXPIRED_PORT].sort());
     expect([...seniorHandles].sort()).toEqual([...ports(seniorReviewRequest)].sort());
   });
 
@@ -100,6 +122,47 @@ describe('refundReviewFlow', () => {
     expect(edgesInto('rejected-2').map((edge) => [edge.source, edge.sourceHandle])).toEqual([
       ['senior-1', portOf(seniorReviewRequest, 'reject')],
     ]);
+  });
+
+  it('keeps both deadlines and the Delay to minutes, so a demo run shows them firing', () => {
+    for (const period of [REVIEW_DEADLINE, SENIOR_DEADLINE, FOLLOW_UP_DELAY]) {
+      expect(parseDuration(period), period).toBeGreaterThan(0);
+      expect(parseDuration(period), period).toBeLessThanOrEqual(10 * 60_000);
+    }
+  });
+
+  it('routes an expired first review to its own holding reply, away from the brief and the confirmation', () => {
+    expect(refundReviewRequest.deadline).toEqual({ after: REVIEW_DEADLINE, policy: 'route', port: EXPIRED_PORT });
+    expect(sourcesOf('expired-1')).toEqual([['review-1', EXPIRED_PORT]]);
+    expect(sourcesOf('expired-view-1')).toEqual([['expired-1', 'source']]);
+    for (const nodeId of ['escalate-1', 'senior-1', 'send-1']) {
+      expect(reachableFrom('expired-1').has(nodeId), nodeId).toBe(false);
+    }
+  });
+
+  it("rejects an undecided senior review on the timer, through the senior's Rejected handle", () => {
+    expect(seniorReviewRequest.deadline).toEqual({ after: SENIOR_DEADLINE, policy: 'reject' });
+    expect(sourcesOf('rejected-2')).toEqual([['senior-1', portOf(seniorReviewRequest, 'reject')]]);
+  });
+
+  it('waits after the confirmation, then checks in with the customer, beside the confirmation it shows', () => {
+    const delay = nodeById('delay-1');
+
+    expect(delay.data.type).toBe(delayNodeType);
+    expect(delay.data.properties['after']).toBe(FOLLOW_UP_DELAY);
+    expect(sourcesOf('delay-1')).toEqual([['send-1', 'source']]);
+    expect(sourcesOf('follow-up-1')).toEqual([['delay-1', 'source']]);
+    expect(sourcesOf('follow-up-view-1')).toEqual([['follow-up-1', 'source']]);
+    expect(sourcesOf('done-1')).toEqual([['send-1', 'source']]);
+  });
+
+  // A step that no decision leads to starts as soon as its own input is done, so it finishes while the review waits.
+  it('summarizes the case on a branch beside the first review, which no decision leads into', () => {
+    expect(sourcesOf('summary-1')).toEqual([['draft-1', 'source']]);
+    expect(sourcesOf('summary-view-1')).toEqual([['summary-1', 'source']]);
+    for (const decider of ['review-1', 'senior-1']) {
+      expect(reachableFrom(decider).has('summary-1'), decider).toBe(false);
+    }
   });
 
   it('publishes as a whole: the backend snapshot schema accepts it, graph rules included', () => {
