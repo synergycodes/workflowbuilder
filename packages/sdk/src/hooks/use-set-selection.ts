@@ -39,23 +39,25 @@ export function useSetSelection(): (selection: SelectionIds) => boolean {
 
   return useCallback(
     ({ nodeIds = [], edgeIds = [] }: SelectionIds) => {
-      const { nodeLookup, edgeLookup, unselectNodesAndEdges, triggerNodeChanges, triggerEdgeChanges } =
-        store.getState();
+      const { nodeLookup, edgeLookup, triggerNodeChanges, triggerEdgeChanges } = store.getState();
       if (!nodeIds.every((id) => nodeLookup.has(id)) || !edgeIds.every((id) => edgeLookup.has(id))) return false;
 
       // A click drops a group's selection box first; without it the box would stay around what is selected now.
       store.setState({ nodesSelectionActive: false });
-      // React Flow unselects everything itself, keeping its own lookup in step; only then are the given ids selected.
-      // Nothing here reads `selected`, so a second call in the same tick cannot work from stale state.
-      unselectNodesAndEdges();
-      triggerNodeChanges(nodeIds.map(selectChange));
-      triggerEdgeChanges(edgeIds.map(selectChange));
+      // One change per element, selected or not. React Flow's own unselect skips what its state does not show as
+      // selected yet, so a second call in the same tick would keep the first call's selection.
+      triggerNodeChanges(selectionChanges(nodeLookup.keys(), nodeIds));
+      triggerEdgeChanges(selectionChanges(edgeLookup.keys(), edgeIds));
       return true;
     },
     [store],
   );
 }
 
-function selectChange(id: string): NodeSelectionChange & EdgeSelectionChange {
-  return { id, type: 'select', selected: true };
+function selectionChanges(
+  elementIds: Iterable<string>,
+  selectedIds: readonly string[],
+): (NodeSelectionChange & EdgeSelectionChange)[] {
+  const selected = new Set(selectedIds);
+  return Array.from(elementIds, (id) => ({ id, type: 'select', selected: selected.has(id) }));
 }

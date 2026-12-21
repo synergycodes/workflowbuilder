@@ -125,6 +125,9 @@ export const pl = {
     variableNotFound: 'Nie znaleziono zmiennej.',
     removeVariableWarning: 'Usunięcie tej zmiennej trwale usunie jej konfigurację.',
     removeVariableIsBlocked: 'Ta zmienna jest używana w następujących węzłach i nie może zostać usunięta.',
+    addVariableToContinue: 'Dodaj zmienną aby kontynuować',
+    missingMentionNodePrefix: 'Brak węzła',
+    missingMentionNodeVariablePrefix: 'Brak zmiennej',
   },
   loader: {
     text: 'Ładowanie...',
@@ -168,6 +171,8 @@ export const pl = {
     wrongDiagramFormat: 'Nieprawidłowy format diagramu',
     contentCopied: 'Treść skopiowana do schowka',
     variablesListIsEmpty: 'Lista dostępnych zmiennych jest pusta.',
+    variableNameAlreadyExists: 'Zmienna o tej nazwie już istnieje.',
+    variableWasNotFound: 'Nie znaleziono tej zmiennej.',
     cantEditReadOnlyMode: 'Edycja jest zablokowana w trybie tylko do odczytu.',
   },
   aiTools: {
@@ -192,6 +197,8 @@ export const pl = {
     totalNumber_one: '1 warunek',
     totalNumber_zero: 'Brak warunków',
     dependencies: 'Zależności',
+    operatorDoesNotFitType: 'Ten operator nie pasuje do typu zmiennej. Wybierz inny.',
+    operatorMissing: 'Wybierz operator.',
     compare: {
       or: 'lub',
       and: 'i',

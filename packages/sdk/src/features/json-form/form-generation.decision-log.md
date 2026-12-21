@@ -27,6 +27,10 @@ Customizing Workflow Builder for specific needs may involve adding a lot of node
 - **Cons**
   - Generic form builder is yet another feature to maintain and its API will limit us sometimes when more complex behaviour is needed
 
+## RichText sanitizing (16.12.2026)
+
+`dompurify` is external, so the SDK and the host share the installed package. The `RichText` control sanitizes with its own instance (`DOMPurify(globalThis)`, created on first use), not the default export: a host's `DOMPurify.setConfig` makes the default instance ignore per-call config, and its hooks would rewrite the control's output. With an own instance neither applies to the SDK.
+
 ## Status
 
 Accepted

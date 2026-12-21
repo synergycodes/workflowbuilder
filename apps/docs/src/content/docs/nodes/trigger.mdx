@@ -25,7 +25,7 @@ Common examples:
 
 ## Trigger types
 
-Select the trigger type from the **Trigger Type** dropdown. Each type reveals its own set of configuration fields.
+Select the trigger type from the **Trigger Type** dropdown. The Time-based and Event-based types reveal their own configuration fields. The Conditional and System types keep their properties in the data schema, but the demo's UI Schema shows no fields for them; add UI Schema elements to expose them.
 
 ### Time-based Trigger
 
@@ -48,14 +48,14 @@ Starts the workflow when an external event occurs.
 
 ### Conditional Trigger
 
-Starts the workflow when a data condition is met.
+Starts the workflow when a data condition is met. The data schema stores the condition in a `condition` object:
 
 | Property | Type     | Description                     |
 | -------- | -------- | ------------------------------- |
 | Rule     | Dropdown | Comparison operator (see below) |
 | Value    | Text     | Value to compare against        |
 
-Available rules:
+Options defined for `condition.rule`:
 
 | Rule                        | Description                          |
 | --------------------------- | ------------------------------------ |
@@ -74,7 +74,7 @@ Available rules:
 
 ### System Trigger
 
-Starts the workflow in response to an internal system event.
+Starts the workflow in response to an internal system event. The data schema stores the event in `systemValue`:
 
 | Property     | Type | Description                    |
 | ------------ | ---- | ------------------------------ |
@@ -84,15 +84,15 @@ Starts the workflow in response to an internal system event.
 
 All trigger types share the following fields:
 
-| Property    | Type     | Description                                  |
-| ----------- | -------- | -------------------------------------------- |
-| Label       | Text     | Display name shown on the node card          |
-| Description | Text     | Short description of the node's purpose      |
-| Status      | Dropdown | Active / Inactive / Draft (or as configured) |
+| Property    | Type     | Description                             |
+| ----------- | -------- | --------------------------------------- |
+| Title       | Text     | Display name shown on the node card     |
+| Description | Text     | Short description of the node's purpose |
+| Status      | Dropdown | Active / Draft / Disabled               |
 
 ## Retry settings
 
-Configure how the system handles trigger failures:
+Configure how the system handles trigger failures. These fields are shown for the Time-based Trigger only:
 
 | Property       | Options                                    | Description                                 |
 | -------------- | ------------------------------------------ | ------------------------------------------- |

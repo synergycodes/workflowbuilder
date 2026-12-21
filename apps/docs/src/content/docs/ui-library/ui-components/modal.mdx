@@ -44,6 +44,44 @@ function Example() {
 }
 ```
 
+## Focus on open
+
+When a modal opens, keyboard focus moves to its first tabbable element (the
+Close button when `onClose` is set), or to the dialog itself when it has none.
+Pass `initialFocus` a ref to another focusable element inside the modal, such as
+the field the user fills in first:
+
+```tsx
+import { Input, Modal } from '@workflowbuilder/ui';
+import { useRef } from 'react';
+
+function RenameModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <Modal open={open} onClose={onClose} title="Rename workflow" initialFocus={nameRef}>
+      <Input ref={nameRef} aria-label="Name" />
+    </Modal>
+  );
+}
+```
+
+To focus the dialog itself, pass the same ref to `ref` and `initialFocus`:
+
+```tsx
+const dialogRef = useRef<HTMLDivElement>(null);
+
+<Modal ref={dialogRef} initialFocus={dialogRef} open={open} onClose={onClose} title="Welcome">
+  Modal body content.
+</Modal>;
+```
+
+While focus is inside the modal, Tab and Shift+Tab keep it there. With
+`initialFocus={false}` focus stays where it was, outside the modal, while the
+page behind it is hidden from screen readers, so move it in yourself. When the
+modal closes, focus returns to the element that had it before the modal opened,
+unless focus has since moved to another element outside the modal.
+
 ## Props
 
 <PropsTable slug="modal" />

@@ -1,4 +1,4 @@
-import { useSetSelection } from '@workflowbuilder/sdk';
+import { useSetSelection, useWorkflowBuilderActions } from '@workflowbuilder/sdk';
 import { Button, NodeFooter, runStatusPresets } from '@workflowbuilder/ui';
 
 import { isDecidable, requestDecisionFocus, useExecutionStore } from '../../../stores/use-execution-store';
@@ -15,13 +15,16 @@ export function DecisionWaitingFooter({ nodeId, nodeLabel }: Props) {
     (state) => state.nodeStates[nodeId]?.status === 'waiting' && isDecidable(state.status),
   );
   const setSelection = useSetSelection();
+  const { setPropertiesPanelOpen } = useWorkflowBuilderActions();
 
   if (!isAwaitingDecision) {
     return null;
   }
 
+  // The form lives in the properties panel, which the run start or the header toggle may have collapsed.
   const decide = () => {
     if (setSelection({ nodeIds: [nodeId] })) {
+      setPropertiesPanelOpen(true);
       requestDecisionFocus(nodeId);
     }
   };

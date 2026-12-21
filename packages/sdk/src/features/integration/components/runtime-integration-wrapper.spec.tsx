@@ -3,10 +3,6 @@ import { StrictMode, act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStoreDataForIntegration } from '../../../store/slices/diagram-slice/actions';
-import {
-  showSnackbarSaveErrorIfNeeded as _showSnackbarSaveErrorIfNeeded,
-  showSnackbarSaveSuccessIfNeeded,
-} from '../utils/show-snackbar';
 import { IntegrationWrapper } from './integration-variants/wrapper/integration-wrapper';
 import { RuntimeIntegrationWrapper } from './runtime-integration-wrapper';
 
@@ -16,11 +12,6 @@ vi.mock('@/store/slices/diagram-slice/actions', () => ({
 
 vi.mock('./integration-variants/wrapper/integration-wrapper', () => ({
   IntegrationWrapper: vi.fn(({ children }: React.PropsWithChildren) => <>{children}</>),
-}));
-
-vi.mock('../utils/show-snackbar', () => ({
-  showSnackbarSaveSuccessIfNeeded: vi.fn(),
-  showSnackbarSaveErrorIfNeeded: vi.fn(),
 }));
 
 const mockFetch = vi.fn();
@@ -131,7 +122,18 @@ describe('RuntimeIntegrationWrapper', () => {
       const lastCall = integrationWrapperCalls().at(-1)!;
       expect(lastCall.isLoaded).toBe(true);
       expect(lastCall.loadFailed).toBe(false);
+      expect(lastCall.restored).toBe(false);
       expect(lastCall.name).toBe('initial');
+    });
+
+    it('marks a diagram read from localStorage as restored', async () => {
+      localStorage.setItem(localStorageKey, JSON.stringify({ name: 'from-storage', nodes: [], edges: [] }));
+
+      await act(async () => {
+        render(<RuntimeIntegrationWrapper onLoad={onLoad} autoSave strategy="localStorage" />);
+      });
+
+      expect(integrationWrapperCalls().at(-1)!.restored).toBe(true);
     });
 
     it('saves data to localStorage', async () => {
@@ -184,6 +186,19 @@ describe('RuntimeIntegrationWrapper', () => {
       const lastCall = vi.mocked(IntegrationWrapper).mock.calls.at(-1)![0];
       expect(lastCall.name).toBe('from-api');
       expect(lastCall.loadFailed).toBe(false);
+      expect(lastCall.restored).toBe(true);
+    });
+
+    it('without a load endpoint keeps the initial props, not marked as restored', async () => {
+      await act(async () => {
+        render(<RuntimeIntegrationWrapper onLoad={onLoad} autoSave strategy="api" name="initial" />);
+      });
+
+      const lastCall = integrationWrapperCalls().at(-1)!;
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(lastCall.isLoaded).toBe(true);
+      expect(lastCall.restored).toBe(false);
+      expect(lastCall.name).toBe('initial');
     });
 
     it('does not update state when load response is not ok', async () => {
@@ -268,6 +283,7 @@ describe('RuntimeIntegrationWrapper', () => {
       const lastCall = integrationWrapperCalls().at(-1)!;
       expect(lastCall.isLoaded).toBe(true);
       expect(lastCall.loadFailed).toBe(false);
+      expect(lastCall.restored).toBe(false);
       expect(lastCall.name).toBe('initial');
     });
 
@@ -336,16 +352,6 @@ describe('RuntimeIntegrationWrapper', () => {
       const result = await act(() => onSave());
       expect(result).toBe('error');
     });
-
-    it('shows success snackbar on successful save', async () => {
-      mockFetch.mockResolvedValue({ ok: true });
-      vi.useRealTimers();
-      const onSave = getOnSave({ strategy: 'api', endpoints });
-
-      await act(() => onSave());
-
-      expect(vi.mocked(showSnackbarSaveSuccessIfNeeded)).toHaveBeenCalled();
-    });
   });
 
   describe('strategy: props', () => {
@@ -369,13 +375,18 @@ describe('RuntimeIntegrationWrapper', () => {
       expect(onDataSave).toHaveBeenCalledWith(storeData, { isAutoSave: true });
     });
 
-    it('returns success when onDataSave resolves', async () => {
-      const onDataSave = vi.fn().mockResolvedValue('success');
+    it.each([
+      ['success', 'success'],
+      ['alreadyStarted', 'alreadyStarted'],
+      ['error', 'error'],
+      [undefined, 'error'],
+    ])('returns %s from onDataSave as %s', async (resolved, expected) => {
+      const onDataSave = vi.fn().mockResolvedValue(resolved);
       vi.useRealTimers();
       const onSave = getOnSave({ strategy: 'props', onDataSave });
 
       const result = await act(() => onSave());
-      expect(result).toBe('success');
+      expect(result).toBe(expected);
     });
 
     it('returns error when onDataSave throws', async () => {

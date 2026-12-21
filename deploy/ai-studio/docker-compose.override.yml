@@ -7,7 +7,7 @@
 services:
   temporal-db:
     # same tag as app-db in docker-compose.yml — bump both
-    image: postgres:16.15
+    image: postgres:16.16
     environment:
       POSTGRES_DB: temporal
       POSTGRES_USER: temporal
@@ -29,7 +29,7 @@ services:
   # auto-setup is dev-grade; sustained load should move to Temporal Cloud or an
   # operated cluster — the apps only consume TEMPORAL_ADDRESS
   temporal:
-    image: temporalio/auto-setup:1.29.6.1
+    image: temporalio/auto-setup:1.29.7
     depends_on:
       temporal-db:
         condition: service_healthy
@@ -48,7 +48,7 @@ services:
 
   # Inspects this bundled cluster only. An external cluster comes with its own UI.
   temporal-ui:
-    image: temporalio/ui:2.51.0
+    image: temporalio/ui:2.60.0
     profiles: [debug]
     depends_on:
       - temporal

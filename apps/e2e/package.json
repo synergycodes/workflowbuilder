@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
+    "demo:readme-gif": "playwright test -c playwright.demo.config.ts",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "typecheck": "tsc --noEmit",
@@ -12,9 +13,9 @@
     "lint:fix": "eslint --fix"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0",
+    "@playwright/test": "^1.65.2",
     "@temporalio/testing": "catalog:",
     "@types/node": "^22.12.0",
-    "postgres": "^3.4.5"
+    "postgres": "^3.4.11"
   }
 }

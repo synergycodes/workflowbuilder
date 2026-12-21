@@ -1,24 +1,27 @@
-:root {
+[data-wb-theme] {
   --wb-public-input-height-l: calc(var(--wb-ds-size-500) + var(--wb-ds-size-25));
   --wb-public-input-height-m: calc(var(--wb-ds-size-400) + var(--wb-ds-size-50));
   --wb-public-input-height-s: var(--wb-ds-size-400);
   --wb-public-input-height-xs: calc(var(--wb-ds-size-300) + var(--wb-ds-size-50));
 }
 
-@layer ui.component {
-  .l {
-    min-height: var(--wb-public-input-height-l);
-  }
+/* The Text field height is exact: as a minimum, the Body line box and the native input would grow the field. */
+.l {
+  height: var(--wb-public-input-height-l);
+  min-height: 0;
+}
 
-  .m {
-    min-height: var(--wb-public-input-height-m);
-  }
+.m {
+  height: var(--wb-public-input-height-m);
+  min-height: 0;
+}
 
-  .s {
-    min-height: var(--wb-public-input-height-s);
-  }
+.s {
+  height: var(--wb-public-input-height-s);
+  min-height: 0;
+}
 
-  .xs {
-    min-height: var(--wb-public-input-height-xs);
-  }
+.xs {
+  height: var(--wb-public-input-height-xs);
+  min-height: 0;
 }

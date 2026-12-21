@@ -4,12 +4,10 @@ Pure mechanism for executing workflow graphs — no Temporal, no HTTP, no databa
 
 ## Why it exists
 
-The execution layer is split into hexagonal layers so the workflow engine (Temporal in the reference setup) and the node vocabulary can both be swapped without touching graph traversal logic.
+The execution layer is split into hexagonal layers so graph traversal knows nothing about the workflow engine or the node vocabulary. Temporal is the engine Workflow Builder ships and tests; the ports below are the seams it plugs into.
 
 ```
-backend route  ──▶  WorkflowEnginePort<TNode>  ──┐
-                                                  ├──▶  TemporalWorkflowEngine  ──▶  Temporal
-                                                  └──▶  (future) InMemoryEngine, BullMQEngine, …
+backend route  ──▶  WorkflowEnginePort<TNode>  ──▶  TemporalWorkflowEngine  ──▶  Temporal
 
 worker         ──▶  runGraph<TNode>(input, ActivityRunnerPort<TNode>, EventEmitterPort, VersioningPort?)
                                                   │
@@ -62,7 +60,8 @@ src/
 │   ├── event-emitter.port.ts     # emitEvent(), updateStatus() — implemented by worker via proxyActivities
 │   └── versioning.port.ts        # isPatched() — implemented by the Temporal adapter via patched()
 ├── registry/                # NodeExecutorRegistry<TNode> mapped type + resolveExecutor<TNode>
-└── templates/               # Variable/expression interpolation (`{{ nodes.x.output }}`)
+├── templates/               # Variable/expression interpolation (`{{nodes.x.output}}`)
+└── compare-date-time.ts     # One rule for isBefore / isAfter / isEqual / isNotEqual on date and time strings
 ```
 
 Concrete executors and node configs live in the worker package that consumes them — see [`apps/execution-worker`](../../apps/execution-worker) for the AI Studio reference setup (`ai-studio/trigger`, `ai-studio/ai-agent`, `ai-studio/decision`) which builds against this core.
@@ -209,7 +208,7 @@ Failure always wins. An unhandled node failure returns before the terminal check
 
 ## Outcomes
 
-A completion may declare the run's business result: `outcome: { value, resolvedBy }`, both open strings. The runner checks its shape only; meaning is the application's. The reference backend writes `{ value: 'rejected', resolvedBy: 'human' }` when a person rejects at a decision node.
+A completion may declare the run's business result: `outcome: { value, resolvedBy }`, both open strings. The runner checks its shape only; meaning is the application's. The execution backend writes `{ value: 'rejected', resolvedBy: 'human' }` when a person rejects at a decision node.
 
 `nextPort` says where the graph goes, `outcome` says what the run means, and the two are independent. A completion with an outcome may leave its port unrouted on purpose: no dead end, the successors are skipped, run `completed`. With the edge drawn the graph continues and the outcome is recorded all the same. A run keeps the first outcome declared, in scheduling order (wave by wave, then the predecessor's edge order); `failed` and `incomplete` still win over `completed` and drop it. Every declaration makes its own unrouted port a deliberate end, but only the first is recorded, so a later one leaves no trace in the result or in `deadEnds`.
 
@@ -233,11 +232,24 @@ Every `emitEvent` payload — inputs, outputs, errors — passes through `redact
 
 A modifier triggers **only when the resolved value is strictly `undefined`** - the namespace, node, or one of the dot-path segments does not exist on the live context. `null`, `''`, and `0` count as real values and pass through unchanged. The default literal is single-quoted and cannot contain a single quote; use `?` when you need an empty fallback.
 
+A reference is parsed exactly as the variable picker stores it: `{{namespace.path}}` with no whitespace inside the braces and no empty path segment. `{{ nodes.x }}`, `{{nodes.x }}` and `{{nodes.x? }}` are malformed; whitespace is tolerated only around the `|` and `:` of the default modifier. The namespaces are the ones `VariableReference` (`@workflow-builder/types/variables/variables`) declares.
+
 The strict default is deliberate: a typo in a prompt template should fail the run, not silently leak a broken token into an LLM. The opt-in modifiers exist for fields where the absence of a value is a legitimate runtime state (an optional trigger field, an output that only exists on one branch of a decision).
 
 Both failures are thrown as `PermanentNodeExecutionError` (codes `template_malformed` and `template_unresolved`), so the engine does not retry the node: a retried node receives the same context, and a reference that failed once fails identically every time.
 
 Authors typing references in the workflow builder UI: see the [variable picker guide](https://www.workflowbuilder.io/docs/guides/use-variable-picker/).
+
+## Date and time comparison
+
+`compareDateTime(left, right, operator)` (in `src/compare-date-time.ts`) is the one rule for `isBefore`, `isAfter`, `isEqual` and `isNotEqual` on date and time strings, so every executor that compares them (the decision executor in `apps/execution-worker`, an API step in a fork) orders them the same way. It never calls `new Date(text)`:
+
+- A value set in the editor is zone-less wall time (`2026-01-15`, `09:00`, `2026-01-15T09:00`) and is read from its digits with `Date.UTC`: the workflow zone, which is UTC for now, regardless of the zone the worker runs in.
+- A value with a zone (`2026-01-15T09:00:00Z`, an upstream output declared as `format: 'date-time'`) is an instant and is read as such.
+- A bare time compares by clock, against another clock or the clock inside a datetime. A bare date compares by day. Everything else compares by moment. `isBefore` and `isAfter` are inclusive.
+- The result is `undefined` when either side is not a date or time, or when a clock meets a bare date; the caller then compares the pair the way it would any text.
+
+Known limitation: a bare time that arrives with a zone (`09:00:00+02:00`) is compared as the clock written in it. `compare-date-time.non-utc.test.ts` pins `TZ=Europe/Warsaw`, because CI runs in UTC and would not notice a local-time reading creeping back in. Why the model: `packages/sdk/src/utils/time-iso.decision-log.md`.
 
 ## Adding a new workflow engine
 

@@ -4,5 +4,5 @@
     "lib": ["es2022", "dom"],
     "types": ["node"]
   },
-  "include": ["src", "tests", "playwright.config.ts"]
+  "include": ["src", "tests", "demo", "playwright.config.ts", "playwright.demo.config.ts"]
 }

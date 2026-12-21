@@ -6,19 +6,19 @@ catalog:
   # Exact-pinned: the keep-mounted modal relies on Base UI's transition
   # lifecycle, and this range ships to consumers. Bump = visual pass over
   # overlay transitions.
-  '@base-ui/react': 1.7.0
-  '@phosphor-icons/core': ^2.1.1
-  '@phosphor-icons/react': ^2.1.7
-  '@xyflow/react': 12.10.0
+  '@base-ui/react': 1.9.0
+  '@iconify-icons/ph': ^2.0.0
+  '@phosphor-icons/react': ^2.1.10
+  '@xyflow/react': 12.12.1
   # Exact-pinned (no caret): React 19 hard-requires react and react-dom to be
   # the SAME version — a mismatch throws React error #527. A caret let `react`
   # drift to a newer 19.x than `react-dom` and broke the app. Bump both together.
-  'react': 19.1.0
-  '@types/react': 19.1.8
-  'react-dom': 19.1.0
+  'react': 19.3.1
+  '@types/react': 19.3.3
+  'react-dom': 19.3.1
   # Must match react - bump together.
-  'react-is': 19.1.0
-  'ajv': ^8.18.0
+  'react-is': 19.3.1
+  'ajv': ^8.20.0
   # Temporal SDK. @workflowbuilder/temporal declares every @temporalio/* package it uses as a
   # peer on this range, so the repo keeps one version across the package and both reference
   # apps. What we publish is the caret range; what we test is the exact version the lockfile
@@ -38,8 +38,8 @@ catalog:
   # AI SDK. The provider major is tied to the `ai` major — v2 speaks to `ai` v6,
   # v3 to `ai` v7 — so the two only move together, and the backend and the worker
   # have to agree or they build the same model against different request shapes.
-  'ai': ^6.0.168
-  '@ai-sdk/openai-compatible': ^2.0.74
+  'ai': ^7.1.3
+  '@ai-sdk/openai-compatible': ^3.0.102
 
 useNodeVersion: 22.12.0
 engineStrict: true

@@ -8,7 +8,7 @@ import type { PaletteGroup, PaletteItem as PaletteItemType } from '../../../../n
 import { PaletteItem } from './palette-item';
 
 type PaletteItemsProps = {
-  onDragStart: (event: DragEvent) => void;
+  onDragStart: (event: DragEvent, type: string) => void;
   onPointerDown: (type: string) => void;
   items: (PaletteItemType | PaletteGroup)[];
   isDisabled?: boolean;
@@ -38,7 +38,7 @@ export function PaletteItems({
               key={group.label}
               className={styles['accordion']}
               label={translateIfPossible(group.label) || group.label}
-              isOpen={isFiltering ? true : undefined}
+              open={isFiltering ? true : undefined}
               defaultOpen={group.isOpen}
             >
               <div className={styles['accordion-content']}>

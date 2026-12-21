@@ -1,5 +1,7 @@
-import type { Node, OnNodeDrag } from '@xyflow/react';
+import type { OnNodeDrag } from '@xyflow/react';
 import { useEffect, useRef } from 'react';
+
+type NodeDragArguments = Parameters<OnNodeDrag>;
 
 const nodeDragStartListeners = new Set<OnNodeDrag>();
 
@@ -33,7 +35,11 @@ export function removeNodeDragStartListener(listener: OnNodeDrag) {
   nodeDragStartListeners.delete(listener);
 }
 
-export function callNodeDragStartListeners(event: React.MouseEvent, node: Node, nodes: Node[]) {
+export function callNodeDragStartListeners(
+  event: NodeDragArguments[0],
+  node: NodeDragArguments[1],
+  nodes: NodeDragArguments[2],
+) {
   for (const callback of nodeDragStartListeners) {
     callback(event, node, nodes);
   }

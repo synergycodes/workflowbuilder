@@ -78,14 +78,14 @@ describe('chip.module.css', () => {
     return found;
   }
 
-  const defaults = declarations(':root');
+  const defaults = declarations('[data-wb-theme]');
 
   it.each([
     ['--wb-public-chip-background-color', 'chips-bg-solid'],
     ['--wb-public-chip-color', 'chips-fg-solid'],
     ['--wb-public-chip-color-outline', 'chips-fg-outline'],
     ['--wb-public-chip-background-color-outline', 'chips-overlay-outline'],
-  ])("defaults %s to today's token %s on :root", (variable, token) => {
+  ])("defaults %s to today's token %s on [data-wb-theme]", (variable, token) => {
     expect(defaults.get(variable)).toBe(`var(--wb-ds-components-${token})`);
   });
 
@@ -103,9 +103,9 @@ describe('chip.module.css', () => {
     expect(rule.get('background-image')).toContain('var(--wb-public-chip-background-color-outline)');
   });
 
-  it('reads no design-system chip token outside the :root defaults', () => {
+  it('reads no design-system chip token outside the [data-wb-theme] defaults', () => {
     stylesheet.walkDecls((decl) => {
-      if (decl.parent?.type === 'rule' && (decl.parent as postcss.Rule).selector === ':root') return;
+      if (decl.parent?.type === 'rule' && (decl.parent as postcss.Rule).selector === '[data-wb-theme]') return;
       expect(decl.value).not.toMatch(/--wb-ds-components-chips-/);
     });
   });

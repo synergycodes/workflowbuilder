@@ -1,9 +1,10 @@
 import type { Edge, Node } from '@xyflow/react';
 
+import type { NodeOutputSchema } from '@workflow-builder/types/variables/node-output-schema';
+
 import type { NodeDataProperties } from '../types/default-properties';
 import type { UISchema } from '../types/uischema';
 import type { IconType, NodeIconAccent } from './common';
-import type { NodeOutputSchema } from './node-output-schema';
 import type { BaseNodeProperties, NodeSchema } from './node-schema';
 import type { NodeType } from './node-types';
 
@@ -52,10 +53,10 @@ export type NodeData<T = BaseNodeProperties & Record<string, unknown>> = {
   templateType?: NodeType;
   /**
    * Marks this node as the workflow's entry point. Declared on the palette
-   * item ({@link NodeDefinition.isStartNode}) and copied into the node's
+   * item ({@link PaletteItem.isStartNode}) and copied into the node's
    * `data` when it is dropped on the canvas; execution integrations read it
    * to decide where a run begins. Rendering is unaffected — the visual
-   * template is still selected by `NodeDefinition.templateType`.
+   * template is still selected by `PaletteItem.templateType`.
    */
   isStartNode?: boolean;
   properties: T;

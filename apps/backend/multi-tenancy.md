@@ -1,6 +1,6 @@
 # Multi-tenancy: wiring the TenantContextPort seams
 
-How to make the reference backend multi-tenant. For **why** it is shaped this way — the responsibility boundary, threat model, and rejected alternatives — read [`tenant-context-port.decision-log.md`](./tenant-context-port.decision-log.md) first. That document is stable; this one tracks the code, so signatures and file paths here are the live truth.
+How to make the execution backend multi-tenant. For **why** it is shaped this way — the responsibility boundary, threat model, and rejected alternatives — read [`tenant-context-port.decision-log.md`](./tenant-context-port.decision-log.md) first. That document is stable; this one tracks the code, so signatures and file paths here are the live truth.
 
 > **The headline rule:** implementing `TenantContextPort` propagates tenant _identity_. It does **not** isolate tenants. Isolation is `AuthPort` (app layer, see [`auth-port.decision-log.md`](./auth-port.decision-log.md)) + RLS (DB layer, seam 5). All five seams are the job.
 

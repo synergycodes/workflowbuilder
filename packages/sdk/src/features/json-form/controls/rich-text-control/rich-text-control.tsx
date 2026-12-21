@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 
 import styles from './rich-text-control.module.css';
 
-import type { LabelElement } from '../../../../types/labels';
+import type { RichTextElement } from '../../../../types/labels';
 import { createTester } from '../../utils/rendering';
 
 const SANITIZE_CONFIG = {
@@ -14,13 +14,15 @@ const SANITIZE_CONFIG = {
   ALLOW_ARIA_ATTR: false,
 };
 
+let sanitizer: ReturnType<typeof DOMPurify> | undefined;
+
 function RichTextRendererComponent({ uischema }: LabelProps) {
-  const { text } = uischema as LabelElement;
+  const { text } = uischema as RichTextElement;
 
   return (
     <span
       className={styles.container}
-      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text ?? '', SANITIZE_CONFIG) }}
+      dangerouslySetInnerHTML={{ __html: (sanitizer ??= DOMPurify(globalThis)).sanitize(text ?? '', SANITIZE_CONFIG) }}
     />
   );
 }

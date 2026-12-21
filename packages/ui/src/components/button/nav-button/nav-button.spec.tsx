@@ -17,6 +17,39 @@ afterEach(() => {
   container.remove();
 });
 
+function renderedClasses(element: ReactNode) {
+  act(() => root.render(element));
+
+  return container
+    .querySelector('button')!
+    .className.split(/\s+/)
+    .map((name) => name.replace(/^_(.+)_[^_]+$/, '$1'));
+}
+
+it('renders square with a background by default', () => {
+  const classes = renderedClasses(<NavButton aria-label="Home" prefixIcon={<svg />} />);
+
+  expect(classes).toContain('square');
+  expect(classes).not.toContain('round');
+  expect(classes).not.toContain('plain');
+});
+
+it('renders round from shape', () => {
+  expect(renderedClasses(<NavButton shape="round">Round</NavButton>)).toContain('round');
+});
+
+it('renders selected from selected', () => {
+  expect(renderedClasses(<NavButton selected>Home</NavButton>)).toContain('selected');
+  expect(renderedClasses(<NavButton>Home</NavButton>)).not.toContain('selected');
+});
+
+it('renders plain from variant and keeps the shape', () => {
+  const classes = renderedClasses(<NavButton aria-label="Home" variant="plain" prefixIcon={<svg />} />);
+
+  expect(classes).toContain('square');
+  expect(classes).toContain('plain');
+});
+
 const emptyChildren: Array<[string, ReactNode]> = [
   ['null', null],
   ['false', false],
@@ -42,3 +75,31 @@ it.each(emptyChildren.flatMap(([label, child]) => iconSlots.map((slot) => [label
     expect(container.querySelector(`svg[data-icon-slot="${slot}"]`)).not.toBeNull();
   },
 );
+
+const getAriaLabel = () => container.querySelector('button')?.getAttribute('aria-label');
+
+describe('aria-label from tooltip', () => {
+  it('names an icon-only button after its tooltip', () => {
+    act(() => {
+      root.render(<NavButton tooltip="Undo" prefixIcon={<svg />} />);
+    });
+
+    expect(getAriaLabel()).toBe('Undo');
+  });
+
+  it('keeps an explicit aria-label over the tooltip', () => {
+    act(() => {
+      root.render(<NavButton aria-label="Undo last change" tooltip="Undo" prefixIcon={<svg />} />);
+    });
+
+    expect(getAriaLabel()).toBe('Undo last change');
+  });
+
+  it('leaves a labelled button named by its text', () => {
+    act(() => {
+      root.render(<NavButton tooltip="Undo the last change">Undo</NavButton>);
+    });
+
+    expect(getAriaLabel()).toBeNull();
+  });
+});

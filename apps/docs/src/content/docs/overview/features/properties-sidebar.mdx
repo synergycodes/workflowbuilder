@@ -30,21 +30,25 @@ properties: {
 }
 ```
 
-For complete examples, see the [node schema definitions](https://github.com/synergycodes/workflowbuilder/tree/master/apps/demo/src/app/data/nodes) in the source repository. Each node type has a `schema.ts` (JSON Schema) and `uischema.ts` (UI Schema) file.
+For complete examples, see the [node schema definitions](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes) in the source repository. Each node type has a `schema.ts` (JSON Schema) and `uischema.ts` (UI Schema) file.
 
 ## Supported field types
 
-| Field type         | Schema type                                   | Description                                                                    |
-| ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| Text input         | `{ type: 'string' }`                          | Single-line string field. Use `format: 'textarea'` in UI Schema for multi-line |
-| Dropdown           | `{ type: 'string', enum: [...] }`             | Select from a predefined list of options                                       |
-| Checkbox           | `{ type: 'boolean' }`                         | Boolean toggle                                                                 |
-| Numeric            | `{ type: 'number' }` or `{ type: 'integer' }` | Number input with optional `minimum`/`maximum` constraints                     |
-| Date / Time picker | `{ type: 'string', format: 'date' }`          | Date and time selection                                                        |
-| Rich text editor   | `{ type: 'string' }` with UI Schema control   | WYSIWYG editor for formatted content                                           |
-| Accordion          | UI Schema layout                              | Collapsible group of related fields using `GroupLayout` in UI Schema           |
+The UI Schema element's `type` picks the control, not the JSON Schema type. Some common pairings:
 
-For a comprehensive guide on all available controls, layouts, and how to create custom renderers, see the [form generation guide](https://github.com/synergycodes/workflowbuilder/blob/master/packages/sdk/src/features/json-form/form-generation.md) in the source repository.
+| Field type              | UI Schema element                  | Schema type                                  | Description                                                               |
+| ----------------------- | ---------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------- |
+| Text input              | `Text`                             | `{ type: 'string' }` or `{ type: 'number' }` | Single-line field; on a `number` property it becomes a number input       |
+| Multi-line text         | `TextArea`                         | `{ type: 'string' }`                         | Multi-line field                                                          |
+| Dropdown                | `Select`                           | `{ type: 'string', options: [...] }`         | Select from the `options` listed on the property                          |
+| Switch                  | `Switch`                           | `{ type: 'boolean' }`                        | On/off toggle                                                             |
+| Text with variables     | `VariableText`, `VariableTextArea` | `{ type: 'string' }`                         | Text that can include `{{...}}` references to earlier nodes' outputs      |
+| Typed value or variable | `VariableDynamic`                  | Any primitive, including `{ type: 'date' }`  | A typed value or a variable reference; a `date` is stored as `YYYY-MM-DD` |
+| Collapsible section     | `Accordion` (layout)               | none                                         | Groups related fields under a header that the user can collapse           |
+
+See [Form controls](/node-schemas/form-controls/) and [Form layouts](/node-schemas/form-layouts/) for every element and its props.
+
+For a comprehensive guide on all available controls, layouts, and how to create custom renderers, see the [form generation guide](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/src/features/json-form/form-generation.md) in the source repository.
 
 ## Validation
 
@@ -69,12 +73,7 @@ This keeps the form focused and avoids overwhelming users with irrelevant fields
 
 ## Edge properties
 
-Edges (connections between nodes) also support properties. When an edge is selected, the panel shows:
-
-- **Label** - optional visible text on the connection line
-- Label visibility toggle
-
-Labels are draggable directly on the canvas for precise placement.
+Edges (connections between nodes) also support properties. When an edge is selected, the panel shows a **Label** field: optional text shown on the connection line. Plugins can add their own edge fields to the panel.
 
 ## See also
 
@@ -84,6 +83,6 @@ Labels are draggable directly on the canvas for precise placement.
 
 ## References
 
-- [Form generation guide](https://github.com/synergycodes/workflowbuilder/blob/master/packages/sdk/src/features/json-form/form-generation.md) - controls, layouts, and custom renderers reference
-- [Node schema definitions](https://github.com/synergycodes/workflowbuilder/tree/master/apps/demo/src/app/data/nodes) - `schema.ts` and `uischema.ts` examples for every built-in node
+- [Form generation guide](https://github.com/synergycodes/workflowbuilder/blob/main/packages/sdk/src/features/json-form/form-generation.md) - controls, layouts, and custom renderers reference
+- [Node schema definitions](https://github.com/synergycodes/workflowbuilder/tree/main/apps/demo/src/app/data/nodes) - `schema.ts` and `uischema.ts` examples for every built-in node
 - [JSONForms](https://jsonforms.io/) - the underlying JSON Schema form library

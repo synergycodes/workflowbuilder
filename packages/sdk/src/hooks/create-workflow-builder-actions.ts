@@ -6,12 +6,13 @@ import { openImportModal } from '../features/integration/components/import-expor
 import { openTemplateSelectorModal } from '../features/modals/template-selector/open-template-selector-modal';
 import { isCleanUpBlocked, isVersionPublishable } from '../features/ui-extensions/header-action-rules';
 import type { UiExtensionRegistry } from '../features/ui-extensions/ui-extension-registry';
-import { openModalWorkflowSettings } from '../features/variables/modals/modal-settings';
+import { openModalWorkflowSettings } from '../features/variables/modals/global/modal-settings';
 import { type LayoutDirection, layoutDirections } from '../node/common';
 import { getStoreSelection } from '../store/slices/diagram-selection/actions';
 import { getStoreNodes, setStoreNodes } from '../store/slices/diagram-slice/actions';
 import { useStore } from '../store/store';
 import type { DidSaveStatus } from '../types/integration';
+import { loadDiagramModel } from './load-diagram-model';
 import { getTheme, setTheme } from './theme';
 import { fitDiagramView } from './use-fit-view';
 import type { WorkflowBuilderActions } from './use-workflow-builder-actions';
@@ -55,9 +56,10 @@ export function createWorkflowBuilderActions({ save, isActive, registry }: Actio
     save,
 
     openSettings: whileActive(openModalWorkflowSettings),
-    openImport: whileActive(openImportModal),
+    openImport: whileEditable(openImportModal),
     openExport: whileActive(openExportModal),
     openTemplates: whileActive(openTemplateSelectorModal),
+    loadWorkflow: whileEditable(loadDiagramModel),
 
     toggleReadOnly: whileActive(() => store().setReadOnly(!store().isReadOnly)),
     setReadOnly: whileActive((value: boolean) => store().setReadOnly(value)),

@@ -67,7 +67,7 @@ const storeInitializer = withInterceptingMiddleware((set, get) => ({
  * Equality is `shallow` by default, so selecting an object or array is safe.
  *
  * Sequential workflows (mount → save → unmount → mount next) get a clean slate
- * via {@link resetWorkflowStore}, which `<WorkflowBuilder.Root>` calls on mount
+ * because `<WorkflowBuilder.Root>` resets the store on mount
  * — the persistent global store would otherwise carry the previous diagram's
  * state into the next Root.
  *

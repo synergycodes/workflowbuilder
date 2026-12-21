@@ -1,7 +1,7 @@
 {
   "name": "@workflowbuilder/temporal",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Run Workflow Builder diagrams as durable Temporal Workflow Executions: a Temporal Plugin that registers the node-execution activities, plus the workflow-side runner to re-export from your own workflows module.",
   "keywords": [
     "temporal",
@@ -83,7 +83,7 @@
     "@workflow-builder/types": "workspace:*",
     "tsup": "^8.3.5",
     "typescript": "~5.6.3",
-    "vitest": "^3.0.4"
+    "vitest": "^3.0.9"
   },
   "publishConfig": {
     "access": "public"

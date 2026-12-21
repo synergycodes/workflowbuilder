@@ -145,6 +145,27 @@ Four places where the app gives no role or name to hold on to, and what the help
   reads the diagram at the click. `setTriggerInput` blurs the field, and a test then asserts that the trigger's
   log row shows its marker.
 
+## The README demo GIF
+
+`demo/` is not a test suite: it records the GIF of the root README and runs only by hand, from its own config, so
+`pnpm e2e` never picks it up. It drives an AI Studio that is already running and talks to a real model, so it also
+works on native Windows.
+
+```bash
+pnpm dev:ai-studio                                       # in another terminal, with AI_API_KEY set
+pnpm --filter @workflow-builder/e2e demo:readme-gif     # needs ffmpeg on PATH; records the dark version
+DEMO_THEME=light pnpm --filter @workflow-builder/e2e demo:readme-gif   # light; PowerShell: $env:DEMO_THEME='light'
+```
+
+`DEMO_APP_URL` points it at another AI Studio (default `http://localhost:4201`). It writes to
+`apps/e2e/test-results/demo/<theme>/`: `readme-run.gif`, `readme-run.mp4` and the lossless frames both are encoded from,
+and prints the GIF's length and size. Waits for the backend and the model are cut, not sped up. Camera moves, drags and
+the app's own fit animations are captured frame by frame, because the live screencast drops frames while the whole
+canvas repaints. The cursor is drawn by the page, because the recording has none. Pacing and the scene live in
+`demo/readme-gif.spec.ts`. The README shows the dark version, `docs/assets/ai-studio-refund-review-run.gif`, in both
+GitHub themes (GitHub's `<picture>` switching follows the OS rather than the GitHub theme for some viewers): copy a new
+`demo/dark/readme-run.gif` over it.
+
 ## Reading a failure
 
 - The terminal shows the failed assertion. `apps/e2e/test-results/<test>/` holds a screenshot, a page snapshot

@@ -1,16 +1,17 @@
 import { render } from '@testing-library/react';
 import { act, useContext } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { OnSave } from '../../../../../types/integration';
+import type { DidSaveStatus, OnSave } from '../../../../../types/integration';
 import { trackFutureChange } from '../../../../changes-tracker/stores/use-changes-tracker-store';
 import {
+  getStoreDataSnapshot,
   getStoreSavingStatus,
   hasUnsavedChanges,
   setStoreSavedData,
   setStoreSavingStatus,
 } from '../../../stores/use-integration-store';
-import { showSnackbarSaveErrorIfNeeded } from '../../../utils/show-snackbar';
+import { showSnackbarSaveErrorIfNeeded, showSnackbarSaveSuccessIfNeeded } from '../../../utils/show-snackbar';
 import { IntegrationContext, IntegrationContextWrapper } from './integration-context-wrapper';
 
 vi.mock('@/features/integration/stores/use-integration-store', () => ({
@@ -23,6 +24,7 @@ vi.mock('@/features/integration/stores/use-integration-store', () => ({
 
 vi.mock('@/features/integration/utils/show-snackbar', () => ({
   showSnackbarSaveErrorIfNeeded: vi.fn(),
+  showSnackbarSaveSuccessIfNeeded: vi.fn(),
 }));
 
 vi.mock('@/features/changes-tracker/stores/use-changes-tracker-store', () => ({
@@ -81,7 +83,44 @@ describe('IntegrationContextWrapper', () => {
     expect(vi.mocked(showSnackbarSaveErrorIfNeeded)).toHaveBeenCalledWith(params);
   });
 
+  it.each<[DidSaveStatus, string]>([
+    ['success', 'success'],
+    ['error', 'error'],
+    ['alreadyStarted', 'no'],
+  ])('a save answered %s shows the %s snackbar', async (status, shown) => {
+    const params = { isAutoSave: false };
+    const onSave = renderAndGetOnSave(vi.fn().mockResolvedValue(status));
+
+    await act(() => onSave(params));
+
+    expect(vi.mocked(showSnackbarSaveSuccessIfNeeded).mock.calls).toEqual(shown === 'success' ? [[params]] : []);
+    expect(vi.mocked(showSnackbarSaveErrorIfNeeded).mock.calls).toEqual(shown === 'error' ? [[params]] : []);
+  });
+
+  it('unmounting with unsaved changes sends them as an auto-save', () => {
+    const mockOnSave = vi.fn().mockResolvedValue('success');
+    const view = render(<IntegrationContextWrapper onSave={mockOnSave} autoSave />);
+
+    view.unmount();
+
+    expect(mockOnSave.mock.calls).toEqual([[{ isAutoSave: true }]]);
+  });
+
+  it.each([
+    ['nothing is unsaved', { autoSave: true, unsaved: false }],
+    ['autoSave is off', { autoSave: false, unsaved: true }],
+  ])('unmounting sends nothing when %s', (_, { autoSave, unsaved }) => {
+    vi.mocked(hasUnsavedChanges).mockReturnValue(unsaved);
+    const mockOnSave = vi.fn().mockResolvedValue('success');
+    const view = render(<IntegrationContextWrapper onSave={mockOnSave} autoSave={autoSave} />);
+
+    view.unmount();
+
+    expect(mockOnSave).not.toHaveBeenCalled();
+  });
+
   it('a save kept from an unmounted wrapper resolves error without calling onSave', async () => {
+    vi.mocked(hasUnsavedChanges).mockReturnValue(false);
     const mockOnSave = vi.fn().mockResolvedValue('success');
     let onSave!: OnSave;
     function Consumer() {
@@ -101,7 +140,7 @@ describe('IntegrationContextWrapper', () => {
     expect(mockOnSave).not.toHaveBeenCalled();
   });
 
-  it('a save that settles after the wrapper unmounted leaves the saving status of the next mount alone', async () => {
+  it('a save that settles after the wrapper unmounted leaves the saving status of the next mount alone and shows no snackbar', async () => {
     let settle!: (status: 'success') => void;
     const mockOnSave = vi.fn(() => new Promise<'success'>((resolve) => (settle = resolve)));
     let onSave!: OnSave;
@@ -115,24 +154,119 @@ describe('IntegrationContextWrapper', () => {
       </IntegrationContextWrapper>,
     );
     const pending = onSave();
+    vi.mocked(getStoreSavingStatus).mockReturnValue('saving');
 
     view.unmount();
     settle('success');
 
     expect(await pending).toBe('success');
+    expect(mockOnSave).toHaveBeenCalledTimes(1);
     expect(vi.mocked(setStoreSavingStatus).mock.calls).toEqual([['saving']]);
     expect(vi.mocked(trackFutureChange)).not.toHaveBeenCalled();
+    expect(vi.mocked(showSnackbarSaveSuccessIfNeeded)).not.toHaveBeenCalled();
   });
 
-  it('returns alreadyStarted without calling onSave when already saving', async () => {
-    vi.mocked(getStoreSavingStatus).mockReturnValue('saving');
-    const mockOnSave = vi.fn();
-    const onSave = renderAndGetOnSave(mockOnSave);
+  describe('a save in flight', () => {
+    let snapshot: string;
+    let settleFirst!: (status: DidSaveStatus) => void;
+    let rejectFirst!: (error: Error) => void;
+    let mockOnSave: Mock<OnSave>;
 
-    const result = await act(() => onSave());
+    beforeEach(() => {
+      let status: ReturnType<typeof getStoreSavingStatus> = 'waiting';
+      vi.mocked(getStoreSavingStatus).mockImplementation(() => status);
+      vi.mocked(setStoreSavingStatus).mockImplementation((next) => {
+        status = next;
+      });
+      snapshot = 'v1';
+      vi.mocked(getStoreDataSnapshot).mockImplementation(() => snapshot);
+      mockOnSave = vi
+        .fn<OnSave>()
+        .mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              settleFirst = resolve;
+              rejectFirst = reject;
+            }),
+        )
+        .mockResolvedValue('success');
+    });
 
-    expect(result).toBe('alreadyStarted');
-    expect(mockOnSave).not.toHaveBeenCalled();
+    afterEach(() => {
+      vi.mocked(getStoreSavingStatus).mockReset();
+      vi.mocked(setStoreSavingStatus).mockReset();
+      vi.mocked(getStoreDataSnapshot).mockReset();
+    });
+
+    function renderWithSaveInFlight() {
+      let onSave!: OnSave;
+      function Consumer() {
+        onSave = useContext(IntegrationContext).onSave;
+        return null;
+      }
+      const view = render(
+        <IntegrationContextWrapper onSave={mockOnSave} autoSave>
+          <Consumer />
+        </IntegrationContextWrapper>,
+      );
+      const first = onSave({ isAutoSave: true });
+
+      return { view, onSave, first };
+    }
+
+    it('a manual save during a save in flight waits, then saves the canvas as it is then', async () => {
+      const { onSave, first } = renderWithSaveInFlight();
+      snapshot = 'v2';
+
+      const second = onSave();
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+      settleFirst('success');
+
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(setStoreSavedData)).toHaveBeenLastCalledWith('v2');
+      expect(await first).toBe('success');
+    });
+
+    it('an automatic save during a save in flight resolves alreadyStarted without calling onSave', async () => {
+      const { onSave } = renderWithSaveInFlight();
+
+      expect(await onSave({ isAutoSave: true })).toBe('alreadyStarted');
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a manual save waiting on a save in flight resolves error without calling onSave once the wrapper unmounts', async () => {
+      const { view, onSave } = renderWithSaveInFlight();
+
+      const second = onSave();
+      view.unmount();
+      settleFirst('success');
+
+      expect(await second).toBe('error');
+      expect(mockOnSave).toHaveBeenCalledTimes(1);
+    });
+
+    it('a manual save waiting on a failed save in flight still saves and returns its own result', async () => {
+      const { onSave } = renderWithSaveInFlight();
+
+      const second = onSave();
+      settleFirst('error');
+
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
+    });
+
+    it('a throwing integration ends its save as an error, and the next save goes through', async () => {
+      const { onSave, first } = renderWithSaveInFlight();
+
+      const second = onSave();
+      rejectFirst(new Error('integration threw'));
+
+      expect(await first).toBe('error');
+      expect(vi.mocked(setStoreSavingStatus).mock.calls[1]).toEqual(['waiting']);
+      expect(await second).toBe('success');
+      expect(mockOnSave).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('sets status to saving before calling onSave', async () => {

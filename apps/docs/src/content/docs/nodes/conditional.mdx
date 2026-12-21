@@ -1,6 +1,6 @@
 ---
 title: Conditional
-description: Branches the workflow based on a true/false condition - if/else logic.
+description: Evaluates a true/false condition that later steps can act on.
 sidebar:
   order: 3
 ---
@@ -9,11 +9,11 @@ import NodeDocumentation from '@/components/node-documentation.astro';
 
 <NodeDocumentation node="conditional">
 
-The Conditional node splits the workflow into exactly two branches based on a condition. One branch executes when the condition is true, the other when it is false.
+The Conditional node evaluates a list of conditions to true or false. It has a single outgoing handle, so every node connected after it follows the same path; its output schema declares the boolean `result` and the `matchedCondition` for later steps to read.
 
 ## When to use
 
-Use a Conditional node whenever your workflow needs binary branching - a yes/no, true/false, pass/fail decision point.
+Use a Conditional node when a step needs a yes/no, true/false, or pass/fail answer that later steps act on.
 
 Common examples:
 
@@ -22,7 +22,7 @@ Common examples:
 - **Error handling** - branch based on whether a previous step succeeded or failed
 - **Eligibility checks** - determine if a user qualifies for a promotion, discount, or approval
 
-If you need more than two branches (e.g., route to one of several departments based on a category), use a [Decision](/nodes/decision/) node instead.
+To send the run down separate paths (e.g., route to one of several departments based on a category), use a [Decision](/nodes/decision/) node instead: it has one outgoing handle per branch.
 
 ## Condition rules
 
@@ -44,13 +44,13 @@ The Conditional node evaluates an array of conditions. Each condition compares t
 
 ## Conditional vs Decision
 
-Both nodes handle branching, but they serve different purposes:
+Both nodes evaluate conditions, but they serve different purposes:
 
-| Aspect   | Conditional                     | Decision                                  |
-| -------- | ------------------------------- | ----------------------------------------- |
-| Branches | Exactly 2 (true / false)        | Any number                                |
-| Logic    | Evaluates a condition           | Matches a value against multiple branches |
-| Best for | Yes/no checks, validation gates | Routing, categorization, multi-way splits |
+| Aspect   | Conditional                                   | Decision                                   |
+| -------- | --------------------------------------------- | ------------------------------------------ |
+| Branches | One outgoing handle; the outcome is an output | One outgoing handle per branch, any number |
+| Logic    | Evaluates one list of conditions              | Evaluates a list of conditions per branch  |
+| Best for | Yes/no checks, validation gates               | Routing, categorization, multi-way splits  |
 
 </NodeDocumentation>
 

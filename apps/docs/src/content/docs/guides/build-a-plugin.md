@@ -5,11 +5,11 @@ sidebar:
   order: 4
 ---
 
-A plugin is a synchronous function that registers component decorators, function decorators, JsonForms extensions, and / or translations by calling the SDK's `register*` APIs. `<WorkflowBuilder.Root>` invokes every plugin in the `plugins` prop in order, once on first mount, via a lazy `useState` initializer.
+A plugin is a synchronous function that registers component decorators, function decorators and / or translations by calling the SDK's `register*` APIs. Custom JsonForms renderers and cells have no `register*` API: pass them through the `jsonForm` prop on `<WorkflowBuilder.Root>`. `<WorkflowBuilder.Root>` invokes every plugin in the `plugins` prop in order, once per Root, during its first render. React 18 in Strict Mode repeats that first render in development, so there every plugin runs twice: a repeated `register*` call replaces the earlier registration, but any other side effect in the plugin happens twice.
 
 Combined with [Custom JsonForms control](/guides/custom-jsonforms-control/), the three registration functions below cover most customisation needs.
 
-All three are side-effecting and safe to call more than once — pass a `name` to deduplicate.
+All three are side-effecting and safe to call more than once. The two decorator functions deduplicate by `name`: a registration with a `name` already in use replaces the earlier one. `registerPluginTranslation` takes no `name`; registering the same strings again merges them over the earlier ones.
 
 ## Plugins as initializer callbacks
 
@@ -87,8 +87,12 @@ Set props through `modifyProps`: it runs before every wrapper, so it composes wi
 | `OptionalNodeHeaderEnd`  | End of the canvas node's header, empty by default, for a run indicator (`nodeId`)           |
 | `OptionalNodeFooter`     | Below the canvas node's content, empty by default, for a `NodeFooter` (`nodeId`)            |
 | `OptionalEdgePath`       | Path of every built-in edge; draws `EdgePath` by default (`EdgePathProps`)                  |
+| `Canvas`                 | The canvas (`WorkflowBuilderCanvasProps`)                                                   |
+| `PropertiesPanel`        | The properties panel (`WorkflowBuilderPropertiesPanelProps`)                                |
+| `WorkflowNodeTemplate`   | The built-in node template (`WorkflowBuilderNodeTemplateProps`)                             |
+| `StartNodeTemplate`      | The built-in start-node template                                                            |
 
-The editor header, the palette and the properties panel have no slots: see [Built-in interface: hide, move, add](#built-in-interface-hide-move-add). A decorator registered on one of the slots that 4.0 removed logs a warning naming its replacement and renders nothing; the 4.0 changelog lists them.
+Your own UI in the editor header, the palette and the properties panel goes through a separate model: see [Built-in interface: hide, move, add](#built-in-interface-hide-move-add). The `PropertiesPanel` slot still renders decorator `content` and takes `modifyProps`. A decorator registered on one of the slots that 4.0 removed logs a warning naming its replacement and renders nothing; the 4.0 changelog lists them.
 
 The four node slots render on the canvas only, not on palette entries, and only the built-in node templates render them: a [custom node template](/guides/add-a-custom-node/#7-optional-custom-node-template) has to render them itself. `OptionalNodeOverlay` and `OptionalNodeCorner` sit inside `NodePanel.Overlay`, a layer positioned absolutely over the whole node, so their content positions itself. The layer is `pointer-events: none`, so interactive content in these slots sets `pointer-events: auto`. A `'wrapper'` decorator on `OptionalNodeCorner` that returns its own element instead of `children` replaces the validation `Status`; `'before'` and `'after'` render as siblings of it inside the overlay, not in the corner:
 
@@ -247,7 +251,9 @@ import { IconSwitch } from '@workflowbuilder/ui';
 function ThemeSwitch() {
   const { theme } = useWorkflowBuilderState();
   const { toggleTheme } = useWorkflowBuilderActions();
-  return <IconSwitch checked={theme === 'dark'} onChange={toggleTheme} icon={<Sun />} IconChecked={<MoonStars />} />;
+  return (
+    <IconSwitch checked={theme === 'dark'} onCheckedChange={toggleTheme} icon={<Sun />} IconChecked={<MoonStars />} />
+  );
 }
 ```
 
@@ -258,15 +264,17 @@ This renders, left to right: `ReadOnlySwitch`, `ShareButton`, the rebuilt `Theme
 Every `…Content` component accepts an optional `place`, `'before'` by default (as in every example above) or `'after'`. `place="after"` renders past the area's whole built-in group. In `EditorHeaderControlsContent` the after-content still stands ahead of the ⋮ menu that a narrow editor header shows. In the sidebar headers it becomes a second full-width row at the end of the header, under the tabs when the properties panel shows them. Either way, content lands before or after the whole built-in group as one block; it can never land between two built-in controls.
 
 ```tsx
+import { ArrowClockwise, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { EditorHeaderToolsContent } from '@workflowbuilder/sdk';
+import { NavButton } from '@workflowbuilder/ui';
 
 <EditorHeaderToolsContent place="after">
-  <UndoButton />
-  <RedoButton />
+  <NavButton size="s" tooltip="Undo" prefixIcon={<ArrowCounterClockwise />} onClick={undo} />
+  <NavButton size="s" tooltip="Redo" prefixIcon={<ArrowClockwise />} onClick={redo} />
 </EditorHeaderToolsContent>;
 ```
 
-With the built-in Save button visible, this renders the editor header's tools group as `[Save][Undo][Redo]`.
+With the built-in Save button visible, this renders the editor header's tools group as `[Save][Undo][Redo]`. The buttons are `size="s"`, as the built-in Save button is; the default `m` is 4px taller.
 
 ### A plugin that adds UI
 
@@ -329,7 +337,7 @@ These are deliberate limits of the model, not bugs:
 - **Hiding is not blocking.** `builtInControls={{ delete: false }}` removes the button; the Delete key and `deleteSelection()` keep working. Only read-only mode blocks deletion as a whole. `reactFlowProps={{ deleteKeyCode: null }}` disables the key alone: `deleteSelection()` and a decorator's `onDeleteClick` still delete through the same confirmation.
 - **Hiding is app-wide, not per-node.** `builtInControls` hides a control for the whole app; it cannot protect one specific node from deletion. For that, set `deletable: false` on the node itself (a React Flow property), which also blocks the Delete key for that node.
 - **Hiding `paletteToggle` or `propertiesPanelToggle` leaves no way back for the user.** The palette starts collapsed, so hiding `paletteToggle` means it never opens at all unless the app calls `setPaletteOpen(true)` itself. To start with the palette open, call `actions.setPaletteOpen(true)` from [`onLoad`](/guides/configuring-the-editor/#load-behavior). Either sidebar, once collapsed, has only its own expand button (also hidden) to reopen it; an app that hides either toggle must give the user another way in, e.g. a button calling `setPaletteOpen(true)` or `setPropertiesPanelOpen(true)`.
-- **Read-only mode blocks the actions that change the persisted model**: `openTemplates`, `setWorkflowName`, `deleteSelection`, `setLayoutDirection`, `toggleLayoutDirection`, `cleanUp`. Every other action, including `save`, `openExport`, the theme and palette/panel toggles, the palette filter and the language switch, always runs. Two exceptions are not guarded today: `openImport` replaces the whole diagram and `openSettings` lets you edit the persisted global variables, and neither checks `isReadOnly`. Hide them explicitly where that matters: `builtInControls={{ import: canEdit, settings: canEdit }}`. A custom button that changes the diagram checks `isReadOnly` itself; the SDK only guards its own actions.
+- **Read-only mode blocks the actions that change the persisted model**: `openTemplates`, `openImport`, `loadWorkflow`, `setWorkflowName`, `deleteSelection`, `setLayoutDirection`, `toggleLayoutDirection`, `cleanUp`. Every other action, including `save`, `openExport`, the theme and palette/panel toggles, the palette filter and the language switch, always runs. `openSettings` still opens, but the global variables are then read-only inside the modal. A custom button that changes the diagram checks `isReadOnly` itself; the SDK only guards its own actions.
 - **Content from a node's properties form lives with the form.** It mounts only while the panel is expanded and that tab is active, and unmounts with the form; content meant to be always present belongs in the app tree instead.
 - **An empty area, or a menu with no items, disappears**, and a collapsed sidebar shows only its title and the expand button; its own header content and menu disappear with the rest.
 - **Two `…Content` components in the same area both render; nothing merges them.** Two buttons added from two different places both show up, in mount order.
@@ -368,7 +376,7 @@ The workflow menu's Export and Import items are not a decorable function: add it
 ### Return conventions
 
 - **Before-decorator**: return nothing (observe) or `{ replacedParams: [...] }` (substitute arguments).
-- **After-decorator**: return nothing (observe) or `{ replacedReturn: ... }` (substitute the result).
+- **After-decorator**: return nothing (observe) or `{ replacedReturn: ... }` (substitute the result). A falsy `replacedReturn` (`false`, `0`, `''`, `null`) is ignored and the original result stays.
 
 ### Example
 
@@ -418,3 +426,25 @@ registerPluginTranslation({
 ```
 
 Equivalent to passing `translations` via `<WorkflowBuilder.Root jsonForm={{ translations }} />`. Use whichever is more convenient for your plugin's lifecycle.
+
+## Icons in a plugin
+
+A plugin whose node types, templates or select options name icons registers them in its initializer with `registerIcons`, so the app does not have to list them and removing the plugin removes its icons too. Augment `PluginIconNames` with the same set to type the names; every plugin adds its own, and they count once the app augments `Register` (see [Icons](/guides/configuring-the-editor/#icons)).
+
+```ts
+import coinsIcon from '@iconify-icons/ph/coins';
+import ticketIcon from '@iconify-icons/ph/ticket';
+import { type IconNamesOf, defineIcons, registerIcons } from '@workflowbuilder/sdk';
+
+const pricingIcons = defineIcons({ Coins: coinsIcon, Ticket: ticketIcon });
+
+declare module '@workflowbuilder/sdk' {
+  interface PluginIconNames extends IconNamesOf<typeof pricingIcons> {}
+}
+
+export function plugin(): void {
+  registerIcons(pricingIcons);
+}
+```
+
+An app icon of the same name wins over a plugin icon. Icons fixed in the plugin's components do not need registering: pass the imported data, `<Icon icon={coinsIcon} />`.

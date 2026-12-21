@@ -8,7 +8,6 @@ import type {
   OnSaveExternal,
 } from '../../../types/integration';
 import type { WorkflowBuilderLoadContext } from '../../../workflow-builder-root/workflow-builder-root.types';
-import { showSnackbarSaveErrorIfNeeded, showSnackbarSaveSuccessIfNeeded } from '../utils/show-snackbar';
 import { IntegrationWrapper } from './integration-variants/wrapper/integration-wrapper';
 
 const localStorageDiagramKey = 'workflowBuilderDiagram';
@@ -48,6 +47,7 @@ export function RuntimeIntegrationWrapper({
 
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
     if (strategy === 'api' && endpoints?.load) {
@@ -55,7 +55,10 @@ export function RuntimeIntegrationWrapper({
       fetchDiagram(endpoints.load).then((result) => {
         if (isObsolete) return;
         if (!result.ok) setLoadFailed(true);
-        else if (result.data) setData(result.data);
+        else if (result.data) {
+          setData(result.data);
+          setRestored(true);
+        }
         setIsLoaded(true);
       });
       return () => {
@@ -65,7 +68,10 @@ export function RuntimeIntegrationWrapper({
 
     if (strategy === 'localStorage') {
       const stored = readStoredDiagram();
-      if (stored) setData(stored);
+      if (stored) {
+        setData(stored);
+        setRestored(true);
+      }
     }
     setIsLoaded(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,10 +84,7 @@ export function RuntimeIntegrationWrapper({
         try {
           localStorage.setItem(localStorageDiagramKey, JSON.stringify(data));
           return new Promise((resolve) => {
-            setTimeout(() => {
-              showSnackbarSaveSuccessIfNeeded(savingParams);
-              resolve('success');
-            }, 800);
+            setTimeout(() => resolve('success'), 800);
           });
         } catch {
           //
@@ -94,7 +97,6 @@ export function RuntimeIntegrationWrapper({
             headers: { 'Content-Type': 'application/json' },
           });
           if (response.ok) {
-            showSnackbarSaveSuccessIfNeeded(savingParams);
             return 'success';
           }
         } catch {
@@ -103,16 +105,14 @@ export function RuntimeIntegrationWrapper({
       } else if (strategy === 'props' && onDataSave) {
         try {
           const didSave = await onDataSave(data, savingParams);
-          if (didSave) {
-            showSnackbarSaveSuccessIfNeeded(savingParams);
-            return 'success';
+          if (didSave === 'success' || didSave === 'alreadyStarted') {
+            return didSave;
           }
         } catch {
           //
         }
       }
 
-      showSnackbarSaveErrorIfNeeded(savingParams);
       return 'error';
     },
     [strategy, endpoints?.save, onDataSave],
@@ -127,6 +127,7 @@ export function RuntimeIntegrationWrapper({
       edges={edges}
       isLoaded={isLoaded}
       loadFailed={loadFailed}
+      restored={restored}
       onLoad={onLoad}
       onSave={handleSave}
       autoSave={autoSave}

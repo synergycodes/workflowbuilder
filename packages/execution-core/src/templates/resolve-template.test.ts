@@ -50,6 +50,15 @@ describe('resolveTemplate — plain {{x.y}} (strict, throws on missing)', () => 
     });
     expect(resolveTemplate('{{nodes.a}} {{trigger.b}} {{variables.c}} {{global.d}}', context)).toBe('1 2 3 4');
   });
+
+  it('accepts the ids the picker emits: kebab slugs and nanoid-style ids', () => {
+    const context = makeContext({ nodeOutputs: { 'writer-1': { response: 'a' }, '-Xy_9': { out: 'b' } } });
+    expect(resolveTemplate('{{nodes.writer-1.response}} {{nodes.-Xy_9.out}}', context)).toBe('a b');
+  });
+
+  it('does not resolve a namespace off Object.prototype', () => {
+    expect(() => resolveTemplate('{{constructor.name}}', makeContext())).toThrow(/unknown namespace "constructor"/);
+  });
 });
 
 describe("resolveTemplate — safe-navigation {{x.y?}} (returns '')", () => {
@@ -72,10 +81,6 @@ describe("resolveTemplate — safe-navigation {{x.y?}} (returns '')", () => {
   it('still resolves the actual value when present (modifier is a fallback, not a coercer)', () => {
     const context = makeContext({ nodeOutputs: { writer: 'hello' } });
     expect(resolveTemplate('{{nodes.writer?}}', context)).toBe('hello');
-  });
-
-  it('tolerates whitespace before the closing braces', () => {
-    expect(resolveTemplate('{{nodes.missing? }}', makeContext())).toBe('');
   });
 });
 
@@ -228,7 +233,7 @@ describe('resolveTemplate — malformed templates throw loudly', () => {
   });
 
   it('non-identifier chars in the dot-path throw Malformed, not Unresolved', () => {
-    // The picker only emits paths shaped like `\w[-\w]*(\.\w[-\w]*)*`. Anything
+    // The picker only emits paths shaped like `[\w-]+(\.[\w-]+)*`. Anything
     // else (`:`, `,`, `[`, `]`, array indexing, sigils) is a typo, not a
     // legitimately-missing reference. Surfacing it as Malformed tells the
     // operator the *syntax* is wrong, not that data is absent - different
@@ -237,6 +242,27 @@ describe('resolveTemplate — malformed templates throw loudly', () => {
     expect(() => resolveTemplate('{{nodes.foo,bar}}', makeContext())).toThrow(/Malformed template reference/);
     expect(() => resolveTemplate('{{nodes.foo[0]}}', makeContext())).toThrow(/Malformed template reference/);
     expect(() => resolveTemplate('{{nodes.foo*bar}}', makeContext())).toThrow(/Malformed template reference/);
+  });
+
+  it.each(['{{nodes..foo}}', '{{nodes.foo.}}', '{{nodes.foo..bar}}'])(
+    'an empty path segment throws: %j',
+    (template) => {
+      expect(() => resolveTemplate(template, makeContext())).toThrow(/Malformed template reference/);
+    },
+  );
+
+  it.each([
+    '{{ nodes.foo}}',
+    '{{nodes.foo }}',
+    '{{ nodes.foo }}',
+    '{{nodes.foo ?}}',
+    '{{nodes.foo? }}',
+    "{{nodes.foo | default:'tbd' }}",
+  ])('whitespace inside the braces throws, the reference is stored without it: %j', (template) => {
+    // A reference is exactly what the picker stores: `{{namespace.path}}`.
+    // Only the `|` and `:` of the default modifier may be surrounded by whitespace.
+    const context = makeContext({ nodeOutputs: { foo: 'present' } });
+    expect(() => resolveTemplate(template, context)).toThrow(/Malformed template reference/);
   });
 });
 
@@ -256,5 +282,48 @@ describe('resolveTemplate — failures are permanent', () => {
   it('an unknown namespace is a permanent template_unresolved failure', () => {
     expect(resolving('{{unknown.x}}')).toThrow(PermanentNodeExecutionError);
     expect(resolving('{{unknown.x}}')).toThrow(expect.objectContaining({ code: 'template_unresolved' }));
+  });
+});
+
+describe('resolveTemplate — only own properties resolve', () => {
+  const context = makeContext({ nodeOutputs: { writer: { response: 'hello', items: ['a', 'b'] } } });
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'an inherited %s is unresolved, not the prototype member',
+    (key) => {
+      expect(() => resolveTemplate(`{{nodes.writer.${key}}}`, context)).toThrow(
+        expect.objectContaining({ code: 'template_unresolved' }),
+      );
+    },
+  );
+
+  it.each(['{{nodes.constructor}}', '{{trigger.toString}}', '{{global.hasOwnProperty}}'])(
+    'an inherited member directly under a namespace is unresolved: %s',
+    (template) => {
+      expect(() => resolveTemplate(template, context)).toThrow(
+        expect.objectContaining({ code: 'template_unresolved' }),
+      );
+    },
+  );
+
+  it('an inherited member falls back like any missing key', () => {
+    expect(resolveTemplate('{{nodes.writer.constructor?}}', context)).toBe('');
+    expect(resolveTemplate("{{nodes.writer.toString | default:'none'}}", context)).toBe('none');
+  });
+
+  it('an own __proto__ key, as JSON.parse creates it, still resolves', () => {
+    const fromJson = makeContext({
+      nodeOutputs: JSON.parse('{"writer":{"__proto__":"own"}}') as Record<string, unknown>,
+    });
+    expect(resolveTemplate('{{nodes.writer.__proto__}}', fromJson)).toBe('own');
+  });
+
+  it('null-prototype objects still resolve', () => {
+    const variables = Object.assign(Object.create(null) as Record<string, unknown>, { region: 'eu' });
+    expect(resolveTemplate('{{variables.region}}', makeContext({ variables }))).toBe('eu');
+  });
+
+  it('array indices and length still resolve', () => {
+    expect(resolveTemplate('{{nodes.writer.items.1}} {{nodes.writer.items.length}}', context)).toBe('b 2');
   });
 });

@@ -3,6 +3,7 @@ import { type DraggingItem, type PaletteItem, type PaletteItemOrGroup, StatusTyp
 import { getNodesDefinitionsByType } from '../../../utils/validation/get-nodes-definitions-by-type';
 import type { GetDiagramState, SetDiagramState } from '../../store';
 import { refreshNodesErrorsIfNeeded } from '../diagram-slice/actions';
+import { warnIfLegacyOutputSchemas } from './legacy-output-schemas';
 
 let definitionsSource: PaletteItemOrGroup[] | undefined;
 let definitionsByType = new Map<string, PaletteItem>();
@@ -11,6 +12,7 @@ function getDefinitionsByType(palette: PaletteItemOrGroup[]) {
   if (palette !== definitionsSource) {
     definitionsSource = palette;
     definitionsByType = new Map(Object.entries(getNodesDefinitionsByType(palette)));
+    warnIfLegacyOutputSchemas(definitionsByType.values());
   }
 
   return definitionsByType;

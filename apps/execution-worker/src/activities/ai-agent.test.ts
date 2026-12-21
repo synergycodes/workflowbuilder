@@ -43,7 +43,10 @@ const usage = {
   outputTokens: { total: undefined, text: undefined, reasoning: undefined },
 };
 
-function answeringModel(text: string, finishReason: FinishReason = 'stop'): MockLanguageModelV3 {
+function answeringModel(
+  text: string,
+  finishReason: Exclude<FinishReason, 'interrupted'> = 'stop',
+): MockLanguageModelV3 {
   return new MockLanguageModelV3({
     doGenerate: {
       content: [{ type: 'text', text }],

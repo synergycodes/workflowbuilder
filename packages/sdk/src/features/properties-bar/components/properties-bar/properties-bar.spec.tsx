@@ -15,7 +15,14 @@ import { renderInRoot } from '../../../ui-extensions/test-utils';
 import { PropertiesBar } from './properties-bar';
 import type { WorkflowBuilderPropertiesPanelProps } from './properties-bar.types';
 
-vi.mock('@workflow-builder/icons', () => ({ Icon: ({ name }: { name: string }) => <i data-icon={name} /> }));
+vi.mock('../../../../icon/icon', async () => {
+  const { default: caretRightIcon } = await import('@iconify-icons/ph/caret-right');
+  return {
+    Icon: ({ name, icon }: { name?: string; icon?: unknown }) => (
+      <i data-icon={name ?? (icon === caretRightIcon ? 'CaretRight' : undefined)} />
+    ),
+  };
+});
 
 const node = {
   id: 'node-1',
@@ -105,6 +112,22 @@ describe('PropertiesBar footer', () => {
 
     expect(button('Delete node')).not.toBeNull();
     expect(isFooterShown(container)).toBe(true);
+  });
+
+  it('disables Delete in read-only mode and enables it again when the mode is off', () => {
+    const onDeleteClick = vi.fn();
+    act(() => useStore.setState({ isReadOnly: true }));
+    renderPanel({ initialTab: 'other', onDeleteClick });
+
+    fireEvent.click(button('Delete node')!);
+
+    expect((button('Delete node') as HTMLButtonElement).disabled).toBe(true);
+    expect(onDeleteClick).not.toHaveBeenCalled();
+
+    act(() => useStore.setState({ isReadOnly: false }));
+    fireEvent.click(button('Delete node')!);
+
+    expect(onDeleteClick).toHaveBeenCalledOnce();
   });
 
   it('the footer separator appears only when the footer has content', () => {

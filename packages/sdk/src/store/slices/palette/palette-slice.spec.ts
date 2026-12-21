@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { registerFunctionDecorator } from '../../../features/plugins-core/adapters/adapter-functions';
 
@@ -57,5 +57,18 @@ describe('getNodeDefinition', () => {
     useStore.setState({ data: [definition] });
 
     expect(useStore.getState().getNodeDefinition('constructor')).toBeUndefined();
+  });
+
+  it('warns once per palette about an output schema in the 3.0 format', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const legacy = { ...definition, outputSchema: { type: 'default', properties: {} } } as unknown as PaletteItem;
+    useStore.setState({ data: [legacy] });
+
+    useStore.getState().getNodeDefinition(legacy.type);
+    useStore.getState().getNodeDefinition(legacy.type);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0]?.[0]).toContain(`'${legacy.type}'`);
+    warnSpy.mockRestore();
   });
 });

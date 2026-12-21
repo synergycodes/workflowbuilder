@@ -9,7 +9,7 @@ import NodeDocumentation from '@/components/node-documentation.astro';
 
 <NodeDocumentation node="decision">
 
-The Decision node routes the workflow to one of multiple possible paths. Unlike the Conditional node which handles binary true/false logic, the Decision node supports any number of named branches, each with its own set of conditions.
+The Decision node routes the workflow to one of multiple possible paths. Unlike the Conditional node, which has a single outgoing handle, the Decision node supports any number of named branches, each with its own set of conditions and its own outgoing handle.
 
 ## When to use
 
@@ -23,16 +23,16 @@ Common examples:
 - **Approval workflows** - direct a request to different approval chains depending on the request amount or type
 - **Status-based branching** - take different actions based on a record's current state (New / In Progress / Completed / Failed)
 
-If you only need two branches (yes/no), use a [Conditional](/nodes/conditional/) node instead - it is simpler and more explicit for binary logic.
+If later steps only need a yes/no answer and not separate paths, use a [Conditional](/nodes/conditional/) node instead.
 
 ## Decision branches
 
 Each branch is a named output with its own condition set. Branches are configured as an array in the properties panel. You can add as many branches as needed.
 
-| Property   | Type  | Description                                            |
-| ---------- | ----- | ------------------------------------------------------ |
-| Label      | Text  | Name of the branch (shown as the edge label on canvas) |
-| Conditions | Array | Set of conditions that activate this branch            |
+| Property   | Type  | Description                                                   |
+| ---------- | ----- | ------------------------------------------------------------- |
+| Label      | Text  | Name of the branch, shown next to its handle on the node card |
+| Conditions | Array | Set of conditions that activate this branch                   |
 
 Each condition within a branch follows the same structure as the [Conditional node](/nodes/conditional/):
 
@@ -49,19 +49,19 @@ X and Y support referencing data from earlier nodes and the trigger payload — 
 
 | Property    | Type     | Description                             |
 | ----------- | -------- | --------------------------------------- |
-| Label       | Text     | Display name shown on the node card     |
+| Title       | Text     | Display name shown on the node card     |
 | Description | Text     | Short description of the node's purpose |
 | Status      | Dropdown | Active / Draft / Disabled               |
 
 ## Conditional vs Decision
 
-Both nodes handle branching, but they serve different purposes:
+Both nodes evaluate conditions, but they serve different purposes:
 
-| Aspect   | Conditional                     | Decision                                  |
-| -------- | ------------------------------- | ----------------------------------------- |
-| Branches | Exactly 2 (true / false)        | Any number                                |
-| Logic    | Evaluates a condition           | Matches a value against multiple branches |
-| Best for | Yes/no checks, validation gates | Routing, categorization, multi-way splits |
+| Aspect   | Conditional                                   | Decision                                   |
+| -------- | --------------------------------------------- | ------------------------------------------ |
+| Branches | One outgoing handle; the outcome is an output | One outgoing handle per branch, any number |
+| Logic    | Evaluates one list of conditions              | Evaluates a list of conditions per branch  |
+| Best for | Yes/no checks, validation gates               | Routing, categorization, multi-way splits  |
 
 </NodeDocumentation>
 
@@ -72,4 +72,4 @@ Both nodes handle branching, but they serve different purposes:
 - [Properties sidebar](/overview/features/properties-sidebar/) - schema-driven forms in the properties panel
 - [Validation plugin](/plugins/validation/) - detect broken references and missing edges
 - [Flow Runner plugin](/plugins/flow-runner/) - turn a diagram into an executable flow function
-- [Conditional node](/nodes/conditional/) - branch a flow with true/false if/else logic
+- [Conditional node](/nodes/conditional/) - evaluate a true/false condition that later steps act on

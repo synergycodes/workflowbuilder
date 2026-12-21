@@ -7,18 +7,7 @@ import { addNotice } from '../stores/use-notices-store';
 // saves while the page is up, and on close the last autosave stands.
 const KEEPALIVE_BODY_LIMIT = 64 * 1024;
 
-let isHalted = false;
-
-/**
- * After a crash the store holds what would not draw, and the SDK's autosave timer outlives the editor.
- * Once the SDK clears that timer on unmount, this goes (follow-up: sdk-autosave-timer-unmount).
- */
-export function haltSaves(): void {
-  isHalted = true;
-}
-
-/** Writes a workflow's draft. The editor's saves and Run both come here. */
-export function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[]): Promise<Response> {
+function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[]): Promise<Response> {
   const body = JSON.stringify({ draftJson: { nodes, edges } });
   return fetch(`${BACKEND_URL}/api/workflows/${workflowId}/draft`, {
     method: 'PATCH',
@@ -28,13 +17,9 @@ export function patchDraft(workflowId: string, nodes: unknown[], edges: unknown[
   });
 }
 
-/** The editor's save callback for the link's workflow: Save, autosave and the save on close all land here. */
+/** The editor's save callback for the link's workflow: Save, autosave, Run and the save on close all land here. */
 export function saveDraftOf(workflowId: string): OnSaveExternal {
   return async ({ nodes, edges }, params) => {
-    if (isHalted) {
-      throw new Error('The editor stopped after a crash, so nothing is saved.');
-    }
-
     let response: Response;
     try {
       response = await patchDraft(workflowId, nodes, edges);
@@ -49,12 +34,12 @@ export function saveDraftOf(workflowId: string): OnSaveExternal {
   };
 }
 
-// The SDK's props wrapper takes any resolved value, 'error' included, for a finished save, so a failure throws.
-// It shows nothing for a failed autosave; a manual Save gets its own error snackbar.
+// The SDK's error snackbar names no reason and is skipped for an autosave, so every failure gives one here.
 function failed(params: OnSaveParams | undefined, reason: string): never {
-  if (params?.isAutoSave) {
-    addNotice(`The workflow draft could not be saved automatically: ${reason}.`, 'error');
-  }
+  addNotice(
+    `The workflow draft could not be saved${params?.isAutoSave ? ' automatically' : ''}: ${reason}.`,
+    'critical',
+  );
 
   throw new Error(`The workflow draft could not be saved: ${reason}.`);
 }

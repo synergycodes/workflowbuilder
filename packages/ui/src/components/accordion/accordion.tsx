@@ -3,38 +3,36 @@ import { forwardRef, useState } from 'react';
 
 import styles from './accordion.module.css';
 
-import { WithIcon } from '../../shared/types/with-icon';
 import { Collapsible } from '../collapsible/collapsible';
 import { Separator } from '../separator/separator';
 
-export type AccordionProps = React.HTMLAttributes<HTMLDivElement> &
-  WithIcon & {
-    /**
-     * Text displayed in the header
-     */
-    label: string;
+export type AccordionProps = React.HTMLAttributes<HTMLDivElement> & {
+  /**
+   * Text displayed in the header
+   */
+  label: string;
 
-    /**
-     * Contents of the collapsible section
-     */
-    children: React.ReactNode;
+  /**
+   * Contents of the collapsible section
+   */
+  children: React.ReactNode;
 
-    /**
-     * True if not collapsed
-     */
-    isOpen?: boolean;
+  /**
+   * Open state when controlled
+   */
+  open?: boolean;
 
-    /**
-     * Callback run when the open state changes
-     */
-    onToggleOpen?: (isOpen: boolean) => void;
+  /**
+   * Called with the next open state when the header is clicked
+   */
+  onOpenChange?: (open: boolean) => void;
 
-    /**
-     * Initial open state
-     * @default true
-     */
-    defaultOpen?: boolean;
-  };
+  /**
+   * Initial open state when uncontrolled
+   * @default true
+   */
+  defaultOpen?: boolean;
+};
 
 /**
  * An interactive UI component that lets users toggle the visibility of content.
@@ -43,21 +41,21 @@ export type AccordionProps = React.HTMLAttributes<HTMLDivElement> &
  * and documentation to present layered content efficiently.
  */
 export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
-  ({ label, children, onToggleOpen, isOpen: isOpenProperty, defaultOpen = true, className, ...props }, ref) => {
+  ({ label, children, onOpenChange, open, defaultOpen = true, className, ...props }, ref) => {
     const [isOpen, setIsOpen] = useState(defaultOpen);
 
-    const isExpanded = isOpenProperty ?? isOpen;
+    const isExpanded = open ?? isOpen;
 
     function onExpandCollapse() {
       const newValue = !isExpanded;
 
-      setIsOpen(newValue);
-      onToggleOpen?.(newValue);
+      if (open === undefined) setIsOpen(newValue);
+      onOpenChange?.(newValue);
     }
 
     return (
-      // The arrow bubbles into the header's onClick, so it must not fire onToggle too.
-      <Collapsible defaultExpanded={defaultOpen} isExpanded={isExpanded}>
+      // The arrow bubbles into the header's onClick, so it must not fire onOpenChange too.
+      <Collapsible open={isExpanded}>
         <div ref={ref} className={clsx(styles['accordion'], className)} {...props}>
           <div
             className={clsx(styles['header'], {

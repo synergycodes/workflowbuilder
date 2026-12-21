@@ -20,8 +20,8 @@ const dragCallbackByCodename: {
 export function trackFutureChangeDecorator({ params }: TrackFutureChangeDecoratorParams) {
   const codename = typeof params[0] === 'string' ? params[0] : '';
 
-  if (['undo', 'redo'].includes(codename)) {
-    // Triggered by history skipping takeSnapshot()
+  if (['undo', 'redo', 'manualSave'].includes(codename)) {
+    // Not edits: undo and redo replay the history, and a save changes no data.
     return;
   }
 
