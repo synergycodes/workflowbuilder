@@ -88,8 +88,8 @@ Goals
 - **G3. One documented place to theme.** Variable overrides written there win regardless of load order
   and reach the popups.
 - **G4. Internal ordering does not depend on chunk load order.** Vendored CSS loses to UI components in
-  any order of arrival. Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule
-  wins unless the UI rule has two or more class-level selectors more than it, and that UI rule then wins
+  any order of arrival. Stylesheet order never decides between a rule at the SDK rung and a UI rule. The
+  SDK rule wins unless the UI rule has two or more class-level selectors more than it, and that UI rule then wins
   in any order too (5.18). In 3.x the `ui.base` / `ui.component` layers did this.
 - **G5. Hosts can drive the editor's theme** in lockstep with their own.
 - **G6. The build fails** if a rule that breaks G1 or G2 is reintroduced.
@@ -216,9 +216,9 @@ the ladder is meant to guarantee:
 
 - Each rung's prefix outweighs the rung below it, so specificity, not load order, decides between rungs.
   This restores what `ui.base < ui.component` used to provide (G4). Between the UI and SDK rungs:
-  stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule
-  has two or more class-level selectors more than it, and that UI rule then wins in any order too. 4.0.0
-  fell short of this; 5.18 says why and what changed.
+  stylesheet order never decides between a rule at the SDK rung and a UI rule. The SDK rule wins unless
+  the UI rule has two or more class-level selectors more than it, and that UI rule then wins in any order
+  too. 4.0.0 fell short of this; 5.18 says why and what changed.
 - Every host rule without an ID or `!important` is below the base-file rung, because any ID beats any
   number of classes.
 - Vendored rules are weightless on purpose. They beat host tag resets only by their own class selectors
@@ -648,10 +648,14 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   pairs where an SDK and a UI rule set the same property on one element, 12 were decided only by the
   prefix's class. Fixing each tie by hand, as 5.15 planned, cannot promise the next rule. Three
   element-level selectors break every tie at one class of difference and can never add up to a class.
-- **The cap:** the lead holds while no UI selector has three element-level selectors and no rule on
-  either side has an ID of its own; with three, a UI rule with one class more ties again. The built-CSS
-  checker reports such a selector in either dist (`built-css-pitfalls.md`, "Element-heavy UI selector");
-  when this was decided the UI's built selectors had at most one and neither side had an ID.
+- **The cap:** the lead holds while no UI selector has three element-level selectors; with three, a UI
+  rule with one class more ties again. The built-CSS checker reports such a selector in either dist
+  (`built-css-pitfalls.md`, "Element-heavy UI selector"); when this was decided the UI's built selectors
+  had at most one. An ID of a rule's own does not bring order back: on one side it wins in every order,
+  and on both sides the IDs cancel. When this was decided neither side had one.
+- **Out of scope:** the SDK's base-weight rules, the `fill="currentColor"` icon restatements in
+  `packages/sdk/src/index.css`, carry the UI head under `:where()` and weigh as much as a UI base rule,
+  so a UI base rule setting `fill` or `stroke` on those icons would be decided by order. None does.
   `prefix-weight.spec.mts` asserts the lead by computed specificity on real files.
 - **Defaults:** inside `@layer wb-ui.base` the later declaration of a name wins, so the SDK declares
   no default the UI declares (it had `--wb-public-transition`); `packages/sdk/layered-defaults.spec.mts`

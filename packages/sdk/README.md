@@ -433,11 +433,11 @@ states such as `:hover`), in any order. Against an SDK rule with more class-leve
 part of your selector after the root classes, add the root class once more for each extra one, or
 use `!important`.
 
-**Load order and versions.** Stylesheet order never decides between an SDK rule and a UI rule. The
-SDK rule wins unless the UI rule has two or more class-level selectors more than it, and that UI rule then wins
-in any order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a
-different version, what both copies declare under the same selector (token and variable defaults,
-the `wb-text-*` typography classes) follows whichever copy loads later.
+**Load order and versions.** Stylesheet order never decides between an SDK component rule and a UI
+rule. The SDK rule wins unless the UI rule has two or more class-level selectors more than it, and
+that UI rule then wins in any order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When
+your own copy is a different version, what both copies declare under the same selector (token and
+variable defaults, the `wb-text-*` typography classes) follows whichever copy loads later.
 
 Upgrading from 3.x: see [Upgrade to 4.0](https://www.workflowbuilder.io/docs/get-started/upgrade-to-4/).
 

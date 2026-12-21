@@ -900,11 +900,11 @@ or Radio. 4.0 restates their `margin`, `min-width` and `min-height` to block hos
 through `color`; a direct `fill` or `stroke` on such an icon or on its paths (`.my-icon path { fill: red }`) needs the id form too.
 To colour single shapes without a rule, give the shape its own `fill` attribute or an inline style.
 
-Stylesheet order never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI
-rule has two or more class-level selectors more than it, and that UI rule then wins in any order too. SDK 4.x
-bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a different version, what both
-copies declare under the same selector (token and variable defaults, the `wb-text-*` typography
-classes) follows whichever copy loads later.
+Stylesheet order never decides between an SDK component rule and a UI rule. The SDK rule wins unless
+the UI rule has two or more class-level selectors more than it, and that UI rule then wins in any
+order too. SDK 4.x bundles one `@workflowbuilder/ui` 2.x release. When your own copy is a different
+version, what both copies declare under the same selector (token and variable defaults, the
+`wb-text-*` typography classes) follows whichever copy loads later.
 
 Class names inside the editor are generated and can change between releases, so prefer your
 own classes, for example on custom node templates, as the target.

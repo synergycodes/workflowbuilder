@@ -97,15 +97,15 @@ theming and base styles lose to every component rule, without depending on style
 between UI rules and SDK overrides, weight decides as described below, never stylesheet order. Host rules without an id or `!important` lose to all but the
 vendored rules.
 
-The SDK head's first argument, `x x x#\#`, matches nothing, like `#\#`, and adds three
-element-level selectors to the class the SDK prefix already leads by. An app whose own copy of
+The SDK head's first argument, `x x x#\#`, matches nothing, like `#\#`, and adds three element-level
+selectors to the class the SDK prefix already leads by. An app whose own copy of
 `@workflowbuilder/ui` loads after the SDK's stylesheet re-declares every UI rule later in the page,
-so a tie between an SDK rule and a UI rule would go to the UI. With the lead, stylesheet order
-never decides between an SDK rule and a UI rule. The SDK rule wins unless the UI rule has two or
-more class-level selectors (classes, attributes, pseudo-classes) more than it, and that UI rule
+so a tie between an SDK rule and a UI rule would go to the UI. With the lead, stylesheet order never
+decides between a rule at the SDK rung and a UI rule. The SDK rule wins unless the UI rule has two
+or more class-level selectors (classes, attributes, pseudo-classes) more than it, and that UI rule
 then wins in any order too. The lead is enough while no UI selector has three element-level
-selectors; the built-CSS checker reports one that does
-(`built-css-pitfalls.md`, "Element-heavy UI selector").
+selectors; the built-CSS checker reports one that does (`built-css-pitfalls.md`, "Element-heavy UI
+selector").
 
 The plugin leaves alone: rules inside `@layer`, `@keyframes` and `@font-face`; `:root…` and bare
 `[data-wb-theme…]` variable blocks; selectors that start with the head of a prefix, its
