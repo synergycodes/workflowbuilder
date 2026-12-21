@@ -26,7 +26,7 @@ function Example() {
 
 ## Colour
 
-A `Chip` takes its colour from two CSS variables, `--wb-public-chip-background-color` for the background and `--wb-public-chip-color` for the foreground. Set them on `.workflow-builder-root` to change every `Chip`, on an element inside it to change the ones it contains, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
+A `solid` chip reads `--wb-public-chip-background-color` and `--wb-public-chip-color`. Set them on `.workflow-builder-root`, on an element inside it, or on one instance:
 
 ```tsx
 import type { CSSProperties } from 'react';
@@ -37,21 +37,36 @@ import type { CSSProperties } from 'react';
 />;
 ```
 
-A raw value does not follow the theme. For Light and Dark, set the pair in a class instead of `style`, with the Dark value under `.workflow-builder-root[data-wb-theme='dark']`.
+An `outline` chip reads `--wb-public-chip-color-outline`: one colour for the text, the border and the fill. `--wb-public-chip-overlay-color-outline` lies over the fill and turns it into a tint. Keep the overlay translucent: with `transparent` the fill has the colour of the text and the label disappears.
 
-Those two variables colour the `solid` treatment. The `outline` treatment has its own pair: `--wb-public-chip-color-outline` paints the text, the border ring and the fill, and `--wb-public-chip-overlay-color-outline` is an overlay laid over that fill, which turns it into a tint. Keep the overlay translucent: `transparent` leaves the fill the colour of the text and hides the label, and an opaque value replaces the fill.
+The overlay is white in Light and near black in Dark, so an outline colour needs two values: a darker one for Light, a lighter one for Dark.
 
 ```tsx
 import type { CSSProperties } from 'react';
 
-function TagChip({ tag }: { tag: { name: string; color: string } }) {
+function TagChip({ tag }: { tag: { name: string; lightColor: string; darkColor: string } }) {
   return (
-    <Chip label={tag.name} variant="outline" style={{ '--wb-public-chip-color-outline': tag.color } as CSSProperties} />
+    <Chip
+      label={tag.name}
+      variant="outline"
+      className="tag-chip"
+      style={{ '--tag-color-light': tag.lightColor, '--tag-color-dark': tag.darkColor } as CSSProperties}
+    />
   );
 }
 ```
 
-The label is the colour of its own tint, so pick a colour that keeps 4.5:1 against that tint in each theme. With a custom background, also set `--wb-public-chip-focus-ring-color`, so the focus ring of the close button keeps 3:1 against it.
+```css
+.tag-chip {
+  --wb-public-chip-color-outline: var(--tag-color-light);
+}
+
+.workflow-builder-root[data-wb-theme='dark'] .tag-chip {
+  --wb-public-chip-color-outline: var(--tag-color-dark);
+}
+```
+
+With a custom background, also set `--wb-public-chip-focus-ring-color`, so the focus ring of the close button keeps 3:1 against it. For the theme and contrast, see [Setting a component's colour](/ui-library/overview/#setting-a-components-colour).
 
 ## Props
 

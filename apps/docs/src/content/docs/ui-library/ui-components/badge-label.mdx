@@ -24,7 +24,7 @@ function Example() {
 
 ## Colour
 
-A `BadgeLabel` takes its colour from two CSS variables, `--wb-public-badge-label-background-color` for the background and `--wb-public-badge-label-color` for the foreground. Set them on `.workflow-builder-root` to change every `BadgeLabel`, on an element inside it to change the ones it contains, or on a single instance through `className` or `style`, for example to use a colour that comes from your data.
+A `BadgeLabel` reads `--wb-public-badge-label-background-color` and `--wb-public-badge-label-color`. Set them on `.workflow-builder-root`, on an element inside it, or on one instance:
 
 ```tsx
 import type { CSSProperties } from 'react';
@@ -40,9 +40,7 @@ import type { CSSProperties } from 'react';
 />;
 ```
 
-A raw value does not follow the theme. For Light and Dark, set the pair in a class instead of `style`, with the Dark value under `.workflow-builder-root[data-wb-theme='dark']`.
-
-The `inverse` variant has its own pair: `--wb-public-badge-label-background-color-inverse` for the background and `--wb-public-badge-label-color-inverse` for the foreground.
+The `inverse` variant reads `--wb-public-badge-label-background-color-inverse` and `--wb-public-badge-label-color-inverse`. For the theme and contrast, see [Setting a component's colour](/ui-library/overview/#setting-a-components-colour).
 
 ## Props
 
