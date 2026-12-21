@@ -648,6 +648,10 @@ text-transform: uppercase }`) or a parent's inherited `letter-spacing` had nothi
   pairs where an SDK and a UI rule set the same property on one element, 12 were decided only by the
   prefix's class. Fixing each tie by hand, as 5.15 planned, cannot promise the next rule. Three
   element-level selectors break every tie at one class of difference and can never add up to a class.
+- **Not only ties:** a UI rule with one class more than an SDK rule and one or two element-level
+  selectors (Chip's `._xl ._icon svg`, Select's `._container span`) used to outweigh it in every order
+  and now loses in every order. A static count finds 526 such selector pairs on one property; in none
+  does an SDK class sit on an element the UI selector reaches.
 - **The cap:** the lead holds while no UI selector has three element-level selectors; with three, a UI
   rule with one class more ties again. The built-CSS checker reports such a selector in either dist
   (`built-css-pitfalls.md`, "Element-heavy UI selector"); when this was decided the UI's built selectors
