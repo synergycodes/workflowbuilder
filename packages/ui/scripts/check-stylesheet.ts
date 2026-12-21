@@ -30,8 +30,8 @@ if (!knownLayers.has(DEFAULTS_LAYER)) {
 }
 const urlPattern = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/gi;
 const sanctionedPrefixes = ['--wb-ds-', '--wb-sdk-', '--wb-public-'];
-// A UI selector with as many element-level selectors as the SDK prefix leads by could tie with an SDK rule.
-const uiElementCap = specificityOf(PREFIX.sdk.trim()).c - specificityOf(PREFIX.ui.trim()).c;
+// A UI selector, prefix included, with as many element-level selectors as the SDK prefix could tie with an SDK rule.
+const sdkElementFloor = specificityOf(PREFIX.sdk.trim()).c;
 const checkedInside = new Set(['media', 'supports', 'container']);
 const standalone = new Set(['keyframes', 'font-face', 'import']);
 
@@ -97,7 +97,7 @@ function hasSdkHead(selector: string): boolean {
 }
 
 function isElementHeavyUiSelector(selector: string): boolean {
-  return rungOf(selector) === 'ui' && specificityOf(selector).c >= uiElementCap;
+  return rungOf(selector) === 'ui' && specificityOf(selector).c >= sdkElementFloor;
 }
 
 // The box and the popup container have no ancestor with the root class, so behind a combinator they match nothing.
