@@ -309,7 +309,7 @@ internalReasoning is for the team: leave it out. Sign it "Lumen Support". Answer
           properties: {
             label: 'Wait for the Refund',
             description: 'A live flow would wait 10d.',
-            after: FOLLOW_UP_DELAY,
+            delay: { after: FOLLOW_UP_DELAY },
           },
           type: delayNodeType,
           icon: 'Hourglass',

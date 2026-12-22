@@ -1,6 +1,6 @@
-// Structural validation of the editor snapshot at the HTTP boundary. `data.properties` is
-// opaque except for the reserved `decisionRequest` key and a Delay's `after`: of a product's node
-// types the backend knows only the Delay, so any other unknown type fails at runtime as `node_failed`, not here.
+// Structural validation of the editor snapshot at the HTTP boundary. `data.properties` is opaque except for the
+// reserved keys `decisionRequest` and `delay`. The backend knows no product's node type, so an unknown type fails
+// at runtime as `node_failed`, not here.
 import { z } from 'zod';
 
 import { isDeadlineAfter } from '@workflow-builder/execution-core';
@@ -8,7 +8,6 @@ import { isDeadlineAfter } from '@workflow-builder/execution-core';
 import { type DecisionIssueCode, decisionIssue } from '../decision/decision-issues';
 import { deadlineIssues, decisionRequestSchema } from '../decision/decision-request-schema';
 import { type UnresolvedSourceReason, proposalSourceResolver } from '../decision/proposal-source';
-import { DELAY_NODE_TYPE } from '../delay/delay-node';
 import { rejectingOwnProtoKey } from '../schema/own-proto-key';
 
 const frontendNodeSchema = z.object({
@@ -20,7 +19,12 @@ const frontendNodeSchema = z.object({
     // starts from. The editor's node kind (`start-node`, `node`, ...) is a
     // rendering detail and deliberately not read here.
     isStartNode: z.boolean().optional(),
-    properties: z.looseObject({ decisionRequest: decisionRequestSchema.optional() }).optional(),
+    properties: z
+      .looseObject({
+        decisionRequest: decisionRequestSchema.optional(),
+        delay: z.looseObject({ after: z.string() }).optional(),
+      })
+      .optional(),
   }),
 });
 
@@ -47,7 +51,7 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
     .superRefine((snapshot, context) => {
       const nodes = snapshot.nodes.map((node) => ({
         id: node.id,
-        type: node.data.type,
+        delay: node.data.properties?.delay,
         decisionRequest: node.data.properties?.decisionRequest,
       }));
       const edges = snapshot.edges.map((edge) => ({ sourceNodeId: edge.source, targetNodeId: edge.target }));
@@ -91,10 +95,10 @@ export const admittedSnapshotSchema = workflowSnapshotSchema.superRefine((snapsh
   for (const [index, node] of snapshot.nodes.entries()) {
     const properties = node.data.properties;
     const propertiesPath = ['nodes', index, 'data', 'properties'];
-    if (node.data.type === DELAY_NODE_TYPE) {
-      const after = properties?.['after'];
-      if (typeof after !== 'string' || !isDeadlineAfter(after)) {
-        context.addIssue(decisionIssue('deadline_format', [...propertiesPath, 'after']));
+    const delay = properties?.delay;
+    if (delay !== undefined) {
+      if (!isDeadlineAfter(delay.after)) {
+        context.addIssue(decisionIssue('deadline_format', [...propertiesPath, 'delay', 'after']));
       }
       if (properties?.decisionRequest !== undefined) {
         context.addIssue(decisionIssue('delay_with_decision_request', [...propertiesPath, 'decisionRequest']));

@@ -337,7 +337,7 @@ describe('POST /api/executions/:id/decision - the node', () => {
   it('409 node_not_waiting for a waiting Delay, which carries no decision request', async () => {
     const delay = {
       id: 'delay-1',
-      data: { type: 'ai-studio/delay', properties: { label: 'Wait two days', after: '2d' } },
+      data: { type: 'test/wait', properties: { label: 'Wait two days', delay: { after: '2d' } } },
     };
     program({ ...waitingExecution, workflowSnapshotJson: { ...snapshot, nodes: [...snapshot.nodes, delay] } });
 

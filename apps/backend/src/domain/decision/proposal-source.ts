@@ -1,8 +1,6 @@
 import type { BaseNode, WorkflowEdgeDefinition } from '@workflow-builder/types/workflow-execution/execution-model';
 
-import { DELAY_NODE_TYPE } from '../delay/delay-node';
-
-type GraphNode = Pick<BaseNode, 'id' | 'type' | 'decisionRequest'>;
+type GraphNode = Pick<BaseNode, 'id' | 'delay' | 'decisionRequest'>;
 type GraphEdge = Pick<WorkflowEdgeDefinition, 'sourceNodeId' | 'targetNodeId'>;
 
 export type UnresolvedSourceReason =
@@ -45,7 +43,7 @@ export function proposalSourceResolver(
     predecessorsById.set(edge.targetNodeId, predecessors);
   }
   const predecessorsOf = (id: string) => [...(predecessorsById.get(id) ?? [])];
-  const isDelay = (id: string) => nodeById.get(id)?.type === DELAY_NODE_TYPE;
+  const isDelay = (id: string) => nodeById.get(id)?.delay !== undefined;
   const stepsBehind = stepsBehindEachDelay(predecessorsById, isDelay);
 
   return (nodeId) => {

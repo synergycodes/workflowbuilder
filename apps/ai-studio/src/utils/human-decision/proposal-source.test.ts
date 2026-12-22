@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 // The real backend rule, not a copy: both sides must pick the same step for the same flow.
 import { resolveProposalSource as backendResolve } from '../../../../backend/src/domain/decision/proposal-source';
-import { delayNodeType } from '../../nodes/delay';
+import { delayNodeType, delayPaletteItem } from '../../nodes/delay';
 import { humanDecisionNodeType } from '../../nodes/human-decision';
 import { defaultDecisionRequest } from '../../nodes/human-decision/default-properties-data';
 import { resolveProposalSource } from './proposal-source';
@@ -243,7 +243,10 @@ function backendResolveFlow({ steps, lines, declared }: Flow) {
     ...(declared === undefined ? {} : { proposalSourceNodeId: declared }),
   };
   const nodes = [
-    ...Object.entries(steps).map(([id, type]) => ({ id, type })),
+    // The editor finds a Delay by its type, the backend by its field, which the palette item's default data pairs.
+    ...Object.entries(steps).map(([id, type]) =>
+      type === delayNodeType ? { id, type, delay: delayPaletteItem.defaultPropertiesData.delay } : { id, type },
+    ),
     { id: DECIDE, type: humanDecisionNodeType, decisionRequest },
   ];
   const edges = lines.map(([sourceNodeId, targetNodeId]) => ({ sourceNodeId, targetNodeId }));

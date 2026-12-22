@@ -23,7 +23,7 @@ function Host() {
   return node ? <NodeProperties node={node} /> : null;
 }
 
-const storedAfter = () => useStore.getState().nodes.find((node) => node.id === DELAY)?.data.properties['after'];
+const storedDelay = () => useStore.getState().nodes.find((node) => node.id === DELAY)?.data.properties['delay'];
 
 // JsonForms debounces onChange by 10 ms.
 const settle = () =>
@@ -104,17 +104,17 @@ describe('the Delay properties panel', () => {
     commit(waitFor(), ' 2d ');
     await settle();
 
-    expect(storedAfter()).toBe('2d');
+    expect(storedDelay()).toEqual({ after: '2d' });
     expect(trackedChanges).toBe(1);
   });
 
-  it('clearing the period stores it empty, as one more undo step', async () => {
+  it('clearing the period keeps `delay` and stores its period empty, as one more undo step', async () => {
     commit(waitFor(), '2d');
     await settle();
     commit(waitFor(), '');
     await settle();
 
-    expect(storedAfter()).toBe('');
+    expect(storedDelay()).toEqual({ after: '' });
     expect(trackedChanges).toBe(2);
   });
 
@@ -132,7 +132,7 @@ describe('the Delay properties panel', () => {
       useStore.setState((state) => ({
         nodes: state.nodes.map((node) => ({
           ...node,
-          data: { ...node.data, properties: { ...node.data.properties, after: '90m' } },
+          data: { ...node.data, properties: { ...node.data.properties, delay: { after: '90m' } } },
         })),
       }));
     });

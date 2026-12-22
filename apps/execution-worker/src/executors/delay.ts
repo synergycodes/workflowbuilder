@@ -1,4 +1,5 @@
 import {
+  type BaseNode,
   type ExecutionContext,
   type NodeExecutionResult,
   PermanentNodeExecutionError,
@@ -6,11 +7,9 @@ import {
   resolveTemplate,
 } from '@workflow-builder/execution-core';
 
-import type { DelayNode } from '../domain/ai-studio-nodes';
-
 // Completes on no port, so every line out of the step goes on. Nobody acts on it, so a fatal failure drops it.
-export function executeDelay(node: DelayNode, context: ExecutionContext): NodeExecutionResult {
-  const written: unknown = node.config.after;
+export function executeDelay(node: Pick<BaseNode, 'id' | 'delay'>, context: ExecutionContext): NodeExecutionResult {
+  const written: unknown = node.delay?.after;
   if (typeof written !== 'string' || written === '') throw invalidPeriod(node.id, 'it has none');
 
   const after = resolveTemplate(written, context);

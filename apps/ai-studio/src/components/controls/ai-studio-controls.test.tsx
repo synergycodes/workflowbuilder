@@ -207,12 +207,12 @@ describe('AiStudioControls', () => {
 
     it("names the step and the field of the backend's first issue, with its message", async () => {
       fetchMock.mockImplementation(
-        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE }),
       );
 
       await clickIcon('Play');
 
-      expect(noticeTexts()).toEqual([`The run did not start: step "Wait two days", after: ${PERIOD_MESSAGE}.`]);
+      expect(noticeTexts()).toEqual([`The run did not start: step "Wait two days", delay.after: ${PERIOD_MESSAGE}.`]);
     });
 
     it('adds the step id when another step has the same title', async () => {
@@ -226,41 +226,41 @@ describe('AiStudioControls', () => {
         }),
       );
       fetchMock.mockImplementation(
-        refusingExecute({ path: ['nodes', 2, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+        refusingExecute({ path: ['nodes', 2, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE }),
       );
 
       await clickIcon('Play');
 
-      expect(noticeTexts()).toEqual([`The run did not start: step "Delay" (wait-2), after: ${PERIOD_MESSAGE}.`]);
+      expect(noticeTexts()).toEqual([`The run did not start: step "Delay" (wait-2), delay.after: ${PERIOD_MESSAGE}.`]);
     });
 
     it('names an untitled step by its id and keeps the field', async () => {
       act(() => useStore.setState({ nodes: [labelledNode('start', 'Start'), labelledNode('wait', '')] as never }));
       fetchMock.mockImplementation(
-        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE }),
       );
 
       await clickIcon('Play');
 
-      expect(noticeTexts()).toEqual([`The run did not start: step wait, after: ${PERIOD_MESSAGE}.`]);
+      expect(noticeTexts()).toEqual([`The run did not start: step wait, delay.after: ${PERIOD_MESSAGE}.`]);
     });
 
     it('names an untitled step by its id when its title is only spaces', async () => {
       act(() => useStore.setState({ nodes: [labelledNode('start', 'Start'), labelledNode('wait', '   ')] as never }));
       fetchMock.mockImplementation(
-        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE }),
+        refusingExecute({ path: ['nodes', 1, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE }),
       );
 
       await clickIcon('Play');
 
-      expect(noticeTexts()).toEqual([`The run did not start: step wait, after: ${PERIOD_MESSAGE}.`]);
+      expect(noticeTexts()).toEqual([`The run did not start: step wait, delay.after: ${PERIOD_MESSAGE}.`]);
     });
 
     it('counts the other issues when the first is on no step', async () => {
       fetchMock.mockImplementation(
         refusingExecute(
           { path: ['edges', 0, 'source'], message: 'Invalid input' },
-          { path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE },
+          { path: ['nodes', 1, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE },
         ),
       );
 
@@ -272,8 +272,8 @@ describe('AiStudioControls', () => {
     it('counts the issues after the first', async () => {
       fetchMock.mockImplementation(
         refusingExecute(
-          { path: ['nodes', 1, 'data', 'properties', 'after'], message: PERIOD_MESSAGE },
-          { path: ['nodes', 0, 'data', 'properties', 'after'], message: PERIOD_MESSAGE },
+          { path: ['nodes', 1, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE },
+          { path: ['nodes', 0, 'data', 'properties', 'delay', 'after'], message: PERIOD_MESSAGE },
           { path: ['edges', 0, 'source'], message: 'Invalid input' },
         ),
       );
@@ -281,7 +281,7 @@ describe('AiStudioControls', () => {
       await clickIcon('Play');
 
       expect(noticeTexts()).toEqual([
-        `The run did not start: step "Wait two days", after: ${PERIOD_MESSAGE} (and 2 more).`,
+        `The run did not start: step "Wait two days", delay.after: ${PERIOD_MESSAGE} (and 2 more).`,
       ]);
     });
 

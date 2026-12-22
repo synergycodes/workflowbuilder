@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type DecisionIssueCode, decisionIssueMessage } from '../decision/decision-issues';
+import { type DecisionIssueCode, decisionIssueMessage, decisionIssueOf } from '../decision/decision-issues';
 import { mapToExecutionModel } from './from-integration-data';
 import { admittedSnapshotSchema, workflowSnapshotSchema } from './snapshot-schema';
 
@@ -369,7 +369,7 @@ describe('workflowSnapshotSchema: decision requests', () => {
       nodes: [
         node('a'),
         node('b'),
-        delayNode('wait', { after: '2d' }),
+        delayNode('wait', '2d'),
         decisionNode('review', { actions: [approve], ...(proposalSourceNodeId ? { proposalSourceNodeId } : {}) }),
       ],
       edges: [edge('a', 'wait'), edge('b', 'wait'), edge('wait', 'review')],
@@ -393,7 +393,7 @@ describe('workflowSnapshotSchema: decision requests', () => {
       nodes: [
         node('a'),
         decisionNode('first', { actions: [approve] }),
-        delayNode('wait', { after: '2d' }),
+        delayNode('wait', '2d'),
         decisionNode('second', { actions: [approve, askAgain] }),
       ],
       edges: [edge('a', 'first'), edge('first', 'wait'), edge('wait', 'second')],
@@ -413,7 +413,7 @@ describe('workflowSnapshotSchema: decision requests', () => {
     const snapshot = {
       nodes: [
         node('a'),
-        ...waits.map((id) => delayNode(id, { after: '1d' })),
+        ...waits.map((id) => delayNode(id, '1d')),
         ...waits.map((id) => decisionNode(`review-${id}`, { actions: [approve] })),
       ],
       edges: [
@@ -432,7 +432,7 @@ describe('workflowSnapshotSchema: decision requests', () => {
 
   // The decision and due-time routes re-check a stored run's flow on every request, with no rate limit.
   it.each([
-    { name: 'a chain of Delays', delays: 4000, decisions: 1450, linesBack: false },
+    { name: 'a chain of Delays', delays: 3900, decisions: 1450, linesBack: false },
     { name: 'a chain of Delays linked both ways', delays: 2500, decisions: 1500, linesBack: true },
   ])(
     'checks the largest flow the 1 MiB body limit lets in, decision steps behind $name, within half a second',
@@ -443,7 +443,7 @@ describe('workflowSnapshotSchema: decision requests', () => {
       const snapshot = {
         nodes: [
           node('a'),
-          ...waits.map((id) => delayNode(id, { after: '1d' })),
+          ...waits.map((id) => delayNode(id, '1d')),
           ...reviews.map((id) => decisionNode(id, { actions: [approve] })),
         ],
         edges: [
@@ -512,8 +512,8 @@ describe('workflowSnapshotSchema: decision requests', () => {
   });
 });
 
-function delayNode(id: string, properties: Record<string, unknown>) {
-  return { id, data: { type: 'ai-studio/delay', properties } };
+function delayNode(id: string, after: string, properties: Record<string, unknown> = {}) {
+  return { id, data: { type: 'test/wait', properties: { ...properties, delay: { after } } } };
 }
 
 function admittedIssuesOf(snapshot: unknown): { path: string; message: string }[] {
@@ -527,21 +527,20 @@ describe('admittedSnapshotSchema: Delay steps', () => {
   it.each(['2d', '1.5h', '{{trigger.waitDays}}d', "{{trigger.waitDays | default:'2'}}d"])(
     'accepts the period %s',
     (after) => {
-      expect(admittedIssuesOf({ nodes: [delayNode('wait', { after })], edges: [] })).toEqual([]);
+      expect(admittedIssuesOf({ nodes: [delayNode('wait', after)], edges: [] })).toEqual([]);
     },
   );
 
   it.each([
-    ['an empty period', { after: '' }],
-    ['no period', {}],
-    ['a word', { after: 'soon' }],
-    ['a space before the unit', { after: '2 d' }],
-    ['a reference outside every namespace', { after: '{{waitDays}}d' }],
-    ['a negative period', { after: '-1d' }],
-    ['a fixed zero', { after: '0d' }],
-  ])('refuses %s at the period', (_name, properties) => {
-    expect(admittedIssuesOf({ nodes: [delayNode('wait', properties)], edges: [] })).toEqual([
-      { path: 'nodes.0.data.properties.after', message: decisionIssueMessage('deadline_format') },
+    ['an empty period', ''],
+    ['a word', 'soon'],
+    ['a space before the unit', '2 d'],
+    ['a reference outside every namespace', '{{waitDays}}d'],
+    ['a negative period', '-1d'],
+    ['a fixed zero', '0d'],
+  ])('refuses %s at the period', (_name, after) => {
+    expect(admittedIssuesOf({ nodes: [delayNode('wait', after)], edges: [] })).toEqual([
+      { path: 'nodes.0.data.properties.delay.after', message: decisionIssueMessage('deadline_format') },
     ]);
   });
 
@@ -552,7 +551,7 @@ describe('admittedSnapshotSchema: Delay steps', () => {
       actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
     };
     const snapshot = {
-      nodes: [node('src'), delayNode('wait', { after: '2d', decisionRequest })],
+      nodes: [node('src'), delayNode('wait', '2d', { decisionRequest })],
       edges: [edge('src', 'wait')],
     };
 
@@ -564,12 +563,49 @@ describe('admittedSnapshotSchema: Delay steps', () => {
     ]);
   });
 
-  it('leaves a period alone on a node of any other type', () => {
-    expect(admittedIssuesOf({ nodes: [node('other', { after: 'soon' })], edges: [] })).toEqual([]);
+  it.each([
+    ['of another type with a period in its properties', { type: 'product/any', properties: { after: 'soon' } }],
+    ['whose type is named for a Delay', { type: 'test/delay', properties: { after: 'soon' } }],
+  ])('gives neither Delay rule to a node without `delay`, %s', (_name, data) => {
+    const decisionRequest = {
+      version: 1,
+      schema: { type: 'object', properties: {} },
+      actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
+    };
+    const snapshot = {
+      nodes: [node('src'), { id: 'other', data: { ...data, properties: { ...data.properties, decisionRequest } } }],
+      edges: [edge('src', 'other')],
+    };
+
+    expect(admittedIssuesOf(snapshot)).toEqual([]);
   });
 
   it('the shape a stored run is read with leaves a Delay alone', () => {
-    expect(issuesOf({ nodes: [delayNode('wait', { after: 'soon' })], edges: [] })).toEqual([]);
+    expect(issuesOf({ nodes: [delayNode('wait', 'soon')], edges: [] })).toEqual([]);
+  });
+
+  it('the shape passes an unknown key inside `delay`', () => {
+    const wait = { id: 'wait', data: { type: 'test/wait', properties: { delay: { after: '2d', note: 'kept' } } } };
+
+    expect(admittedIssuesOf({ nodes: [wait], edges: [] })).toEqual([]);
+  });
+
+  it.each([
+    ['`null`', null],
+    ['an object without a period', {}],
+    ['a period that is no string', { after: 2 }],
+  ])('the shape refuses `delay` as %s, with no domain code', (_name, delay) => {
+    const result = workflowSnapshotSchema.safeParse({
+      nodes: [{ id: 'wait', data: { type: 'test/wait', properties: { delay } } }],
+      edges: [],
+    });
+
+    expect(result.success).toBe(false);
+    const issues = result.error?.issues ?? [];
+    expect(issues.map((issue) => issue.path.join('.'))).toEqual([
+      expect.stringMatching(/^nodes\.0\.data\.properties\.delay/),
+    ]);
+    expect(issues.map((issue) => decisionIssueOf(issue))).toEqual([undefined]);
   });
 });
 
@@ -610,6 +646,7 @@ describe('mapToExecutionModel', () => {
     });
     Object.setPrototypeOf(snapshot.nodes[0]?.data.properties ?? {}, {
       decisionRequest: { version: 99, actions: [] },
+      delay: { after: '1d' },
       label: 'Inherited',
       errorPolicy: 'continue',
     });
@@ -767,9 +804,7 @@ describe('mapToExecutionModel', () => {
       required: ['refundAmount'],
     };
     const snapshot = workflowSnapshotSchema.parse({
-      nodes: [
-        { id: 'n1', data: { type: 'ai-studio/ai-agent', properties: { systemPrompt: 'Decide.', outputSchema } } },
-      ],
+      nodes: [{ id: 'n1', data: { type: 'product/agent', properties: { systemPrompt: 'Decide.', outputSchema } } }],
       edges: [],
     });
 
@@ -790,6 +825,21 @@ describe('mapToExecutionModel', () => {
     const result = mapToExecutionModel('wf-1', snapshot);
 
     expect(result.nodes[0]?.type).toBe('never-seen-before/v3');
+  });
+
+  it('lifts a Delay period out of `config` onto `delay`', () => {
+    const snapshot = workflowSnapshotSchema.parse({
+      nodes: [
+        { id: 'wait', data: { type: 'test/wait', properties: { label: 'Wait', foo: 1, delay: { after: '2d' } } } },
+      ],
+      edges: [],
+    });
+
+    const result = mapToExecutionModel('wf-1', snapshot);
+
+    expect(result.nodes).toEqual([
+      { id: 'wait', type: 'test/wait', config: { foo: 1 }, label: 'Wait', delay: { after: '2d' } },
+    ]);
   });
 
   it('lifts a validated decision request out of `config` onto `decisionRequest`', () => {
