@@ -17,9 +17,14 @@ export const trigger: PaletteItem<TriggerNodeSchema> = {
   // offers these fields in its variable picker.
   outputSchema: {
     type: 'default',
-    properties: {
-      amount: { type: 'number', label: 'Amount', description: 'Value of the request' },
-      customer: { type: 'string', label: 'Customer', description: 'Who sent it' },
+    bySourceHandleType: {
+      settled: {
+        type: 'object',
+        properties: {
+          amount: { type: 'number', title: 'Amount', description: 'Value of the request' },
+          customer: { type: 'string', title: 'Customer', description: 'Who sent it' },
+        },
+      },
     },
   },
 };

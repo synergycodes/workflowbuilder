@@ -22,7 +22,7 @@ let failureSnackbarKey: string | undefined;
 function showFailure(): void {
   const { phase, message, temporalUiUrl } = useRunStore.getState();
   failureSnackbarKey = showSnackbar({
-    variant: 'error',
+    tone: 'critical',
     title: phase === 'error' ? 'Could not run the diagram' : `Run ${phase}`,
     subtitle: message,
     ...(temporalUiUrl && {
