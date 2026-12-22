@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const GetDocInputSchema = z
   .object({
     id: z
-      .string({ required_error: 'Id parameter is required' })
+      .string({ error: (issue) => (issue.input === undefined ? 'Id parameter is required' : undefined) })
       .trim()
       .min(1, 'Id parameter cannot be empty')
       .max(500, 'Id parameter is too long (max 500 characters)')

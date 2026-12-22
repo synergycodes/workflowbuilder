@@ -12,7 +12,7 @@ export const GetSymbolInputSchema = z.preprocess(
   z
     .object({
       name: z
-        .string({ required_error: 'Name parameter is required' })
+        .string({ error: (issue) => (issue.input === undefined ? 'Name parameter is required' : undefined) })
         .trim()
         .min(1, 'Name parameter cannot be empty')
         .max(200, 'Name parameter is too long (max 200 characters)'),

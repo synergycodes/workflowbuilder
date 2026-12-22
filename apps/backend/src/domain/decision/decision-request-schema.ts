@@ -43,7 +43,10 @@ const rerunSourceActionSchema = z.looseObject({
   effect: z.literal('rerun-source'),
   maxIterations: z.int().min(1).default(3),
   // Refused on the field, not the object, so the issue survives a structural failure beside it.
-  port: z.unknown().refine((port) => port === undefined, decisionRefinement('port_not_allowed')),
+  port: z
+    .unknown()
+    .optional()
+    .refine((port) => port === undefined, decisionRefinement('port_not_allowed')),
 });
 
 // The effect picks the member that parses the rest, so it is checked on its own first: a
