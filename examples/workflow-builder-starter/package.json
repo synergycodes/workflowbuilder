@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@iconify-icons/ph": "^2.0.0",
     "@workflowbuilder/sdk": "4.0.0",
     "@xyflow/react": "12.10.0",
     "react": "19.1.0",
