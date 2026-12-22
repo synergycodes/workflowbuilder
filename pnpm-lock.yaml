@@ -643,7 +643,7 @@ importers:
         specifier: ^3.5.1
         version: 3.5.1
       i18next:
-        specifier: ^26.3.4
+        specifier: ^24.0.0 || ^25.0.0 || ^26.3.4
         version: 26.3.4(typescript@5.6.3)
       i18next-browser-languagedetector:
         specifier: ^8.3.1
