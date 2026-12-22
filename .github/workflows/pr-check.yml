@@ -38,6 +38,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: true
+          fetch-depth: 2
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -69,6 +70,9 @@ jobs:
 
       - name: Air-gap boundary of the deploy Dockerfile
         run: pnpm check:offline-build
+
+      - name: Lockfile keeps direct dependency versions
+        run: node tools/check-lockfile-downgrades.mjs HEAD^1
 
   sdk:
     name: SDK lint + typecheck + test + build
