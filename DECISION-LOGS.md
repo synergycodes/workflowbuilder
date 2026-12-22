@@ -34,6 +34,6 @@
 - _08.11.2026 (SDK prefix revised 18.12.2026)_: [Style boundary between the editor and the host page](./packages/ui/style-boundary.decision-log.md)
 - _13.11.2026, 19.11.2026 (waits outlive a fatal failure, except one that yields to it), 10.12.2026 (behind the `wb-event-scheduler` gate)_: [Event scheduling for the graph runner](./packages/execution-core/event-scheduling.decision-log.md)
 - _16.11.2026_: [One properties form per node](./packages/sdk/src/features/json-form/form-per-node.decision-log.md)
-- _17.11.2026 (the step), 18.11.2026 (the one type name the backend knows), 14.12.2026 (the AI Studio node), 22.12.2026 (found by the `delay` field)_: [The Delay step, a wait with a period that nobody acts on](./apps/execution-worker/src/executors/delay.decision-log.md)
+- _17.11.2026 (the step), 18.11.2026 (the one type name the backend knows, superseded 22.12.2026), 14.12.2026 (the AI Studio node), 22.12.2026 (found by the `delay` field)_: [The Delay step, a wait with a period that nobody acts on](./apps/execution-worker/src/executors/delay.decision-log.md)
 - _19.11.2026_: [Icons registered by the app instead of lazy-loaded one by one](./packages/sdk/icon-registry.decision-log.md)
 - _11.12.2026, 17.12.2026 (a past due time on a reject deadline, changedBy)_: [Moving a waiting step's due time over HTTP](./apps/backend/deadline-change.decision-log.md)
