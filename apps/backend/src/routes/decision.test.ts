@@ -60,7 +60,7 @@ function buildApp(port: AuthPort) {
   return app;
 }
 
-function allowAll(spy = vi.fn(async () => true)): AuthPort {
+function allowAll(spy: AuthPort['authorize'] = vi.fn(async () => true)): AuthPort {
   return { identify: vi.fn(async () => null), authorize: spy };
 }
 

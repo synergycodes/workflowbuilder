@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Import via the barrel - same path a third-party adapter author would use,
 // and the test thus pins that the public surface re-exports both the impl
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AllowAllAuthPort, type AuthPort } from '.';
 
 describe('AllowAllAuthPort', () => {
-  let warnSpy: ReturnType<typeof vi.spyOn>;
+  let warnSpy: MockInstance<typeof console.warn>;
   const originalAuthPort = process.env['WB_AUTH_PORT'];
 
   beforeEach(() => {
