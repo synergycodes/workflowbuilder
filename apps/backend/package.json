@@ -28,10 +28,10 @@
     "ai": "catalog:",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.24",
+    "hono": "^4.13.27",
     "postgres": "^3.4.11",
     "remeda": "^2.62.4",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "zod": "^4.3.6"
   },
   "devDependencies": {

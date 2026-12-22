@@ -71,7 +71,7 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
-    "@cfworker/json-schema": "4.1.1",
+    "@cfworker/json-schema": "4.1.8",
     "@jsonforms/core": "^3.9.0",
     "@jsonforms/react": "^3.9.0",
     "ace-builds": "^1.45.2",
