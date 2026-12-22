@@ -31,6 +31,28 @@ function NodeHeader({ label, description }) {
 }
 ```
 
+## Colour
+
+A `NodeIcon` reads `--wb-public-node-icon-container-background-color` and `--wb-public-node-icon-color`. Set them on `.workflow-builder-root`, on an element inside it, or on one instance:
+
+```tsx
+import type { CSSProperties } from 'react';
+
+<NodeIcon
+  icon={<User />}
+  style={
+    {
+      '--wb-public-node-icon-container-background-color': '#ccfbf1',
+      '--wb-public-node-icon-color': '#0f766e',
+    } as CSSProperties
+  }
+/>;
+```
+
+For the theme and contrast, see [Setting a component's colour](/ui-library/overview/#setting-a-components-colour).
+
+An `accent` wins over these two variables; a custom accent name without variables of its own falls back to them. Use `accent` in a node definition, where the SDK draws the icon and your app cannot reach it.
+
 ## Accent
 
 `accent` tints the container and colors the glyph. `blue`, `green`,

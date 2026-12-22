@@ -22,8 +22,25 @@ function Example() {
 }
 ```
 
-To show another status colour, override the colour variables on that instance, for example
-with a `className` that sets `--wb-public-badge-label-background-color`.
+## Colour
+
+A `BadgeLabel` reads `--wb-public-badge-label-background-color` and `--wb-public-badge-label-color`. Set them on `.workflow-builder-root`, on an element inside it, or on one instance:
+
+```tsx
+import type { CSSProperties } from 'react';
+
+<BadgeLabel
+  label="Failed"
+  style={
+    {
+      '--wb-public-badge-label-background-color': '#fee2e2',
+      '--wb-public-badge-label-color': '#991b1b',
+    } as CSSProperties
+  }
+/>;
+```
+
+The `inverse` variant reads `--wb-public-badge-label-background-color-inverse` and `--wb-public-badge-label-color-inverse`. For the theme and contrast, see [Setting a component's colour](/ui-library/overview/#setting-a-components-colour).
 
 ## Props
 
