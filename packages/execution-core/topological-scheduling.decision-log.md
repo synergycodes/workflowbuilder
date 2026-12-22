@@ -2,7 +2,7 @@
 
 ### Proposed by: Kuba Skibiński
 
-### Date: 28.04.2026
+### Date: 28.04.2026, 10.12.2026 (superseded for new runs by event scheduling)
 
 > Superseded for new runs by [event-scheduling.decision-log.md](./event-scheduling.decision-log.md). The wave loop below now finishes only the runs recorded before `@workflowbuilder/temporal` 0.5.0.
 
