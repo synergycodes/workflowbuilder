@@ -1,4 +1,4 @@
-import baseEslintConfig from '../../eslint.config.mjs';
+import baseEslintConfig, { noProductNodeTypeNames } from '../../eslint.config.mjs';
 import pluginReact from 'eslint-plugin-react';
 import pluginHooks from 'eslint-plugin-react-hooks';
 import pluginTsdoc from 'eslint-plugin-tsdoc';
@@ -30,6 +30,7 @@ const rules = {
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   ...baseEslintConfig,
+  noProductNodeTypeNames,
   { files: ['**/*.{ts,tsx}'] },
   pluginReact.configs.flat.recommended,
   pluginReact.configs.flat['jsx-runtime'],

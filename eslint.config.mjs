@@ -33,6 +33,21 @@ const rules = {
   ],
 };
 
+// Applied by the backend and every package, which know no product's node types. `\x2F` is `/`, which esquery's
+// regex syntax cannot escape.
+const productNodeTypeMessage =
+  'A product node type name: find the node by data on it instead (apps/backend/decision-request.decision-log.md, decision 1).';
+/** @type {import('eslint').Linter.Config} */
+export const noProductNodeTypeNames = {
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      { selector: String.raw`Literal[value=/^ai-studio\x2F/]`, message: productNodeTypeMessage },
+      { selector: String.raw`TemplateLiteral[quasis.0.value.raw=/^ai-studio\x2F/]`, message: productNodeTypeMessage },
+    ],
+  },
+};
+
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   { files: ['**/*.{ts}'] },
