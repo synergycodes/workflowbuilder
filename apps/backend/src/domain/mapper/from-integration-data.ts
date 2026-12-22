@@ -26,7 +26,7 @@ export function mapToExecutionModel(workflowId: string, data: WorkflowSnapshot):
 }
 
 // Lifts what an engine reads out of `data.properties`: `label`, `errorPolicy` (from the SDK's
-// `sharedProperties`), `decisionRequest` and `delay` (validated by the parse, the request also defaulted).
+// `sharedProperties`), `decisionRequest` and `delay` (shape checked by the parse, the request also defaulted).
 // `role` comes from `data.isStartNode` beside the properties; `description` stays in `config`.
 function mapNode(node: FrontendNode): BaseNode {
   // Spread first, so only own keys are read. The parse keeps unknown keys, and an own
