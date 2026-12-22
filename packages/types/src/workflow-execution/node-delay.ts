@@ -1,5 +1,7 @@
-/** The period a Delay step waits, nobody acting on it. */
 export type NodeDelay = {
-  /** A duration such as `30s`, `5m` or `2d`, or a template that resolves to one. */
+  /**
+   * A duration, a number followed by `ms`, `s`, `m`, `h` or `d` such as `'30s'` or `'3d'`, or a
+   * template resolved when the node runs.
+   */
   after: string;
 };
