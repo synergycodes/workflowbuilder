@@ -52,6 +52,6 @@
     "vite": "^6.4.6",
     "vite-bundle-analyzer": "^0.17.3",
     "vite-plugin-svgr": "^4.3.0",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }
