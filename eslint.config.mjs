@@ -1,8 +1,8 @@
-import globals from 'globals';
 import pluginJs from '@eslint/js';
-import pluginTypescript from 'typescript-eslint';
-import pluginUnicorn from 'eslint-plugin-unicorn';
 import eslintConfigPrettier from 'eslint-config-prettier';
+import pluginUnicorn from 'eslint-plugin-unicorn';
+import globals from 'globals';
+import pluginTypescript from 'typescript-eslint';
 
 /** @type {import('eslint').Linter.RulesRecord} */
 const rules = {
@@ -33,17 +33,21 @@ const rules = {
   ],
 };
 
-// Applied by the backend and every package, which know no product's node types. `\x2F` is `/`, which esquery's
-// regex syntax cannot escape.
 const productNodeTypeMessage =
   'A product node type name: find the node by data on it instead (apps/backend/decision-request.decision-log.md, decision 1).';
+
+// Applied by the backend and every package, which know no product's node types. `\x2F` is `/`, which esquery's
+// regex syntax cannot escape.
 /** @type {import('eslint').Linter.Config} */
 export const noProductNodeTypeNames = {
   rules: {
     'no-restricted-syntax': [
       'error',
       { selector: String.raw`Literal[value=/^ai-studio\x2F/]`, message: productNodeTypeMessage },
-      { selector: String.raw`TemplateLiteral[quasis.0.value.raw=/^ai-studio\x2F/]`, message: productNodeTypeMessage },
+      {
+        selector: String.raw`TemplateLiteral[quasis.0.value.cooked=/^ai-studio\x2F/]`,
+        message: productNodeTypeMessage,
+      },
     ],
   },
 };
