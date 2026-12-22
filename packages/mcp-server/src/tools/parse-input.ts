@@ -1,11 +1,15 @@
-import type { ZodIssue, ZodTypeAny, z } from 'zod';
+import type { z } from 'zod';
+
+type ZodIssue = z.core.$ZodIssue;
+type ZodTypeAny = z.ZodType;
 
 function describeIssue(issue: ZodIssue) {
   if (issue.code === 'unrecognized_keys') {
     return `Unknown parameter${issue.keys.length > 1 ? 's' : ''}: ${issue.keys.join(', ')}`;
   }
   const field = issue.path.join('.');
-  return field && issue.message.startsWith('Expected ') ? `Parameter "${field}": ${issue.message}` : issue.message;
+  const message = issue.message.replace(/^Invalid input: e/, 'E');
+  return field && message.startsWith('Expected ') ? `Parameter "${field}": ${message}` : message;
 }
 
 export function parseInput<Schema extends ZodTypeAny>(schema: Schema, input: unknown): z.output<Schema> {
