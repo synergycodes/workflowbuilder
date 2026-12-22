@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExecutionEvent } from '@workflow-builder/types/workflow-execution/execution-events';
 
 import { executionEvent as event } from '../../stores/execution-event.fixture';
-import { applyEvent, resetExecution, setExecutionStarted } from '../../stores/use-execution-store';
+import { applyConnectionLost, applyEvent, resetExecution, setExecutionStarted } from '../../stores/use-execution-store';
 import { ExecutionLogPanel } from './log-panel';
 
 const sdk = vi.hoisted(() => ({
   selectedNodeId: null as string | null,
-  nodes: [] as { id: string; data: { properties: { label?: string } } }[],
+  nodes: [] as { id: string; data: { type?: string; properties: { label?: string } } }[],
   edges: [] as { source: string; target: string }[],
 }));
 
@@ -33,6 +33,17 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const observers = new Map<Element, () => void>();
+
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const dated = (iso: string) =>
+  new Date(iso).toLocaleString([], {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 
 const snackbarOffset = () =>
   document.head
@@ -78,6 +89,7 @@ describe('ExecutionLogPanel', () => {
       { id: 'region-1', data: { properties: { label: 'Shipping region' } } },
       { id: 'card-1', data: { properties: { label: 'Charge card' } } },
       { id: 'stock-1', data: { properties: { label: 'Reserve stock' } } },
+      { id: 'wait-1', data: { type: 'ai-studio/delay', properties: { label: 'Wait two days' } } },
     ];
     sdk.edges = [
       { source: 'classify-1', target: 'card-1' },
@@ -106,6 +118,7 @@ describe('ExecutionLogPanel', () => {
   }
 
   const nodeRow = (nodeId: string) => container.querySelector(`[data-node-id="${nodeId}"]`);
+  const header = () => container.querySelector('[class*="header"]')?.textContent;
 
   it('names the outcome, who settled it and where, on the execution completed row', () => {
     renderAfter(
@@ -180,6 +193,138 @@ describe('ExecutionLogPanel', () => {
     renderAfter(event({ type: 'node_skipped', nodeId: 'card-1', payload: { reason: 'branch_not_taken' } }));
 
     expect(nodeRow('card-1')?.textContent).toContain('Skipped — branch not taken');
+  });
+
+  describe('due times', () => {
+    // The fixture's events happen at 2026-09-15T12:00:00Z; same-day due times stay within 30 minutes of it,
+    // so no time zone puts them on another day.
+    it('shows the due time of a waiting step that has one, as the log writes its times', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:30:00.000Z' } }));
+
+      expect(nodeRow('card-1')?.textContent).toContain(
+        `Waiting for decision — due ${clock('2026-09-15T12:30:00.000Z')}`,
+      );
+    });
+
+    it('adds the date to a due time on another day', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-18T12:00:00.000Z' } }));
+
+      expect(nodeRow('card-1')?.textContent).toContain(
+        `Waiting for decision — due ${dated('2026-09-18T12:00:00.000Z')}`,
+      );
+    });
+
+    it('adds the year to a due time in another year', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2027-03-01T12:00:00.000Z' } }));
+
+      const withYear = new Date('2027-03-01T12:00:00.000Z').toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      expect(nodeRow('card-1')?.textContent).toContain(`Waiting for decision — due ${withYear}`);
+    });
+
+    it('reads a waiting step without a deadline as before', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'card-1' }));
+
+      expect(nodeRow('card-1')?.textContent).toContain('Waiting for decision');
+      expect(nodeRow('card-1')?.textContent).not.toContain('due');
+    });
+
+    it('names who changed a due time, when the change says', () => {
+      renderAfter(
+        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+        event({
+          type: 'node_deadline_changed',
+          nodeId: 'card-1',
+          payload: {
+            dueAt: '2026-09-15T12:30:00.000Z',
+            previousDueAt: '2026-09-15T12:20:00.000Z',
+            changedBy: 'user-42',
+          },
+        }),
+      );
+
+      const rows = [...container.querySelectorAll('[data-node-id="card-1"]')].map((row) => row.textContent);
+      expect(rows[1]).toContain(`was ${clock('2026-09-15T12:20:00.000Z')} · by user-42`);
+    });
+
+    it('gives each change of a due time a line with the new time and the previous one', () => {
+      renderAfter(
+        event({ type: 'node_waiting', nodeId: 'card-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+        event({
+          type: 'node_deadline_changed',
+          nodeId: 'card-1',
+          payload: { dueAt: '2026-09-15T12:30:00.000Z', previousDueAt: '2026-09-15T12:20:00.000Z' },
+        }),
+      );
+
+      const rows = [...container.querySelectorAll('[data-node-id="card-1"]')].map((row) => row.textContent);
+      expect(rows).toHaveLength(2);
+      expect(rows[1]).toContain(
+        `Due time changed — now ${clock('2026-09-15T12:30:00.000Z')}, was ${clock('2026-09-15T12:20:00.000Z')}`,
+      );
+    });
+  });
+
+  describe('a waiting Delay', () => {
+    it('reads as waiting until its due time, not as a decision', () => {
+      renderAfter(event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-18T12:00:00.000Z' } }));
+
+      expect(nodeRow('wait-1')?.textContent).toContain(`Waiting until ${dated('2026-09-18T12:00:00.000Z')}`);
+      expect(nodeRow('wait-1')?.textContent).not.toContain('decision');
+    });
+
+    it('gives a change of its due time the line a decision step gets', () => {
+      renderAfter(
+        event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+        event({
+          type: 'node_deadline_changed',
+          nodeId: 'wait-1',
+          payload: { dueAt: '2026-09-15T12:30:00.000Z', previousDueAt: '2026-09-15T12:20:00.000Z' },
+        }),
+      );
+
+      const rows = [...container.querySelectorAll('[data-node-id="wait-1"]')].map((row) => row.textContent);
+      expect(rows[1]).toContain(
+        `Due time changed — now ${clock('2026-09-15T12:30:00.000Z')}, was ${clock('2026-09-15T12:20:00.000Z')}`,
+      );
+    });
+
+    it('leaves the decision out of the run status while only Delays wait', () => {
+      renderAfter(
+        event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }),
+        event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+      );
+
+      expect(header()).toContain('Waiting for timer');
+      expect(header()).not.toContain('decision');
+    });
+
+    it('reads Disconnected, not Waiting for timer, once the stream is lost while only Delays wait', () => {
+      renderAfter(
+        event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }),
+        event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+      );
+      act(() => applyConnectionLost());
+
+      expect(header()).toContain('Disconnected');
+      expect(header()).not.toContain('Waiting for timer');
+    });
+
+    it('names the decision in the run status while a decision step waits beside a Delay', () => {
+      renderAfter(
+        event({ type: 'execution_started', payload: { workflowId: 'wf-1' } }),
+        event({ type: 'node_waiting', nodeId: 'wait-1', payload: { dueAt: '2026-09-15T12:20:00.000Z' } }),
+        event({ type: 'node_waiting', nodeId: 'card-1' }),
+      );
+
+      expect(header()).toContain('Waiting for decision');
+    });
   });
 
   it('names the step and the output with no connection on an incomplete run', () => {

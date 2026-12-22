@@ -1,3 +1,5 @@
+import { fill } from '../fill-message';
+
 // Every message the decision-request validation can produce. `{value}` is the one
 // interpolation slot. Structural failures (wrong type, missing key) keep zod's wording.
 export const DECISION_ISSUE_MESSAGES = {
@@ -14,14 +16,20 @@ export const DECISION_ISSUE_MESSAGES = {
   duplicate_port: "port '{value}' is used by more than one action",
   required_field_undeclared: "required field '{value}' is not declared in properties",
   deadline_format:
-    "must be a duration such as '30s' or '3d' (number plus ms, s, m, h or d), above zero and at most '3652500d'",
-  deadline_policy: "policy must be 'reject'",
-  deadline_not_supported: 'deadlines are not enforced yet, so the node would wait without end; remove it',
+    "must be a duration such as '30s' or '3d' (number plus ms, s, m, h or d), above zero and at most '3652500d', or one template reference followed by its unit, such as '{{trigger.settings.waitDays}}d'",
+  deadline_policy: "policy must be 'reject' or 'route'",
+  deadline_port_required: "a 'route' deadline needs the port it routes to on expiry",
+  deadline_port_not_allowed: "a 'reject' deadline routes through the reject action and takes no port",
+  deadline_reject_action_missing: "a 'reject' deadline needs an action with effect 'reject'",
+  deadline_port_equals_action_port: "deadline port '{value}' must differ from every action's port",
   source_node_without_decision_request: 'this node carries no decision request',
   source_not_a_predecessor: "proposalSourceNodeId '{value}' is not a direct predecessor of this node",
-  source_missing: 'a rerun-source action needs a proposal source, but this node has no predecessor',
-  source_ambiguous: 'several predecessors; set proposalSourceNodeId to say which one rerun-source re-runs',
+  source_missing:
+    'nothing leads into this node, so it has nothing to judge; connect the step whose output it judges, or, when Delays stand in front, connect that step into the first of them',
+  source_ambiguous:
+    'several steps lead into this node, or into the Delays in front of it; name the step it judges in proposalSourceNodeId, with a line from that step straight into this node, or keep one step in front of the Delays',
   source_has_decision_request: "proposal source '{value}' carries its own decision request and cannot be re-run",
+  delay_with_decision_request: 'a Delay waits for its period and takes no decision request',
   error_policy_continue:
     "errorPolicy 'continue' would send a failure of this node down every port; use 'fail' or 'errorRoute'",
 } as const;
@@ -41,11 +49,6 @@ export const SUBMITTED_DECISION_ERRORS = {
 } as const;
 
 export type SubmittedDecisionErrorCode = keyof typeof SUBMITTED_DECISION_ERRORS;
-
-export function fill(template: string, value: string | undefined): string {
-  // A function replacer, so a value containing `$&` or `$1` lands verbatim.
-  return template.replace('{value}', () => value ?? '');
-}
 
 export function decisionIssueMessage(code: DecisionIssueCode, value?: string): string {
   return fill(DECISION_ISSUE_MESSAGES[code], value);

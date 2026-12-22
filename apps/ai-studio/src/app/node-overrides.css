@@ -1,4 +1,4 @@
-/* The app's id outweighs the prefixed editor rules, which carry one id's weight. */
-#root .workflow-builder-root [class^='_json-form-container_'] textarea {
+/* Over the UI TextArea's `font-family: inherit`, in any load order. */
+#root .workflow-builder-root.workflow-builder-root [class^='_json-form-container_'] textarea {
   font-family: ui-monospace, monospace;
 }

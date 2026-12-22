@@ -536,13 +536,21 @@ emit sequence diverges when replayed on the new one. Check for active runs in
 the Temporal UI (`--profile debug` for the bundled cluster, your cluster's own UI
 otherwise), or accept that any still running will fail. Deploys that leave the emit sequence alone are unaffected. See
 [`replay-audit.md`](../../packages/execution-core/replay-audit.md) rule 9.
+A change the worker gates behind `patched()` needs no wait: runs started on the old
+image finish the old way. Such a deploy rolls forward only. Once a run has started on
+the new image, deploying the previous one stalls it, so fix forward instead. The
+`@workflowbuilder/temporal` 0.5.0 event scheduler is such a change; see
+[Versioning and replay](../../packages/temporal/README.md#versioning-and-replay).
 
 **A release that widens what the worker accepts from the backend** (a new key on a
 decision, as `outcome` was) wants the reverse: workers before the backend. This stack
 cannot express it, since the backend is the migrator and the worker waits for it to be
 healthy, so `docker compose up -d --build` recreates the backend first. Until the worker
 is recreated, seconds later, a rejection answers 500. Accepted for the reference
-deployment; the worker README ("Temporal specifics") has the reasoning.
+deployment; the worker README ("Temporal specifics") has the reasoning. The deadline of
+`@workflowbuilder/temporal` 0.5.0 has the same window: a run started with a deadline
+before the worker is recreated runs on the old worker's code, so its deadline never
+fires and the step waits for a decision.
 
 ## Known limitations (accepted for the lean MVP)
 

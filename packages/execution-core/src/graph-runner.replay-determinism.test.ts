@@ -9,7 +9,7 @@ import type {
 
 import { NodeExecutionError } from './errors';
 import { runGraph } from './graph-runner';
-import type { ActivityRunnerPort } from './ports/activity-runner.port';
+import type { ActivityRunnerPort, CompletedNodeExecution } from './ports/activity-runner.port';
 import type { EventEmitterPort } from './ports/event-emitter.port';
 import type { WorkflowExecutionInput } from './ports/workflow-engine.port';
 
@@ -34,6 +34,7 @@ type Behavior = {
   outcome?: ExecutionOutcome;
   throws?: { message: string; code?: string };
   relays?: { message: string; classification: 'permanent' | 'transient'; code: string; attempt: number };
+  waits?: true;
 };
 
 type EventCall = { type: string; nodeId?: string; payload?: unknown };
@@ -41,6 +42,7 @@ type StatusCall = { status: string; errorMessage?: string; outcome?: ExecutionOu
 
 type RunRecord = {
   activityCallOrder: string[];
+  waitCalls: unknown[][];
   events: EventCall[];
   statuses: StatusCall[];
 };
@@ -53,7 +55,7 @@ function makePorts(behaviors: Record<string, Behavior>): {
   events: EventEmitterPort;
   record: RunRecord;
 } {
-  const record: RunRecord = { activityCallOrder: [], events: [], statuses: [] };
+  const record: RunRecord = { activityCallOrder: [], waitCalls: [], events: [], statuses: [] };
 
   const runner: ActivityRunnerPort<TestNode> = {
     async executeNode(node) {
@@ -70,7 +72,20 @@ function makePorts(behaviors: Record<string, Behavior>): {
         });
         throw new Error('Activity task failed', { cause: failure });
       }
+      if (b?.waits) return { waiting: true };
       return { output: b?.output ?? `out-${node.id}`, nextPort: b?.nextPort, outcome: b?.outcome };
+    },
+    awaitResolution(nodeId) {
+      record.waitCalls.push(['await', nodeId]);
+      // A later macrotask: the verdict lands after everything that does not wait has run.
+      const resolution = new Promise<CompletedNodeExecution>((resolve) => {
+        setTimeout(() => resolve({ output: `verdict-${nodeId}` }), 0);
+      });
+      const abandon = (): boolean => {
+        record.waitCalls.push(['abandon', nodeId]);
+        return true;
+      };
+      return { resolution, abandon };
     },
   };
 
@@ -159,17 +174,14 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     expect(records[0]!.statuses.at(-1)?.status).toBe('completed');
   });
 
-  it('fan-out A→{B,C} — concurrent wave has positional Promise.all results across runs', async () => {
-    // Promise.all resolves with results in input order. The runner reads
-    // them positionally, so the recorded event sequence must be identical
-    // even though B and C run concurrently.
+  it('fan-out A→{B,C} — concurrent siblings give the same call sequence across runs', async () => {
     const input = makeInput([start('A'), trigger('B'), trigger('C')], [edge('e1', 'A', 'B'), edge('e2', 'A', 'C')]);
 
     const records = await runNTimes(input, {}, RUNS);
     expectAllRunsIdentical(records);
 
-    // Activity call order within a wave is the iteration order of `ready`,
-    // which `propagate` builds from definition.edges — deterministic.
+    // Steps made ready by one completion start in the order `propagate` lists them,
+    // which follows definition.edges — deterministic.
     expect(records[0]!.activityCallOrder).toEqual(['A', 'B', 'C']);
   });
 
@@ -197,12 +209,11 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     expect(records[0]!.activityCallOrder).toEqual(['D', 'B']);
   });
 
-  it('node_skipped — several skips in one wave keep the same order and reasons', async () => {
+  it('node_skipped — several skips from one completion keep the same order and reasons', async () => {
     // The one event a skipped node ever emits, so its position and payload are all a
     // replay has to compare. Emission order comes from `propagate`'s breadth-first walk
     // over the dead subtree, seeded from `definition.edges` order — a switch to a Set
-    // or an emit-as-you-go inside the wave would re-order these without changing
-    // anything else the runner records.
+    // would re-order these without changing anything else the runner records.
     const input = makeInput(
       [start('D'), trigger('Live'), trigger('C1'), trigger('C2'), trigger('C1prime')],
       [
@@ -223,11 +234,9 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     ]);
   });
 
-  it('fatal wave with sibling skips — the skips-then-execution_failed tail is stable', async () => {
-    // The abort path now emits the wave's skips before failExecution, so two ordered
-    // emissions race in the same wave: D's propagation and C's fatal failure. Both are
-    // resolved from `results` order, not completion order, so the tail must be identical
-    // every run — with execution_failed last, which the SSE drain treats as terminal.
+  it('a fatal failure beside a sibling — the tail is stable for a fixed order of settling', async () => {
+    // D settles before C, so its skip and the step it made ready land before execution_failed,
+    // which the SSE drain treats as terminal.
     const input = makeInput(
       [start('A'), trigger('D'), trigger('C'), trigger('L'), trigger('M')],
       [edge('e1', 'A', 'D'), edge('e2', 'A', 'C'), edge('e3', 'D', 'L', 'X'), edge('e4', 'D', 'M', 'Y')],
@@ -241,16 +250,15 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     expectAllRunsIdentical(records);
 
     expect(records[0]!.events.map((event) => `${event.type}:${event.nodeId ?? '-'}`).slice(-2)).toEqual([
-      'node_skipped:M',
+      'node_completed:L',
       'execution_failed:-',
     ]);
     expect(records[0]!.statuses.at(-1)?.status).toBe('failed');
   });
 
   it('dead ends — the terminal incomplete payload is identical across runs', async () => {
-    // `deadEnds` accumulates across waves in propagation order, then ships as one payload.
-    // An accidental Set, or emitting per-wave instead of once at the end, would re-order
-    // the list without changing any other recorded call.
+    // `deadEnds` ships as one payload in definition.nodes order. An accidental Set, or a
+    // list in completion order, would re-order it without changing any other recorded call.
     const input = makeInput(
       [start('S'), trigger('D1'), trigger('D2'), trigger('Live')],
       [edge('e1', 'S', 'D1'), edge('e2', 'S', 'D2'), edge('e3', 'S', 'Live')],
@@ -277,8 +285,9 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
   });
 
   it('outcomes: the terminal completed payload is identical across runs', async () => {
-    // The first declared outcome is the run's. A Set, or a pick by completion order, would
-    // let the recorded node flip between runs without changing any other recorded call.
+    // The outcome of the step earliest in definition.nodes is the run's. A Set, or a pick by
+    // completion order, would let the recorded node flip between runs without changing any
+    // other recorded call.
     const input = makeInput([start('S'), trigger('D1'), trigger('D2')], [edge('e1', 'S', 'D1'), edge('e2', 'S', 'D2')]);
 
     const records = await runNTimes(
@@ -374,9 +383,9 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     expect(records[0]!.activityCallOrder.at(-1)).toBe('C');
   });
 
-  it('two waves to a join — visibleNodeIds follows edge order, not definition.nodes order', async () => {
-    // `nodes` lists B before A while the edges reach A first, so an insertion order taken
-    // from `definition.nodes` would spell the expectation below ['S', 'B', 'A'].
+  it('a join — visibleNodeIds follows definition.nodes order, not edge order', async () => {
+    // `nodes` lists B before A while the edges reach A first, so an order taken from the
+    // edges or from completions would spell the expectation below ['S', 'A', 'B'].
     const input = makeInput(
       [start('S'), trigger('B'), trigger('A'), trigger('J')],
       [edge('e1', 'S', 'A'), edge('e2', 'S', 'B'), edge('e3', 'A', 'J'), edge('e4', 'B', 'J')],
@@ -384,7 +393,7 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
 
     const records = await runNTimes(input, {}, RUNS);
     expectAllRunsIdentical(records);
-    expect(visibleNodeIds(records[0]!, 'J')).toEqual(['S', 'A', 'B']);
+    expect(visibleNodeIds(records[0]!, 'J')).toEqual(['S', 'B', 'A']);
   });
 
   it('integer-like node ids — Object.keys puts them ahead of the rest, every run', async () => {
@@ -398,5 +407,41 @@ describe('runGraph — replay determinism (re-execution equivalence)', () => {
     const records = await runNTimes(input, {}, RUNS);
     expectAllRunsIdentical(records);
     expect(visibleNodeIds(records[0]!, 'J')).toEqual(['2', '10', 'S']);
+  });
+
+  it('a parked step with a branch beside it: the port-call sequence is identical across runs', async () => {
+    const input = makeInput(
+      [start('A'), trigger('B'), trigger('C'), trigger('D'), trigger('E')],
+      [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'B', 'D'), edge('e4', 'C', 'E')],
+    );
+
+    const records = await runNTimes(input, { B: { waits: true } }, RUNS);
+    expectAllRunsIdentical(records);
+    expect(records[0]!.activityCallOrder).toEqual(['A', 'B', 'C', 'E', 'D']);
+    expect(records[0]!.statuses.at(-1)?.status).toBe('completed');
+  });
+
+  it('a fatal failure beside two parked steps: both still take their verdicts, identically across runs', async () => {
+    const input = makeInput(
+      [start('A'), trigger('B'), trigger('C'), trigger('D')],
+      [edge('e1', 'A', 'B'), edge('e2', 'A', 'C'), edge('e3', 'A', 'D')],
+    );
+
+    const records = await runNTimes(
+      input,
+      { B: { waits: true }, C: { waits: true }, D: { throws: { message: 'hard' } } },
+      RUNS,
+    );
+    expectAllRunsIdentical(records);
+    expect(records[0]!.waitCalls).toEqual([
+      ['await', 'B'],
+      ['await', 'C'],
+    ]);
+    expect(records[0]!.events.filter((event) => event.type === 'node_completed').map((event) => event.nodeId)).toEqual([
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(records[0]!.statuses.at(-1)?.status).toBe('failed');
   });
 });

@@ -7,6 +7,7 @@ import {
   pickTemplate,
   reasonDialog,
   runStatus,
+  setDelayPeriod,
   setTriggerInput,
   startRun,
   waitingNotice,
@@ -21,6 +22,7 @@ test('an escalated refund waits for the senior reviewer, whose approval sends th
   const reason = `The amount is above my limit. ${marker}`;
   await pickTemplate(page, 'Refund Review');
   await setTriggerInput(page, 'trigger-1', `Please refund my duplicate charge. ${marker}`);
+  await setDelayPeriod(page, 'delay-1', '1s');
 
   const executionId = await startRun(page);
   await expect(runStatus(page)).toHaveText('Waiting for decision');
@@ -34,7 +36,7 @@ test('an escalated refund waits for the senior reviewer, whose approval sends th
   await confirm.click();
 
   await expect(logRow(page, 'escalate-1', 'Completed')).toBeVisible();
-  await expect(logRow(page, 'senior-1', 'Waiting for decision')).toBeVisible();
+  await expect(logRow(page, 'senior-1', /^Waiting for decision — due /)).toBeVisible();
   await expect(logRow(page, 'rejected-1', /^Skipped/)).toBeVisible();
   await expect(waitingNotice(page, 'Senior Review')).toBeVisible();
   await expect(runStatus(page)).toHaveText('Waiting for decision');

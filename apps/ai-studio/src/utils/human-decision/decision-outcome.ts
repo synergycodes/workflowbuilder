@@ -14,3 +14,8 @@ export function readDecisionOutcome(output: unknown): DecisionOutcome | undefine
     reason: hasText(reason) ? reason : undefined,
   };
 }
+
+/** Whether the deadline, not a person, closed the wait: its route output and its reject both say so. */
+export function isClosedByDeadline(output: unknown): boolean {
+  return isPlainObject(output) && output['resolvedBy'] === 'timer';
+}

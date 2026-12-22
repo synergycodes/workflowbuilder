@@ -55,7 +55,7 @@ test('a gate drawn in front of the AI step stops the next run there, before any 
 
   await expect(logRow(page, gateId, 'Completed')).toBeVisible();
   await expect(logRow(page, 'draft-1', 'Completed')).toBeVisible();
-  await expect(logRow(page, 'review-1', 'Waiting for decision')).toBeVisible();
+  await expect(logRow(page, 'review-1', /^Waiting for decision — due /)).toBeVisible();
   await expect(waitingNotice(page, 'Review Refund')).toBeVisible();
 
   const requests = await llm.requests();

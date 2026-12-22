@@ -28,7 +28,7 @@ test('Stop cancels a running run before it reaches the decision, and Reset gives
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
 
   await expect(runStatus(page)).toHaveText('Cancelled');
-  await expect(logRow(page, 'review-1', 'Waiting for decision')).toHaveCount(0);
+  await expect(logRow(page, 'review-1', /^Waiting for decision/)).toHaveCount(0);
   await expect.poll(() => backend.execution(executionId)).toMatchObject({ id: executionId, status: 'cancelled' });
 
   await page.getByRole('button', { name: 'Reset', exact: true }).click();

@@ -1,11 +1,14 @@
 // Structural validation of the editor snapshot at the HTTP boundary. `data.properties` is
-// opaque except for the reserved `decisionRequest` key: the backend knows no product's node
-// vocabulary, so an unknown node type fails at runtime as `node_failed`, not here.
+// opaque except for the reserved `decisionRequest` key and a Delay's `after`: of a product's node
+// types the backend knows only the Delay, so any other unknown type fails at runtime as `node_failed`, not here.
 import { z } from 'zod';
 
+import { isDeadlineAfter } from '@workflow-builder/execution-core';
+
 import { type DecisionIssueCode, decisionIssue } from '../decision/decision-issues';
-import { decisionRequestSchema } from '../decision/decision-request-schema';
-import { type UnresolvedSourceReason, resolveProposalSource } from '../decision/proposal-source';
+import { deadlineIssues, decisionRequestSchema } from '../decision/decision-request-schema';
+import { type UnresolvedSourceReason, proposalSourceResolver } from '../decision/proposal-source';
+import { DELAY_NODE_TYPE } from '../delay/delay-node';
 import { rejectingOwnProtoKey } from '../schema/own-proto-key';
 
 const frontendNodeSchema = z.object({
@@ -44,9 +47,19 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
     .superRefine((snapshot, context) => {
       const nodes = snapshot.nodes.map((node) => ({
         id: node.id,
+        type: node.data.type,
         decisionRequest: node.data.properties?.decisionRequest,
       }));
       const edges = snapshot.edges.map((edge) => ({ sourceNodeId: edge.source, targetNodeId: edge.target }));
+      const resolveProposalSource = proposalSourceResolver(nodes, edges);
+      // The first node of a repeated id wins, as in the resolver.
+      const decidingIds = new Set<string>();
+      const seenIds = new Set<string>();
+      for (const candidate of nodes) {
+        if (seenIds.has(candidate.id)) continue;
+        seenIds.add(candidate.id);
+        if (candidate.decisionRequest !== undefined) decidingIds.add(candidate.id);
+      }
 
       for (const [index, node] of snapshot.nodes.entries()) {
         const request = node.data.properties?.decisionRequest;
@@ -60,30 +73,38 @@ export const workflowSnapshotSchema = rejectingOwnProtoKey(
         const declaresRerun = request.actions.some((action) => action.effect === 'rerun-source');
 
         const path = ['nodes', index, 'data', 'properties', 'decisionRequest', 'proposalSourceNodeId'];
-        const resolution = resolveProposalSource(nodes, edges, node.id);
+        const resolution = resolveProposalSource(node.id);
         if (resolution.error !== undefined) {
           context.addIssue(decisionIssue(SOURCE_ISSUE_BY_REASON[resolution.error], path, request.proposalSourceNodeId));
           continue;
         }
-        const sourceHasRequest = nodes.some(
-          (other) => other.id === resolution.sourceNodeId && other.decisionRequest !== undefined,
-        );
-        if (declaresRerun && sourceHasRequest) {
+        if (declaresRerun && decidingIds.has(resolution.sourceNodeId)) {
           context.addIssue(decisionIssue('source_has_decision_request', path, resolution.sourceNodeId));
         }
       }
     }),
 );
 
-// What publish and execute let in. A deadline is part of the request's shape but nothing enforces it
-// yet, so it is refused here and not in the shape, which the decision route re-reads from stored runs
-// (follow-up: decision-deadline-timer).
+// What publish and execute let in. The deadline's cross-field rules and the Delay's rules live here and not in the
+// shape, which the decision and due-time routes re-read stored runs with.
 export const admittedSnapshotSchema = workflowSnapshotSchema.superRefine((snapshot, context) => {
   for (const [index, node] of snapshot.nodes.entries()) {
-    if (node.data.properties?.decisionRequest?.deadline !== undefined) {
-      context.addIssue(
-        decisionIssue('deadline_not_supported', ['nodes', index, 'data', 'properties', 'decisionRequest', 'deadline']),
-      );
+    const properties = node.data.properties;
+    const propertiesPath = ['nodes', index, 'data', 'properties'];
+    if (node.data.type === DELAY_NODE_TYPE) {
+      const after = properties?.['after'];
+      if (typeof after !== 'string' || !isDeadlineAfter(after)) {
+        context.addIssue(decisionIssue('deadline_format', [...propertiesPath, 'after']));
+      }
+      if (properties?.decisionRequest !== undefined) {
+        context.addIssue(decisionIssue('delay_with_decision_request', [...propertiesPath, 'decisionRequest']));
+      }
+    }
+
+    const request = properties?.decisionRequest;
+    if (request === undefined) continue;
+    for (const issue of deadlineIssues(request, [...propertiesPath, 'decisionRequest'])) {
+      context.addIssue(issue);
     }
   }
 });

@@ -130,6 +130,21 @@ export function clearDecisionFocusRequest() {
   useExecutionStore.setState({ decisionFocusRequest: undefined });
 }
 
+export function waitingNodeIds(nodeStates: Record<string, NodeExecutionState>): string[] {
+  return Object.keys(nodeStates)
+    .filter((nodeId) => nodeStates[nodeId]?.status === 'waiting')
+    .sort();
+}
+
+/** The due time in force for the node's latest wait: the one it parked with, or the latest change to it. */
+export function dueAtOf(events: readonly ExecutionEvent[], nodeId: string): string | undefined {
+  for (let index = events.length - 1; index >= 0; index--) {
+    const event = events[index];
+    if (event?.type === 'node_deadline_changed' && event.nodeId === nodeId) return event.payload.dueAt;
+    if (event?.type === 'node_waiting' && event.nodeId === nodeId) return event.payload?.dueAt;
+  }
+}
+
 export function waitKey({ executionId, nodeId, attempt }: DecisionWait): string {
   return `${executionId}:${nodeId}:${attempt}`;
 }

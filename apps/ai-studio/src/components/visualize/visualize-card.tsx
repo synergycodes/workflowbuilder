@@ -5,6 +5,7 @@ import { Suspense, useRef, useState } from 'react';
 import styles from './visualize-card.module.css';
 
 import { useAdaptedVisualization } from '../../hooks/use-adapted-visualization';
+import { isDelayNode } from '../../nodes/delay';
 import { VISUALIZE_MODES } from '../../nodes/visualize/schema';
 import { useExecutionStore } from '../../stores/use-execution-store';
 import { type VisualizeRenderer, detectFormat } from '../../utils/detect-format';
@@ -52,15 +53,34 @@ function EmptyState({ running, skipped }: { running: boolean; skipped: boolean }
   );
 }
 
+// The first line in, followed through any Delay, which passes the run on unchanged.
+function firstSourceOf(
+  nodes: readonly { id: string; data: { type?: string } }[],
+  edges: readonly { source: string; target: string }[],
+  nodeId: string,
+): string | undefined {
+  const passed = new Set([nodeId]);
+  let sourceId = edges.find((edge) => edge.target === nodeId)?.source;
+  while (sourceId !== undefined && isDelayNode(nodes, sourceId)) {
+    if (passed.has(sourceId)) return undefined;
+    passed.add(sourceId);
+    const delayId = sourceId;
+    sourceId = edges.find((edge) => edge.target === delayId)?.source;
+  }
+  return sourceId;
+}
+
 export function VisualizeCard({ props }: Props) {
   const nodeId = props?.nodeId ?? '';
   const [isExpanded, setIsExpanded] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   // Nodes/edges are static during a run, so snapshot reads are fine.
-  const node = getStoreNodes().find((entry) => entry.id === nodeId);
+  const nodes = getStoreNodes();
+  const edges = getStoreEdges();
+  const node = nodes.find((entry) => entry.id === nodeId);
   const isVisualizeNode = node?.data.type === 'ai-studio/visualize';
-  const sourceId = getStoreEdges().find((edge) => edge.target === nodeId)?.source;
+  const sourceId = firstSourceOf(nodes, edges, nodeId);
 
   const selfStatus = useExecutionStore((state) => state.nodeStates[nodeId]?.status);
   const sourceOutput = useExecutionStore((state) => (sourceId ? state.nodeStates[sourceId]?.output : undefined));

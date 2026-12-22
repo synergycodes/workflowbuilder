@@ -16,18 +16,23 @@ import {
   setHandler,
 } from '@temporalio/workflow';
 
-import { RESOLVE_NODE_UPDATE_NAME } from '../constants';
+import { CHANGE_NODE_DEADLINE_UPDATE_NAME, RESOLVE_NODE_UPDATE_NAME } from '../constants';
 import type { Activities } from './activities-interface';
 import { DEFAULT_DATABASE_ACTIVITY_PROFILE, type NodeActivityProfiles } from './activity-profiles';
 import {
   type ActivityRunnerPort,
   type BaseNode,
   type CompletedNodeExecution,
+  type EventEmitterPort,
+  MAX_DURATION_MS,
+  NodeExecutionError,
   type RunGraphOutcome,
   type WorkflowExecutionInput,
   runGraph,
 } from './core-contract';
-import { resolveFromValidatedProfiles } from './node-activity-options';
+import { validateDeadlineChange } from './deadline-change-validation';
+import { abandonWait, waitForVerdictOrDeadline } from './deadline-wait';
+import { resolveFromValidatedProfiles, summaryOf } from './node-activity-options';
 import { freezeNodeActivityProfiles } from './profile-validation';
 import { createSequencedEventEmitter } from './sequenced-event-emitter';
 import { type NodeWaitState, validateVerdict } from './verdict-validation';
@@ -45,6 +50,14 @@ export type ResolveNodeUpdateInput = {
 export const resolveNodeUpdate: ReturnType<typeof defineUpdate<void, [ResolveNodeUpdateInput]>> =
   defineUpdate(RESOLVE_NODE_UPDATE_NAME);
 
+export type ChangeNodeDeadlineUpdateInput = { nodeId: string; dueAt: string; changedBy?: string };
+export type ChangeNodeDeadlineUpdateResult = { dueAt: string };
+
+// No patch of its own: its commands appear only in a history that holds the Update (durable-pause.decision-log.md).
+export const changeNodeDeadlineUpdate: ReturnType<
+  typeof defineUpdate<ChangeNodeDeadlineUpdateResult, [ChangeNodeDeadlineUpdateInput]>
+> = defineUpdate(CHANGE_NODE_DEADLINE_UPDATE_NAME);
+
 export type RunWorkflowOptions = {
   nodeActivityProfiles?: NodeActivityProfiles;
 };
@@ -61,6 +74,7 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
     // the key to carry the attempt (follow-up: decision-attempt-in-engine).
     const waits = new Map<string, NodeWaitState>();
     const knownNodes = new Set(input.definition.nodes.map((node) => node.id));
+    const events = createSequencedEventEmitter(databaseActivities);
 
     setHandler(
       resolveNodeUpdate,
@@ -68,6 +82,31 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
         waits.set(nodeId, { status: 'resolved', resolution });
       },
       { validator: (verdict) => validateVerdict(verdict, knownNodes, waits) },
+    );
+
+    setHandler(
+      changeNodeDeadlineUpdate,
+      ({ nodeId, dueAt, changedBy }) => {
+        // The validator rejects anything but a waiting step with a due time.
+        const { dueAtMs: previousMs } = waits.get(nodeId) as { dueAtMs: number };
+        const dueAtMs = Date.parse(dueAt);
+        const stored = { dueAt: new Date(dueAtMs).toISOString() };
+        if (dueAtMs === previousMs) return stored;
+        waits.set(nodeId, { status: 'waiting', dueAtMs });
+        // Not awaited: the emitter handles a failed write, and the change is in effect either way.
+        void events.emitEvent(
+          input.executionId,
+          'node_deadline_changed',
+          {
+            ...stored,
+            previousDueAt: new Date(previousMs).toISOString(),
+            ...(changedBy === undefined ? {} : { changedBy }),
+          },
+          nodeId,
+        );
+        return stored;
+      },
+      { validator: (change) => validateDeadlineChange(change, knownNodes, waits, Date.now()) },
     );
 
     const runner: ActivityRunnerPort<BaseNode> = {
@@ -78,9 +117,43 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
         );
         return nodeActivities.executeNode(node, context);
       },
-      awaitResolution: async (nodeId) => {
-        waits.set(nodeId, { status: 'waiting' });
+      awaitResolution: (nodeId, deadline) => {
+        // Comes from any executor; past the protobuf Duration range the server refuses the timer.
+        const afterMs = deadline?.afterMs;
+        if (deadline !== undefined && !(typeof afterMs === 'number' && afterMs >= 0 && afterMs <= MAX_DURATION_MS)) {
+          throw new NodeExecutionError(
+            'deadline_invalid',
+            `Node '${nodeId}' has an invalid deadline: ${String(afterMs)} ms is outside 0 to ${MAX_DURATION_MS}`,
+          );
+        }
+        const abandon = () => abandonWait(waits, nodeId);
+        if (deadline === undefined) {
+          waits.set(nodeId, { status: 'waiting' });
+          return { resolution: untilResolved(nodeId), abandon };
+        }
+        const dueAtMs = Date.now() + deadline.afterMs;
+        waits.set(nodeId, { status: 'waiting', dueAtMs });
+        const node = input.definition.nodes.find((candidate) => candidate.id === nodeId);
+        const summary = node === undefined ? undefined : summaryOf(node);
+        const clock = {
+          now: () => Date.now(),
+          // Named with the step's label in Event History, as its activity is.
+          condition: (fn: () => boolean, timeoutMs: number) =>
+            summary === undefined ? condition(fn, timeoutMs) : condition(fn, timeoutMs, { summary }),
+        };
+        return {
+          dueAt: new Date(dueAtMs).toISOString(),
+          resolution: untilResolved(nodeId, () => waitForVerdictOrDeadline(nodeId, waits, deadline.onExpiry, clock)),
+          abandon,
+        };
+      },
+    };
+
+    // Matches by node id, as the deadline wait does: safe only while a step runs once.
+    function untilResolved(nodeId: string, deadlineWait?: () => Promise<void>): Promise<CompletedNodeExecution> {
+      return (async () => {
         try {
+          await deadlineWait?.();
           await condition(() => waits.get(nodeId)?.status === 'resolved');
           // The condition above only unblocks on 'resolved'.
           return (waits.get(nodeId) as Extract<NodeWaitState, { status: 'resolved' }>).resolution;
@@ -89,10 +162,10 @@ export function createRunWorkflow(options: RunWorkflowOptions = {}) {
             waits.delete(nodeId);
           }
         }
-      },
-    };
+      })();
+    }
 
-    return runGraphWith(runner, input);
+    return runGraphWith(runner, events, input);
   };
 }
 
@@ -101,9 +174,9 @@ export const runWorkflow = createRunWorkflow();
 
 async function runGraphWith(
   runner: ActivityRunnerPort<BaseNode>,
+  events: EventEmitterPort,
   input: WorkflowExecutionInput<BaseNode>,
 ): Promise<void> {
-  const events = createSequencedEventEmitter(databaseActivities);
   let outcome: RunGraphOutcome;
 
   try {

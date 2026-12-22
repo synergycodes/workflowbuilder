@@ -4,6 +4,7 @@ import { Icon, useSingleSelectedElement, useStore } from '@workflowbuilder/sdk';
 import { Chip } from '@workflowbuilder/ui';
 import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
 import type { ExecutionEvent, NodeSkipReason } from '@workflow-builder/types/workflow-execution/execution-events';
 
@@ -12,8 +13,10 @@ import styles from './log-panel.module.css';
 import { useLeftPanelAnchor } from '../../hooks/use-left-panel-anchor';
 import { useRightPanelAnchor } from '../../hooks/use-right-panel-anchor';
 import { useSnackbarOffset } from '../../hooks/use-snackbar-offset';
-import { type RunStatus, toggleLog, useExecutionStore } from '../../stores/use-execution-store';
+import { isDelayNode } from '../../nodes/delay';
+import { type RunStatus, toggleLog, useExecutionStore, waitingNodeIds } from '../../stores/use-execution-store';
 import { extractOutputText } from '../../utils/extract-output-text';
+import { formatDueTime } from '../../utils/format-due-time';
 import { ExecutionStatusIcon, type ExecutionStatusTone } from './execution-status-icon';
 
 const SKIP_REASON_LABEL: Record<NodeSkipReason, string> = {
@@ -26,6 +29,7 @@ const EVENT_LOOK: Record<ExecutionEvent['type'], { tone: ExecutionStatusTone; me
   execution_started: { tone: 'info', message: 'Execution started' },
   node_started: { tone: 'info', message: 'Started' },
   node_waiting: { tone: 'waiting', message: 'Waiting for decision' },
+  node_deadline_changed: { tone: 'info', message: 'Due time changed' },
   node_completed: { tone: 'completed', message: 'Completed' },
   node_failed: { tone: 'failed', message: 'Failed' },
   node_skipped: { tone: 'skipped', message: 'Skipped' },
@@ -38,7 +42,7 @@ const EVENT_LOOK: Record<ExecutionEvent['type'], { tone: ExecutionStatusTone; me
 };
 
 type DiagramState = {
-  nodes: { id: string; data: { properties: { label?: unknown } } }[];
+  nodes: { id: string; data: { type?: string; properties: { label?: unknown } } }[];
   edges: { source: string; target: string }[];
 };
 
@@ -47,12 +51,31 @@ function nodeLabel(state: DiagramState, nodeId: string) {
   return typeof label === 'string' && label ? label : nodeId;
 }
 
+const TIME_FORMAT = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
+
+function formatTime(isoTimestamp: string) {
+  return new Date(isoTimestamp).toLocaleTimeString([], TIME_FORMAT);
+}
+
 // Branch names and join counts come from the diagram until the events carry them (follow-up: execution-log-branch-payloads).
 function eventMessage(event: ExecutionEvent, state: DiagramState): string {
   const { message } = EVENT_LOOK[event.type];
   switch (event.type) {
     case 'node_skipped': {
       return `${message} — ${SKIP_REASON_LABEL[event.payload.reason]}`;
+    }
+    case 'node_waiting': {
+      const dueAt = event.payload?.dueAt;
+      if (isDelayNode(state.nodes, event.nodeId)) {
+        return dueAt === undefined ? 'Waiting' : `Waiting until ${formatDueTime(dueAt, event.timestamp, TIME_FORMAT)}`;
+      }
+      return dueAt === undefined ? message : `${message} — due ${formatDueTime(dueAt, event.timestamp, TIME_FORMAT)}`;
+    }
+    case 'node_deadline_changed': {
+      const newDue = formatDueTime(event.payload.dueAt, event.timestamp, TIME_FORMAT);
+      const previousDue = formatDueTime(event.payload.previousDueAt, event.timestamp, TIME_FORMAT);
+      const by = event.payload.changedBy === undefined ? '' : ` · by ${event.payload.changedBy}`;
+      return `${message} — now ${newDue}, was ${previousDue}${by}`;
     }
     case 'branch_spawned': {
       const count = event.payload.childPathIds.length;
@@ -90,6 +113,8 @@ const RUN_STATUS_LOOK: Record<RunStatus, { tone: ExecutionStatusTone; label: str
   disconnected: { tone: 'warning', label: 'Disconnected' },
 };
 
+const WAITING_FOR_TIMER_LOOK = { tone: 'waiting', label: 'Waiting for timer' } as const;
+
 const AT_BOTTOM_TOLERANCE_PX = 4;
 const MIN_BODY_HEIGHT_PX = 120;
 // The stylesheet's default `12.5rem`: change the two together.
@@ -100,10 +125,6 @@ const RESIZE_KEY_STEP_PX = 16;
 function clampBodyHeight(height: number) {
   const max = Math.max(MIN_BODY_HEIGHT_PX, window.innerHeight * MAX_BODY_HEIGHT_RATIO);
   return Math.round(Math.min(Math.max(height, MIN_BODY_HEIGHT_PX), max));
-}
-
-function formatTime(isoTimestamp: string) {
-  return new Date(isoTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
 function eventDetail(event: ExecutionEvent): string | undefined {
@@ -179,6 +200,10 @@ function EventRow({ event, selectedNodeId }: { event: ExecutionEvent; selectedNo
 export function ExecutionLogPanel() {
   const events = useExecutionStore((state) => state.events);
   const status = useExecutionStore((state) => state.status);
+  const waitingIds = useExecutionStore(useShallow((state) => waitingNodeIds(state.nodeStates)));
+  const isWaitingOnDelaysOnly = useStore(
+    (state) => waitingIds.length > 0 && waitingIds.every((nodeId) => isDelayNode(state.nodes, nodeId)),
+  );
   const executionId = useExecutionStore((state) => state.executionId);
   const isCollapsed = useExecutionStore((state) => state.isLogCollapsed);
   // The highlight derives from the canvas selection, so it clears on deselect.
@@ -274,7 +299,7 @@ export function ExecutionLogPanel() {
 
   if (events.length === 0 && status === 'idle') return null;
 
-  const runStatus = RUN_STATUS_LOOK[status];
+  const runStatus = status === 'waiting' && isWaitingOnDelaysOnly ? WAITING_FOR_TIMER_LOOK : RUN_STATUS_LOOK[status];
   const collapseLabel = isCollapsed ? 'Expand execution log' : 'Collapse execution log';
 
   return (
