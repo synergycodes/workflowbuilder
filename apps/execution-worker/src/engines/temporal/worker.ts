@@ -32,6 +32,7 @@ if (!ai.available) {
 const executeAIAgent = createAiAgentExecutor({
   ai,
   logger: logger.child({ component: 'ai-agent' }),
+  keenableApiKey: env.KEENABLE_API_KEY,
   tavilyApiKey: env.TAVILY_API_KEY,
 });
 

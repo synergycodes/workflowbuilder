@@ -12,7 +12,8 @@ import { settings } from './settings';
 
 type Cleanup = () => Promise<void>;
 
-const INHERITED_BUT_OWNED = /^(AI_|TEMPORAL_|RATE_LIMIT_|VITE_|TAVILY_|TURNSTILE_|ALLOWED_ORIGINS$|TRUST_PROXY$|HOST$)/;
+const INHERITED_BUT_OWNED =
+  /^(AI_|TEMPORAL_|RATE_LIMIT_|VITE_|KEENABLE_|TAVILY_|TURNSTILE_|ALLOWED_ORIGINS$|TRUST_PROXY$|HOST$)/;
 
 function stackEnv(own: Record<string, string>): NodeJS.ProcessEnv {
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !INHERITED_BUT_OWNED.test(name)));

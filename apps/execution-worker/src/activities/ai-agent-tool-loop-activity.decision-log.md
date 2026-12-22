@@ -6,7 +6,7 @@
 
 ## Context
 
-The AI agent node (`ai-agent.ts`, this directory) can call a web search tool. The AI SDK drives that as an agentic loop: the model asks for a search, the worker runs it, the result goes back to the model, and the model either asks again or answers. `generateText` runs the whole cycle internally, capped at four steps (`stopWhen: stepCountIs(MAX_TOOL_STEPS)`). The loop exists only when tools are on, which needs both the node's `webSearch` flag and a `TAVILY_API_KEY`; without them the executor makes one model call. The last allowed step runs with `toolChoice: 'none'` (`prepareStep`), so the loop ends on an answer rather than on a pending search. With an `outputSchema`, an answer that finishes on anything but `stop` fails the node as a transient `structured_output_incomplete`.
+The AI agent node (`ai-agent.ts`, this directory) can call a web search tool. The AI SDK drives that as an agentic loop: the model asks for a search, the worker runs it, the result goes back to the model, and the model either asks again or answers. `generateText` runs the whole cycle internally, capped at four steps (`stopWhen: stepCountIs(MAX_TOOL_STEPS)`). The loop exists only when tools are on, which needs both the node's `webSearch` flag and a `KEENABLE_API_KEY` or `TAVILY_API_KEY`; without them the executor makes one model call. The last allowed step runs with `toolChoice: 'none'` (`prepareStep`), so the loop ends on an answer rather than on a pending search. With an `outputSchema`, an answer that finishes on anything but `stop` fails the node as a transient `structured_output_incomplete`.
 
 `@workflowbuilder/temporal` schedules exactly one `executeNode` Activity per node, so the entire loop — every model call and every search — runs inside that one Activity. Temporal's integration guide allows this, but its rule of thumb is "Activities as close to the tool call as possible", and a reviewer will ask why the loop is not split. This log is the answer; the code alone cannot show it.
 
@@ -16,7 +16,7 @@ Keep the loop inside the node's single Activity.
 
 - **One Activity per node is the plugin's contract.** `runGraph` reaches the engine through `ActivityRunnerPort.executeNode(node, context)` and nothing finer. What happens inside an executor is the consumer's business; the runner stays engine-agnostic and knows nothing about models or tools.
 - **The loop is the AI SDK's, not ours.** Splitting it means re-implementing the call/execute/continue cycle in the workflow: the workflow would hold the conversation state, schedule one Activity per model call and one per tool call, and every intermediate message would be recorded in Event History. That moves provider-specific orchestration into deterministic sandbox code and multiplies history payloads for no gain the node needs today.
-- **The only tool is read-only.** Web search (`../tools/web-search.ts`, Tavily) changes nothing in any system we own. Running it twice costs money and time, nothing else.
+- **The only tool is read-only.** Web search (`../tools/web-search.ts`, Keenable or Tavily) changes nothing in any system we own. Running it twice costs money and time, nothing else.
 
 ## What it costs
 

@@ -50,3 +50,17 @@ describe('TAVILY_API_KEY', () => {
     expect(env.TAVILY_API_KEY).toBe('tvly-key');
   });
 });
+
+describe('KEENABLE_API_KEY', () => {
+  it('reads an empty value as unset', async () => {
+    const env = await loadEnv({ KEENABLE_API_KEY: '' });
+
+    expect(env.KEENABLE_API_KEY).toBeUndefined();
+  });
+
+  it('reads a key', async () => {
+    const env = await loadEnv({ KEENABLE_API_KEY: 'keenable-key' });
+
+    expect(env.KEENABLE_API_KEY).toBe('keenable-key');
+  });
+});
