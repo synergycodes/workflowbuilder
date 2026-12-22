@@ -4,6 +4,7 @@ import '@workflowbuilder/sdk/style.css';
 
 import { DIAGRAM_NAME, defaultDiagram } from './diagram';
 import { executionPlugin } from './execution/plugin';
+import { icons } from './icons';
 import { nodeTypes } from './nodes';
 import { resetPlugin } from './reset/plugin';
 
@@ -19,6 +20,7 @@ export function App() {
   return (
     <WorkflowBuilder.Root
       name={DIAGRAM_NAME}
+      icons={icons}
       nodeTypes={nodeTypes}
       initialNodes={initialNodes}
       initialEdges={initialEdges}

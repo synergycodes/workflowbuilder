@@ -15,8 +15,13 @@ export const decision: PaletteItem<DecisionNodeSchema> = {
   uischema,
   outputSchema: {
     type: 'default',
-    properties: {
-      branch: { type: 'string', label: 'Branch', description: 'Label of the branch that was taken' },
+    bySourceHandleType: {
+      settled: {
+        type: 'object',
+        properties: {
+          branch: { type: 'string', title: 'Branch', description: 'Label of the branch that was taken' },
+        },
+      },
     },
   },
 };
