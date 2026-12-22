@@ -68,7 +68,7 @@
   },
   "devDependencies": {
     "@csstools/selector-specificity": "^6.0.0",
-    "@fontsource/inter": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
     "@fontsource/poppins": "^5.3.1",
     "@iconify-icons/ph": "catalog:",
     "@types/react": "catalog:",
