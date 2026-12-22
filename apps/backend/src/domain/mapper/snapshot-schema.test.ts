@@ -524,6 +524,12 @@ function admittedIssuesOf(snapshot: unknown): { path: string; message: string }[
 }
 
 describe('admittedSnapshotSchema: Delay steps', () => {
+  const decisionRequest = {
+    version: 1,
+    schema: { type: 'object', properties: {} },
+    actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
+  };
+
   it.each(['2d', '1.5h', '{{trigger.waitDays}}d', "{{trigger.waitDays | default:'2'}}d"])(
     'accepts the period %s',
     (after) => {
@@ -545,11 +551,6 @@ describe('admittedSnapshotSchema: Delay steps', () => {
   });
 
   it('refuses a decision request on a Delay', () => {
-    const decisionRequest = {
-      version: 1,
-      schema: { type: 'object', properties: {} },
-      actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
-    };
     const snapshot = {
       nodes: [node('src'), delayNode('wait', '2d', { decisionRequest })],
       edges: [edge('src', 'wait')],
@@ -567,17 +568,34 @@ describe('admittedSnapshotSchema: Delay steps', () => {
     ['of another type with a period in its properties', { type: 'product/any', properties: { after: 'soon' } }],
     ['whose type is named for a Delay', { type: 'test/delay', properties: { after: 'soon' } }],
   ])('gives neither Delay rule to a node without `delay`, %s', (_name, data) => {
-    const decisionRequest = {
-      version: 1,
-      schema: { type: 'object', properties: {} },
-      actions: [{ name: 'approve', label: 'Approve', effect: 'resume', port: 'approved' }],
-    };
     const snapshot = {
       nodes: [node('src'), { id: 'other', data: { ...data, properties: { ...data.properties, decisionRequest } } }],
       edges: [edge('src', 'other')],
     };
 
     expect(admittedIssuesOf(snapshot)).toEqual([]);
+  });
+
+  // Looked through, a node with nothing in front of it would leave the decision step with no source.
+  it.each([
+    ['of another type with a period in its properties', { type: 'product/any', properties: { after: '2d' } }],
+    ['whose type is named for a Delay', { type: 'test/delay', properties: { after: '2d' } }],
+  ])('a decision step judges a node without `delay` itself, %s', (_name, data) => {
+    const snapshot = {
+      nodes: [
+        { id: 'other', data },
+        { id: 'review', data: { type: 'product/any', properties: { decisionRequest } } },
+      ],
+      edges: [edge('other', 'review')],
+    };
+
+    expect(admittedIssuesOf(snapshot)).toEqual([]);
+    expect(admittedIssuesOf({ ...snapshot, nodes: [delayNode('other', '2d'), snapshot.nodes[1]] })).toEqual([
+      {
+        path: 'nodes.1.data.properties.decisionRequest.proposalSourceNodeId',
+        message: decisionIssueMessage('source_missing'),
+      },
+    ]);
   });
 
   it('the shape a stored run is read with leaves a Delay alone', () => {
