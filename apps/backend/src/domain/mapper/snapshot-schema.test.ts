@@ -602,10 +602,14 @@ describe('admittedSnapshotSchema: Delay steps', () => {
     expect(issuesOf({ nodes: [delayNode('wait', 'soon')], edges: [] })).toEqual([]);
   });
 
-  it('the shape passes an unknown key inside `delay`', () => {
+  it('the shape passes and keeps an unknown key inside `delay`', () => {
     const wait = { id: 'wait', data: { type: 'test/wait', properties: { delay: { after: '2d', note: 'kept' } } } };
 
     expect(admittedIssuesOf({ nodes: [wait], edges: [] })).toEqual([]);
+    expect(workflowSnapshotSchema.parse({ nodes: [wait], edges: [] }).nodes[0]?.data.properties?.['delay']).toEqual({
+      after: '2d',
+      note: 'kept',
+    });
   });
 
   it.each([
