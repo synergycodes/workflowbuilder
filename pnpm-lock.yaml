@@ -18,9 +18,6 @@ catalogs:
     '@phosphor-icons/react':
       specifier: ^2.1.10
       version: 2.1.10
-    '@temporalio/activity':
-      specifier: ^1.23.0
-      version: 1.23.0
     '@temporalio/client':
       specifier: ^1.23.0
       version: 1.23.0
