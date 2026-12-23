@@ -141,6 +141,25 @@ describe('the Delay properties panel', () => {
     expect(waitFor().value).toBe('90m');
   });
 
+  it('shows Wait for empty on a node saved with the old shape, and a period typed there restores `delay`', async () => {
+    act(() => {
+      useStore.setState((state) => ({
+        nodes: state.nodes.map((node) => ({
+          ...node,
+          data: { ...node.data, properties: { label: 'Delay', description: '', after: '2d' } },
+        })),
+      }));
+    });
+    await settle();
+    expect(storedDelay()).toBeUndefined();
+    expect(waitFor().value).toBe('');
+
+    commit(waitFor(), '2d');
+    await settle();
+
+    expect(storedDelay()).toEqual({ after: '2d' });
+  });
+
   it('marks the empty period of a new node, which publish refuses', () => {
     expect(waitFor().getAttribute('aria-invalid')).toBe('true');
   });
