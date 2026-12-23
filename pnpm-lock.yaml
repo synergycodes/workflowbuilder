@@ -227,7 +227,7 @@ importers:
         version: 3.0.102(zod@4.6.6)
       '@hono/node-server':
         specifier: ^2.1.6
-        version: 2.1.13(hono@4.13.24)
+        version: 2.1.13(hono@4.13.28)
       '@temporalio/client':
         specifier: 'catalog:'
         version: 1.23.0
@@ -256,8 +256,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@opentelemetry/api@1.9.0)(postgres@3.4.11)
       hono:
-        specifier: ^4.13.24
-        version: 4.13.24
+        specifier: ^4.13.26
+        version: 4.13.28
       postgres:
         specifier: ^3.4.11
         version: 3.4.11
@@ -6056,8 +6056,8 @@ packages:
     resolution: {integrity: sha512-EQfezRg0NCZGNlhlDR3Evrw1FVL2G3LhU7EgPoxufQKruNBSYA8MiRPHeWbU+36o+Fhel0wMwM+sLEiBAlNLJA==}
     engines: {node: '>=10.0.0'}
 
-  hono@4.13.24:
-    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -10877,9 +10877,9 @@ snapshots:
       protobufjs: 7.5.5
       yargs: 17.7.3
 
-  '@hono/node-server@2.1.13(hono@4.13.24)':
+  '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
-      hono: 4.13.24
+      hono: 4.13.28
 
   '@humanfs/core@0.19.1': {}
 
@@ -11382,7 +11382,7 @@ snapshots:
 
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(zod@4.6.6)':
     dependencies:
-      '@hono/node-server': 2.1.13(hono@4.13.24)
+      '@hono/node-server': 2.1.13(hono@4.13.28)
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
       content-type: 1.0.5
@@ -11392,7 +11392,7 @@ snapshots:
       eventsource-parser: 3.1.1
       express: 5.3.0
       express-rate-limit: 8.7.5(express@5.3.0)
-      hono: 4.13.24
+      hono: 4.13.28
       jose: 6.3.1
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.2
@@ -15325,7 +15325,7 @@ snapshots:
 
   heap-js@2.7.1: {}
 
-  hono@4.13.24: {}
+  hono@4.13.28: {}
 
   hookified@1.15.1: {}
 
