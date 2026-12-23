@@ -243,7 +243,7 @@ function backendResolveFlow({ steps, lines, declared }: Flow) {
     ...(declared === undefined ? {} : { proposalSourceNodeId: declared }),
   };
   const nodes = [
-    // The editor finds a Delay by its type, the backend by its field: the palette item's default data gives one the other.
+    // The backend finds a Delay by its field, so each Delay gets the palette item's default `delay`.
     ...Object.entries(steps).map(([id, type]) =>
       type === delayNodeType ? { id, type, delay: delayPaletteItem.defaultPropertiesData.delay } : { id, type },
     ),
