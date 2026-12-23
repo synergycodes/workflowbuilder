@@ -18,7 +18,7 @@ function edge(sourceNodeId: string, targetNodeId: string) {
 }
 
 function delay(id: string) {
-  return { id, type: 'ai-studio/delay' };
+  return { id, type: 'test/wait', delay: { after: '2d' } };
 }
 
 describe('resolveProposalSource', () => {
@@ -239,10 +239,10 @@ describe('resolveProposalSource', () => {
       });
     });
 
-    it('looks through no node of another type, whatever its name', () => {
+    it('looks through no node without `delay`, whatever its type is named', () => {
       const nodes = [
         { id: 'api', type: 'product/any' },
-        { id: 'delay', type: 'product/delay' },
+        { id: 'delay', type: 'test/delay' },
         { id: 'review', type: 'product/any', decisionRequest: request() },
       ];
 

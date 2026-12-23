@@ -14,7 +14,10 @@ function snapshotWithDelay(after: string) {
       { id: 'start', data: { type: 'ai-studio/trigger', isStartNode: true, properties: { label: 'Start' } } },
       {
         id: 'delay',
-        data: { type: delayPaletteItem.type, properties: { ...delayPaletteItem.defaultPropertiesData, after } },
+        data: {
+          type: delayPaletteItem.type,
+          properties: { ...delayPaletteItem.defaultPropertiesData, delay: { after } },
+        },
       },
     ],
     edges: [{ id: 'e1', source: 'start', target: 'delay' }],
@@ -35,14 +38,14 @@ describe('delayPaletteItem', () => {
     expect(delayPaletteItem.description).toBe('The run waits for a period, then continues');
     expect(aiStudioIcons).toHaveProperty(delayPaletteItem.icon);
     expect(nodeTemplates).not.toHaveProperty(delayNodeType);
-    expect(delayPaletteItem.defaultPropertiesData).toEqual({ label: 'Delay', description: '', after: '' });
+    expect(delayPaletteItem.defaultPropertiesData).toEqual({ label: 'Delay', description: '', delay: { after: '' } });
   });
 
   it('passes the publish rules once its period is written, and not before', () => {
     expect(admittedSnapshotSchema.safeParse(snapshotWithDelay('2d')).success).toBe(true);
     expect(admittedSnapshotSchema.safeParse(snapshotWithDelay('{{trigger.waitDays}}d')).success).toBe(true);
     expect(admittedSnapshotSchema.safeParse(snapshotWithDelay('')).error?.issues).toEqual([
-      expect.objectContaining({ path: ['nodes', 1, 'data', 'properties', 'after'] }),
+      expect.objectContaining({ path: ['nodes', 1, 'data', 'properties', 'delay', 'after'] }),
     ]);
   });
 });

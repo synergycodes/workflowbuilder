@@ -1,8 +1,8 @@
-import globals from 'globals';
 import pluginJs from '@eslint/js';
-import pluginTypescript from 'typescript-eslint';
-import pluginUnicorn from 'eslint-plugin-unicorn';
 import eslintConfigPrettier from 'eslint-config-prettier';
+import pluginUnicorn from 'eslint-plugin-unicorn';
+import globals from 'globals';
+import pluginTypescript from 'typescript-eslint';
 
 /** @type {import('eslint').Linter.RulesRecord} */
 const rules = {
@@ -33,6 +33,25 @@ const rules = {
   ],
 };
 
+const productNodeTypeMessage =
+  'A product node type name: find the node by data on it instead (apps/backend/decision-request.decision-log.md, decision 1).';
+
+// On everywhere, so a new workspace is covered; off only where AI Studio's own node types live. `\x2F` is `/`,
+// which esquery's regex syntax cannot escape.
+/** @type {import('eslint').Linter.Config} */
+const noProductNodeTypeNames = {
+  rules: {
+    'no-restricted-syntax': [
+      'error',
+      { selector: String.raw`Literal[value=/^ai-studio\x2F/]`, message: productNodeTypeMessage },
+      {
+        selector: String.raw`TemplateLiteral[quasis.0.value.cooked=/^ai-studio\x2F/]`,
+        message: productNodeTypeMessage,
+      },
+    ],
+  },
+};
+
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   { files: ['**/*.{ts}'] },
@@ -46,4 +65,6 @@ export default [
   {
     rules,
   },
+  noProductNodeTypeNames,
+  { files: ['apps/ai-studio/**'], rules: { 'no-restricted-syntax': 'off' } },
 ];

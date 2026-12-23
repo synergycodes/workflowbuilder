@@ -8,7 +8,7 @@ import {
   type WorkflowExecutionInput,
   runGraph,
 } from '@workflow-builder/execution-core';
-import type { WorkflowEdgeDefinition } from '@workflow-builder/types/workflow-execution/execution-model';
+import type { BaseNode, WorkflowEdgeDefinition } from '@workflow-builder/types/workflow-execution/execution-model';
 
 import type { DelayNode, TriggerNode, VisualizeNode } from '../domain/ai-studio-nodes';
 import { executeDelay } from './delay';
@@ -16,7 +16,7 @@ import { executeTrigger } from './trigger';
 import { executeVisualize } from './visualize';
 
 function delayNode(after?: string, id = 'delay-1'): DelayNode {
-  return { id, type: 'ai-studio/delay', config: after === undefined ? {} : { after } };
+  return { id, type: 'ai-studio/delay', config: {}, ...(after === undefined ? {} : { delay: { after } }) };
 }
 
 function context(triggerPayload: Record<string, unknown> = {}): ExecutionContext {
@@ -56,7 +56,16 @@ describe('executeDelay', () => {
     ['an empty one', ''],
     ['one that is not text', 2],
   ])('fails with deadline_invalid for %s', (_case, after) => {
-    expect(failureOf(delayNode(after as string)).code).toBe('deadline_invalid');
+    const error = failureOf(delayNode(after as string));
+
+    expect(error.code).toBe('deadline_invalid');
+    expect(error.message).toBe("Node 'delay-1' has an invalid period: it has none");
+  });
+
+  it('fails with deadline_invalid for a period left in `config`, which it never reads', () => {
+    const node = { id: 'delay-1', type: 'ai-studio/delay', config: { after: '2d' } } as unknown as DelayNode;
+
+    expect(failureOf(node).code).toBe('deadline_invalid');
   });
 
   it.each(['0', '-1d', 'soon', '2 d', '4000000d'])('fails with deadline_invalid for %j, naming it', (after) => {
@@ -90,7 +99,8 @@ describe('executeDelay', () => {
   });
 });
 
-type FlowNode = TriggerNode | DelayNode | VisualizeNode;
+type WaitNode = BaseNode & { type: 'test/wait'; config: Record<string, never> };
+type FlowNode = TriggerNode | DelayNode | WaitNode | VisualizeNode;
 
 function end(id: string): VisualizeNode {
   return { id, type: 'ai-studio/visualize', config: {} };
@@ -117,6 +127,7 @@ describe('a run with a Delay', () => {
   const registry = {
     'ai-studio/trigger': executeTrigger,
     'ai-studio/delay': executeDelay,
+    'test/wait': executeDelay,
     'ai-studio/visualize': executeVisualize,
   };
   const start: TriggerNode = { id: 'start', type: 'ai-studio/trigger', role: 'start', config: {} };
@@ -178,6 +189,26 @@ describe('a run with a Delay', () => {
     expect(await run).toMatchObject({ status: 'completed' });
     expect(typesOf('delay')).toEqual(['node_started', 'node_waiting', 'node_completed']);
     expect(payloadOf('delay', 'node_completed')).toEqual({ output: { resolvedBy: 'timer' } });
+    expect(typesOf('end')).toEqual(['node_started', 'node_completed']);
+  });
+
+  it('the reference executor registered under another type name waits for the period the node carries', async () => {
+    const wait: WaitNode = { id: 'wait', type: 'test/wait', config: {}, delay: { after: '90m' } };
+    const run = runGraph(
+      input([start, wait, end('end')], [line('start', 'wait'), line('wait', 'end')]),
+      runner,
+      events,
+    );
+    await vi.waitFor(() => expect(parked).toHaveLength(1));
+
+    expect(parked[0]).toEqual({
+      nodeId: 'wait',
+      deadline: { afterMs: 5_400_000, onExpiry: { output: { resolvedBy: 'timer' } } },
+    });
+
+    release();
+
+    expect(await run).toMatchObject({ status: 'completed' });
     expect(typesOf('end')).toEqual(['node_started', 'node_completed']);
   });
 

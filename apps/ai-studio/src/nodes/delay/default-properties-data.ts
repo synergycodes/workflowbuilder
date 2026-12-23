@@ -5,5 +5,5 @@ import type { DelaySchema } from './schema';
 export const defaultPropertiesData: NodeDataProperties<DelaySchema> = {
   label: 'Delay',
   description: '',
-  after: '',
+  delay: { after: '' },
 };

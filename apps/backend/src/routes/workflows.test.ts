@@ -430,13 +430,13 @@ function delaySnapshot(properties: Record<string, unknown>) {
   return {
     nodes: [
       { id: 'src', data: { type: 'product/any' } },
-      { id: 'wait', data: { type: 'ai-studio/delay', properties } },
+      { id: 'wait', data: { type: 'test/wait', properties } },
     ],
     edges: [{ id: 'e1', source: 'src', target: 'wait' }],
   };
 }
 
-const wrongPeriodDelaySnapshot = delaySnapshot({ after: 'soon' });
+const wrongPeriodDelaySnapshot = delaySnapshot({ delay: { after: 'soon' } });
 
 function decisionBehindDelaySnapshot({
   stepsInFront,
@@ -463,7 +463,7 @@ function decisionBehindDelaySnapshot({
     nodes: [
       { id: 'a', data: { type: 'product/any' } },
       { id: 'b', data: { type: 'product/any' } },
-      { id: 'wait', data: { type: 'ai-studio/delay', properties: { after: '2d' } } },
+      { id: 'wait', data: { type: 'test/wait', properties: { delay: { after: '2d' } } } },
       review,
     ],
     edges: [
@@ -615,7 +615,7 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
   });
 
   it('publishes and executes a Delay with a valid period', async () => {
-    const draftJson = delaySnapshot({ after: '2d' });
+    const draftJson = delaySnapshot({ delay: { after: '2d' } });
     databaseMock.select.mockReturnValue(chainResolving([{ ...fakeWorkflow, draftJson }]));
     databaseMock.update.mockReturnValue(chainResolving([{ ...fakeWorkflow, publishedJson: draftJson }]));
     captureExecuteInsert();
@@ -630,11 +630,11 @@ describe('createWorkflowsRoutes - snapshot validation on publish', () => {
   });
 
   it.each([
-    { domainCode: 'deadline_format', properties: { after: 'soon' }, at: ['after'] },
+    { domainCode: 'deadline_format', properties: { delay: { after: 'soon' } }, at: ['delay', 'after'] },
     {
       domainCode: 'delay_with_decision_request',
       properties: {
-        after: '2d',
+        delay: { after: '2d' },
         decisionRequest: { version: 1, actions: [approve], schema: { type: 'object', properties: {} } },
       },
       at: ['decisionRequest'],

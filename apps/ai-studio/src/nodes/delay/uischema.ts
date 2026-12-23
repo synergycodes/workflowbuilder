@@ -8,7 +8,7 @@ const scope = getScope<DelaySchema>;
 // A custom element: the `UISchema` union is closed (follow-up: uischema-custom-element-typing).
 const delayPeriodElement = {
   type: 'DelayPeriod',
-  scope: scope('properties.after'),
+  scope: scope('properties.delay.properties.after'),
   label: 'Wait for',
 } as unknown as UISchema;
 

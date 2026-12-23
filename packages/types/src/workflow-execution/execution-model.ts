@@ -1,4 +1,5 @@
 import type { DecisionRequest } from './decision-request';
+import type { NodeDelay } from './node-delay';
 
 // Runner-level decision applied when a node throws.
 // `fail` aborts the whole execution (default); `continue` absorbs the error into
@@ -32,6 +33,12 @@ export type BaseNode = {
    * a run stops where a node's executor returns a waiting result.
    */
   decisionRequest?: DecisionRequest;
+  /**
+   * Marks a step that waits for `after` with nobody acting on it, then passes the run on
+   * unchanged, so a decision step behind it judges the step in front. Present or absent, never
+   * `null`. The runner does not read it: the node's executor returns the waiting result.
+   */
+  delay?: NodeDelay;
   role?: NodeRole;
 };
 

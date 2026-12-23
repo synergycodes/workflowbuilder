@@ -149,7 +149,7 @@ describe('refundReviewFlow', () => {
     const delay = nodeById('delay-1');
 
     expect(delay.data.type).toBe(delayNodeType);
-    expect(delay.data.properties['after']).toBe(FOLLOW_UP_DELAY);
+    expect(delay.data.properties['delay']).toEqual({ after: FOLLOW_UP_DELAY });
     expect(sourcesOf('delay-1')).toEqual([['send-1', 'source']]);
     expect(sourcesOf('follow-up-1')).toEqual([['delay-1', 'source']]);
     expect(sourcesOf('follow-up-view-1')).toEqual([['follow-up-1', 'source']]);
