@@ -1,4 +1,4 @@
-import base, { noProductNodeTypeNames } from '../../eslint.config.mjs';
+import base from '../../eslint.config.mjs';
 
 // Reached for by package name, the private workspace packages survive as bare imports
 // into the emitted .d.ts — and they are not on npm, so consumers get broken types
@@ -12,7 +12,6 @@ const noBarePrivatePackages = {
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   ...base,
-  noProductNodeTypeNames,
   {
     files: ['src/**/*.ts', 'test/**/*.ts'],
     rules: {

@@ -36,10 +36,10 @@ const rules = {
 const productNodeTypeMessage =
   'A product node type name: find the node by data on it instead (apps/backend/decision-request.decision-log.md, decision 1).';
 
-// Applied by the backend and every package, which know no product's node types. `\x2F` is `/`, which esquery's
-// regex syntax cannot escape.
+// On everywhere, so a new workspace is covered; off only where AI Studio's own node types live. `\x2F` is `/`,
+// which esquery's regex syntax cannot escape.
 /** @type {import('eslint').Linter.Config} */
-export const noProductNodeTypeNames = {
+const noProductNodeTypeNames = {
   rules: {
     'no-restricted-syntax': [
       'error',
@@ -65,4 +65,6 @@ export default [
   {
     rules,
   },
+  noProductNodeTypeNames,
+  { files: ['apps/ai-studio/**'], rules: { 'no-restricted-syntax': 'off' } },
 ];

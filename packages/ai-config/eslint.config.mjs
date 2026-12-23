@@ -1,3 +1,1 @@
-import base, { noProductNodeTypeNames } from '../../eslint.config.mjs';
-
-export default [...base, noProductNodeTypeNames];
+export { default } from '../../eslint.config.mjs';

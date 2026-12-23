@@ -1,7 +1,7 @@
 import globals from 'globals';
 import { readFileSync } from 'node:fs';
 
-import rootConfig, { noProductNodeTypeNames } from '../../eslint.config.mjs';
+import rootConfig from '../../eslint.config.mjs';
 
 // The tools are named search_docs / get_doc, so the package keeps "doc" and "docs" in identifiers and file names.
 const allowList = {
@@ -30,7 +30,6 @@ const buildTimeModules = ['load-docs', 'chunk', 'clean-mdx', 'css-variables', 'l
 
 export default [
   ...rootConfig,
-  noProductNodeTypeNames,
   { files: ['**/*.ts'], languageOptions: { globals: globals.node } },
   { rules: { 'unicorn/prevent-abbreviations': ['error', { allowList }] } },
   {
