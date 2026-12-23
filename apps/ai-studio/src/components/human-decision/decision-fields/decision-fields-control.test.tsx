@@ -116,7 +116,7 @@ function delay(id: string): WorkflowBuilderNode {
     position: { x: 0, y: 0 },
     data: {
       segments: [],
-      properties: { ...delayPaletteItem.defaultPropertiesData, after: '2d' },
+      properties: { ...delayPaletteItem.defaultPropertiesData, delay: { after: '2d' } },
       type: delayPaletteItem.type,
       icon: delayPaletteItem.icon,
     },
