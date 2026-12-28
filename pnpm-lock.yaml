@@ -114,8 +114,8 @@ importers:
         specifier: ^16.0.0
         version: 16.0.0
       postcss:
-        specifier: ^8.5.34
-        version: 8.5.34
+        specifier: ^8.5.35
+        version: 8.5.35
       postcss-value-parser:
         specifier: ^4.2.0
         version: 4.2.0
@@ -473,7 +473,7 @@ importers:
         version: 1.65.2
       '@temporalio/testing':
         specifier: 'catalog:'
-        version: 1.23.0(postcss@8.5.34)
+        version: 1.23.0(postcss@8.5.35)
       '@types/node':
         specifier: ^22.12.0
         version: 22.12.0
@@ -491,7 +491,7 @@ importers:
         version: 1.23.0
       '@temporalio/worker':
         specifier: 'catalog:'
-        version: 1.23.0(postcss@8.5.34)(tslib@2.9.1)
+        version: 1.23.0(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/workflow':
         specifier: 'catalog:'
         version: 1.23.0
@@ -742,10 +742,10 @@ importers:
         version: 1.23.0
       '@temporalio/testing':
         specifier: 'catalog:'
-        version: 1.23.0(esbuild@0.27.3)(postcss@8.5.34)(tslib@2.9.1)
+        version: 1.23.0(esbuild@0.27.3)(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/worker':
         specifier: 'catalog:'
-        version: 1.23.0(esbuild@0.27.3)(postcss@8.5.34)(tslib@2.9.1)
+        version: 1.23.0(esbuild@0.27.3)(postcss@8.5.35)(tslib@2.9.1)
       '@types/node':
         specifier: ^22.12.0
         version: 22.12.0
@@ -757,7 +757,7 @@ importers:
         version: link:../types
       tsup:
         specifier: ^8.3.5
-        version: 8.5.1(@microsoft/api-extractor@7.58.7(@types/node@22.12.0))(@swc/core@1.15.26)(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@5.6.3)(yaml@2.9.1)
+        version: 8.5.1(@microsoft/api-extractor@7.58.7(@types/node@22.12.0))(@swc/core@1.15.26)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.15)(typescript@5.6.3)(yaml@2.9.1)
       typescript:
         specifier: ~5.6.3
         version: 5.6.3
@@ -772,10 +772,10 @@ importers:
         version: 1.23.0
       '@temporalio/testing':
         specifier: 'catalog:'
-        version: 1.23.0(postcss@8.5.34)(tslib@2.9.1)
+        version: 1.23.0(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/worker':
         specifier: 'catalog:'
-        version: 1.23.0(postcss@8.5.34)(tslib@2.9.1)
+        version: 1.23.0(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/workflow':
         specifier: 'catalog:'
         version: 1.23.0
@@ -786,8 +786,8 @@ importers:
         specifier: ^1.3.14
         version: 1.3.14
       node-forge:
-        specifier: ^1.4.4
-        version: 1.4.4
+        specifier: ^1.4.5
+        version: 1.4.5
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.0)(@types/node@22.12.0)(jsdom@26.0.0)(vite@6.4.6(@types/node@22.12.0)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -826,8 +826,8 @@ importers:
         version: 8.5.9(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
       '@csstools/selector-specificity':
-        specifier: ^6.0.0
-        version: 6.0.0(postcss-selector-parser@7.2.1)
+        specifier: ^6.0.1
+        version: 6.0.1(postcss-selector-parser@7.2.1)
       '@fontsource/inter':
         specifier: ^5.3.2
         version: 5.3.2
@@ -859,8 +859,8 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0(eslint@9.39.5(jiti@2.7.0))
       postcss:
-        specifier: ^8.5.34
-        version: 8.5.34
+        specifier: ^8.5.35
+        version: 8.5.35
       postcss-selector-parser:
         specifier: ^7.1.6
         version: 7.2.1
@@ -1523,8 +1523,8 @@ packages:
     peerDependencies:
       postcss-selector-parser: ^7.1.1
 
-  '@csstools/selector-specificity@6.0.0':
-    resolution: {integrity: sha512-4sSgl78OtOXEX/2d++8A83zHNTgwCJMaR24FvsYL7Uf/VS8HZk9PTwR51elTbGqMuwH3szLvvOXEaVnqn0Z3zA==}
+  '@csstools/selector-specificity@6.0.1':
+    resolution: {integrity: sha512-MBuqFIIvqk4S593MGAskTkPpEUUzZNvGzh8mMxEwl3oHwjQlXmqHEDxNbN3Y0Tsh+xjmem4GZjeg7I0qkwBivg==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       postcss-selector-parser: ^7.1.1
@@ -7186,8 +7186,8 @@ packages:
   node-fetch-native@1.6.7:
     resolution: {integrity: sha512-g9yhqoedzIUm0nTnTqAQvueMPVOuIY16bqgAJJC8XOOubYFNwz6IER9qs0Gq2Xd0+CecCKFjtdDTMA4u4xG06Q==}
 
-  node-forge@1.4.4:
-    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
+  node-forge@1.4.5:
+    resolution: {integrity: sha512-z5BfO63F15VDXH2JaidFCClCyILPNIKoy1IewBTLXecAmQGNsSGbepQR+jOpam3QXvs94vj1VP6j6i4QtOojmA==}
     engines: {node: '>= 6.13.0'}
 
   node-mock-http@1.0.4:
@@ -7566,6 +7566,10 @@ packages:
 
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
+    engines: {node: ^10 || ^12 || >=14}
+
+  postcss@8.5.35:
+    resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
     engines: {node: ^10 || ^12 || >=14}
 
   postcss@8.5.6:
@@ -10336,7 +10340,7 @@ snapshots:
     dependencies:
       postcss-selector-parser: 7.2.1
 
-  '@csstools/selector-specificity@6.0.0(postcss-selector-parser@7.2.1)':
+  '@csstools/selector-specificity@6.0.1(postcss-selector-parser@7.2.1)':
     dependencies:
       postcss-selector-parser: 7.2.1
 
@@ -10818,8 +10822,8 @@ snapshots:
       hast-util-to-html: 9.0.5
       hast-util-to-text: 4.0.2
       hastscript: 9.0.3
-      postcss: 8.5.34
-      postcss-nested: 6.2.0(postcss@8.5.34)
+      postcss: 8.5.35
+      postcss-nested: 6.2.0(postcss@8.5.35)
       unist-util-visit: 5.2.0
       unist-util-visit-parents: 6.1.0
 
@@ -11982,14 +11986,14 @@ snapshots:
       long: 5.3.2
       protobufjs: 8.8.0
 
-  '@temporalio/testing@1.23.0(esbuild@0.27.3)(postcss@8.5.34)(tslib@2.9.1)':
+  '@temporalio/testing@1.23.0(esbuild@0.27.3)(postcss@8.5.35)(tslib@2.9.1)':
     dependencies:
       '@temporalio/activity': 1.23.0
       '@temporalio/client': 1.23.0
       '@temporalio/common': 1.23.0
       '@temporalio/core-bridge': 1.23.0
       '@temporalio/proto': 1.23.0
-      '@temporalio/worker': 1.23.0(esbuild@0.27.3)(postcss@8.5.34)(tslib@2.9.1)
+      '@temporalio/worker': 1.23.0(esbuild@0.27.3)(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/workflow': 1.23.0
     transitivePeerDependencies:
       - '@minify-html/node'
@@ -12007,14 +12011,14 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/testing@1.23.0(postcss@8.5.34)':
+  '@temporalio/testing@1.23.0(postcss@8.5.35)':
     dependencies:
       '@temporalio/activity': 1.23.0
       '@temporalio/client': 1.23.0
       '@temporalio/common': 1.23.0
       '@temporalio/core-bridge': 1.23.0
       '@temporalio/proto': 1.23.0
-      '@temporalio/worker': 1.23.0(postcss@8.5.34)
+      '@temporalio/worker': 1.23.0(postcss@8.5.35)
       '@temporalio/workflow': 1.23.0
     transitivePeerDependencies:
       - '@minify-html/node'
@@ -12032,14 +12036,14 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/testing@1.23.0(postcss@8.5.34)(tslib@2.9.1)':
+  '@temporalio/testing@1.23.0(postcss@8.5.35)(tslib@2.9.1)':
     dependencies:
       '@temporalio/activity': 1.23.0
       '@temporalio/client': 1.23.0
       '@temporalio/common': 1.23.0
       '@temporalio/core-bridge': 1.23.0
       '@temporalio/proto': 1.23.0
-      '@temporalio/worker': 1.23.0(postcss@8.5.34)(tslib@2.9.1)
+      '@temporalio/worker': 1.23.0(postcss@8.5.35)(tslib@2.9.1)
       '@temporalio/workflow': 1.23.0
     transitivePeerDependencies:
       - '@minify-html/node'
@@ -12057,7 +12061,7 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/worker@1.23.0(esbuild@0.27.3)(postcss@8.5.34)(tslib@2.9.1)':
+  '@temporalio/worker@1.23.0(esbuild@0.27.3)(postcss@8.5.35)(tslib@2.9.1)':
     dependencies:
       '@grpc/grpc-js': 1.14.3
       '@swc/core': 1.15.26
@@ -12074,11 +12078,11 @@ snapshots:
       protobufjs: 8.8.0
       rxjs: 7.8.1
       source-map: 0.7.6
-      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34))
+      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35))
       supports-color: 8.1.1
-      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34))
+      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35))
       unionfs: 4.6.0
-      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/css'
@@ -12095,7 +12099,7 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/worker@1.23.0(postcss@8.5.34)':
+  '@temporalio/worker@1.23.0(postcss@8.5.35)':
     dependencies:
       '@grpc/grpc-js': 1.14.3
       '@swc/core': 1.15.26
@@ -12112,11 +12116,11 @@ snapshots:
       protobufjs: 8.8.0
       rxjs: 7.8.1
       source-map: 0.7.6
-      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34))
+      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35))
       supports-color: 8.1.1
-      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34))
+      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35))
       unionfs: 4.6.0
-      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.35)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/css'
@@ -12133,7 +12137,7 @@ snapshots:
       - uglify-js
       - webpack-cli
 
-  '@temporalio/worker@1.23.0(postcss@8.5.34)(tslib@2.9.1)':
+  '@temporalio/worker@1.23.0(postcss@8.5.35)(tslib@2.9.1)':
     dependencies:
       '@grpc/grpc-js': 1.14.3
       '@swc/core': 1.15.26
@@ -12150,11 +12154,11 @@ snapshots:
       protobufjs: 8.8.0
       rxjs: 7.8.1
       source-map: 0.7.6
-      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34))
+      source-map-loader: 5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35))
       supports-color: 8.1.1
-      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34))
+      swc-loader: 0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35))
       unionfs: 4.6.0
-      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.35)
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/css'
@@ -16709,28 +16713,28 @@ snapshots:
 
   minimist@1.2.8: {}
 
-  minimizer-webpack-plugin@5.8.0(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)):
+  minimizer-webpack-plugin@5.8.0(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       terser: 5.51.2
-      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)
     optionalDependencies:
       '@swc/core': 1.15.26
       esbuild: 0.27.3
-      postcss: 8.5.34
+      postcss: 8.5.35
 
-  minimizer-webpack-plugin@5.8.0(@swc/core@1.15.26)(postcss@8.5.34)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34)):
+  minimizer-webpack-plugin@5.8.0(@swc/core@1.15.26)(postcss@8.5.35)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35)):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       terser: 5.51.2
-      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.35)
     optionalDependencies:
       '@swc/core': 1.15.26
-      postcss: 8.5.34
+      postcss: 8.5.35
 
   minipass@7.1.3: {}
 
@@ -16805,7 +16809,7 @@ snapshots:
 
   node-fetch-native@1.6.7: {}
 
-  node-forge@1.4.4: {}
+  node-forge@1.4.5: {}
 
   node-mock-http@1.0.4: {}
 
@@ -17149,23 +17153,23 @@ snapshots:
     dependencies:
       postcss-value-parser: 3.3.1
 
-  postcss-load-config@6.0.1(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(yaml@2.9.1):
+  postcss-load-config@6.0.1(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       lilconfig: 3.1.3
     optionalDependencies:
       jiti: 2.7.0
-      postcss: 8.5.34
+      postcss: 8.5.35
       tsx: 4.23.15
       yaml: 2.9.1
 
-  postcss-nested@6.2.0(postcss@8.5.34):
+  postcss-nested@6.2.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
       postcss-selector-parser: 6.1.6
 
-  postcss-safe-parser@7.1.0(postcss@8.5.34):
+  postcss-safe-parser@7.1.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.34
+      postcss: 8.5.35
 
   postcss-selector-parser@6.1.6:
     dependencies:
@@ -17185,6 +17189,12 @@ snapshots:
   postcss-value-parser@4.2.0: {}
 
   postcss@8.5.34:
+    dependencies:
+      nanoid: 3.3.20
+      picocolors: 1.1.1
+      source-map-js: 1.3.0
+
+  postcss@8.5.35:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
@@ -18106,17 +18116,17 @@ snapshots:
 
   source-map-js@1.3.0: {}
 
-  source-map-loader@5.0.0(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)):
+  source-map-loader@5.0.0(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)):
     dependencies:
       iconv-lite: 0.6.3
       source-map-js: 1.2.1
-      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)
 
-  source-map-loader@5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34)):
+  source-map-loader@5.0.0(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35)):
     dependencies:
       iconv-lite: 0.6.3
       source-map-js: 1.2.1
-      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.35)
 
   source-map-support@0.5.21:
     dependencies:
@@ -18326,7 +18336,7 @@ snapshots:
       '@csstools/css-tokenizer': 4.0.0
       '@csstools/media-query-list-parser': 5.0.0(@csstools/css-parser-algorithms@4.0.0(@csstools/css-tokenizer@4.0.0))(@csstools/css-tokenizer@4.0.0)
       '@csstools/selector-resolve-nested': 4.0.1(postcss-selector-parser@7.2.1)
-      '@csstools/selector-specificity': 6.0.0(postcss-selector-parser@7.2.1)
+      '@csstools/selector-specificity': 6.0.1(postcss-selector-parser@7.2.1)
       colord: 2.10.0
       cosmiconfig: 9.0.2(typescript@5.6.3)
       css-functions-list: 3.3.3
@@ -18346,8 +18356,8 @@ snapshots:
       micromatch: 4.0.8
       normalize-path: 3.0.0
       picocolors: 1.1.1
-      postcss: 8.5.34
-      postcss-safe-parser: 7.1.0(postcss@8.5.34)
+      postcss: 8.5.35
+      postcss-safe-parser: 7.1.0(postcss@8.5.35)
       postcss-selector-parser: 7.2.1
       postcss-value-parser: 4.2.0
       string-width: 8.2.2
@@ -18419,17 +18429,17 @@ snapshots:
       picocolors: 1.1.1
       sax: 1.6.1
 
-  swc-loader@0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)):
+  swc-loader@0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)):
     dependencies:
       '@swc/core': 1.15.26
       '@swc/counter': 0.1.3
-      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)
 
-  swc-loader@0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34)):
+  swc-loader@0.2.7(@swc/core@1.15.26)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35)):
     dependencies:
       '@swc/core': 1.15.26
       '@swc/counter': 0.1.3
-      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.34)
+      webpack: 5.110.1(@swc/core@1.15.26)(postcss@8.5.35)
 
   symbol-tree@3.2.4: {}
 
@@ -18553,7 +18563,7 @@ snapshots:
 
   tslib@2.9.1: {}
 
-  tsup@8.5.1(@microsoft/api-extractor@7.58.7(@types/node@22.12.0))(@swc/core@1.15.26)(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@5.6.3)(yaml@2.9.1):
+  tsup@8.5.1(@microsoft/api-extractor@7.58.7(@types/node@22.12.0))(@swc/core@1.15.26)(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.15)(typescript@5.6.3)(yaml@2.9.1):
     dependencies:
       bundle-require: 5.1.0(esbuild@0.27.3)
       cac: 6.7.14
@@ -18564,7 +18574,7 @@ snapshots:
       fix-dts-default-cjs-exports: 1.0.1
       joycon: 3.1.1
       picocolors: 1.1.1
-      postcss-load-config: 6.0.1(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(yaml@2.9.1)
+      postcss-load-config: 6.0.1(jiti@2.7.0)(postcss@8.5.35)(tsx@4.23.15)(yaml@2.9.1)
       resolve-from: 5.0.0
       rollup: 4.57.1
       source-map: 0.7.6
@@ -18575,7 +18585,7 @@ snapshots:
     optionalDependencies:
       '@microsoft/api-extractor': 7.58.7(@types/node@22.12.0)
       '@swc/core': 1.15.26
-      postcss: 8.5.34
+      postcss: 8.5.35
       typescript: 5.6.3
     transitivePeerDependencies:
       - jiti
@@ -19147,7 +19157,7 @@ snapshots:
 
   webpack-sources@3.5.1: {}
 
-  webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34):
+  webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35):
     dependencies:
       '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
@@ -19162,7 +19172,7 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.11
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.8.0(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.34))
+      minimizer-webpack-plugin: 5.8.0(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35)(webpack@5.110.1(@swc/core@1.15.26)(esbuild@0.27.3)(postcss@8.5.35))
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
@@ -19182,7 +19192,7 @@ snapshots:
       - postcss
       - uglify-js
 
-  webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34):
+  webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35):
     dependencies:
       '@types/estree': 1.0.11
       '@types/json-schema': 7.0.15
@@ -19197,7 +19207,7 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.11
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.8.0(@swc/core@1.15.26)(postcss@8.5.34)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.34))
+      minimizer-webpack-plugin: 5.8.0(@swc/core@1.15.26)(postcss@8.5.35)(webpack@5.110.1(@swc/core@1.15.26)(postcss@8.5.35))
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
