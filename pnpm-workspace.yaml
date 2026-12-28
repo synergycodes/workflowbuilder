@@ -14,7 +14,7 @@ catalog:
   # the SAME version — a mismatch throws React error #527. A caret let `react`
   # drift to a newer 19.x than `react-dom` and broke the app. Bump both together.
   'react': 19.3.1
-  '@types/react': 19.3.3
+  '@types/react': 19.3.4
   'react-dom': 19.3.1
   # Must match react - bump together.
   'react-is': 19.3.1
