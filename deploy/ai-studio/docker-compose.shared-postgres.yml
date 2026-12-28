@@ -1,0 +1,49 @@
+# Demo VM only: both Postgres containers give way to the Postgres running on the host, which
+# the VM shares between its stacks. Applied last, through COMPOSE_FILE in .env:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.shared-postgres.yml
+#
+# The roles, the three databases and pg_hba are set up on the host beforehand; nothing here
+# creates them. Needs Compose 2.24.4 or later (`!reset`, `!override`).
+
+x-host-postgres: &host-postgres
+  - 'host.docker.internal:host-gateway'
+
+services:
+  app-db: !reset null
+  temporal-db: !reset null
+
+  temporal:
+    depends_on: !reset null
+    extra_hosts: *host-postgres
+    environment:
+      POSTGRES_SEEDS: host.docker.internal
+      POSTGRES_USER: ai_studio_temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:?set TEMPORAL_DB_PASSWORD}
+      DBNAME: ai_studio_temporal
+      VISIBILITY_DBNAME: ai_studio_temporal_visibility
+      # the role owns its databases but may not create any
+      SKIP_DB_CREATE: 'true'
+
+  backend:
+    depends_on: !override
+      temporal:
+        condition: service_started
+    extra_hosts: *host-postgres
+    environment:
+      DATABASE_URL: postgresql://ai_studio_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@host.docker.internal:5432/ai_studio
+
+  worker:
+    depends_on: !override
+      temporal:
+        condition: service_started
+      # backend healthy = migrations applied
+      backend:
+        condition: service_healthy
+    extra_hosts: *host-postgres
+    environment:
+      DATABASE_URL: postgresql://ai_studio_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@host.docker.internal:5432/ai_studio
+
+volumes:
+  app-db-data: !reset null
+  temporal-db-data: !reset null

@@ -167,8 +167,7 @@ jobs:
 
       # The VM runs the repo's compose files, shipped here on every deploy (base64,
       # so the script stays free of quoting). Compose is run from the project
-      # directory, not with -f: that is what applies docker-compose.override.yml
-      # by default.
+      # directory, not with -f: COMPOSE_FILE in .env names the files to apply.
       #
       # .env is generated in full from the repo secrets/vars on every deploy,
       # so nothing on the VM is edited by hand. It holds the image tags too: an
@@ -193,6 +192,9 @@ jobs:
           # that nginx proxies to localhost, and a request that reaches `web` around it
           # is an entry short and picks its own rate-limit bucket
           WEB_BIND: ${{ vars.WEB_BIND || '127.0.0.1' }}
+          # which compose files the VM applies. Set together with AI_STUDIO_VM_NAME: a host with
+          # a shared Postgres adds docker-compose.shared-postgres.yml
+          COMPOSE_FILE: ${{ vars.AI_STUDIO_COMPOSE_FILE || 'docker-compose.yml:docker-compose.override.yml' }}
         run: |
           # the databases keep the password they were created with — an empty one
           # would fall back to the compose default and lock the apps out
@@ -200,17 +202,20 @@ jobs:
           # .env is generated in full on every deploy; single quotes keep values literal
           ENV_B64=$(for k in AI_API_KEY AI_BASE_URL AI_MODEL TAVILY_API_KEY \
                 RATE_LIMIT_EXECUTE_PER_MINUTE RATE_LIMIT_EXECUTE_PER_DAY TRUST_PROXY WEB_BIND \
-                APP_DB_PASSWORD TEMPORAL_DB_PASSWORD; do
+                APP_DB_PASSWORD TEMPORAL_DB_PASSWORD COMPOSE_FILE; do
               printf "%s='%s'\n" "$k" "${!k}"
             done | cat - <(printf "RUNTIME_IMAGE='%s'\nWEB_IMAGE='%s'\n" "$IMAGE-runtime" "$IMAGE-web") | base64 -w0)
           COMPOSE_B64=$(base64 -w0 deploy/ai-studio/docker-compose.yml)
           OVERRIDE_B64=$(base64 -w0 deploy/ai-studio/docker-compose.override.yml)
+          SHARED_POSTGRES_B64=$(base64 -w0 deploy/ai-studio/docker-compose.shared-postgres.yml)
           SCRIPT=$(cat <<EOF
           set -e
           cd /app/ai-studio
           echo "$COMPOSE_B64" | base64 -d > docker-compose.yml
           echo "$OVERRIDE_B64" | base64 -d > docker-compose.override.yml
+          echo "$SHARED_POSTGRES_B64" | base64 -d > docker-compose.shared-postgres.yml
           (umask 077; echo "$ENV_B64" | base64 -d > .env)
+          az login --identity --output none
           az acr login --name ${{ vars.AZURE_REGISTRY_NAME }}
           docker compose pull
           docker compose up -d --no-build --force-recreate --remove-orphans
