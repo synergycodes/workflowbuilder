@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@ai-sdk/openai-compatible':
-      specifier: ^3.0.102
-      version: 3.0.102
+      specifier: ^3.0.110
+      version: 3.0.110
     '@base-ui/react':
       specifier: 1.9.0
       version: 1.9.0
@@ -46,8 +46,8 @@ catalogs:
       specifier: 12.12.1
       version: 12.12.1
     ai:
-      specifier: ^7.1.3
-      version: 7.1.3
+      specifier: ^7.1.16
+      version: 7.1.16
     ajv:
       specifier: ^8.20.0
       version: 8.20.0
@@ -224,7 +224,7 @@ importers:
     dependencies:
       '@ai-sdk/openai-compatible':
         specifier: 'catalog:'
-        version: 3.0.102(zod@4.6.6)
+        version: 3.0.110(zod@4.6.6)
       '@hono/node-server':
         specifier: ^2.1.6
         version: 2.1.13(hono@4.13.24)
@@ -248,7 +248,7 @@ importers:
         version: link:../../packages/temporal
       ai:
         specifier: 'catalog:'
-        version: 7.1.3(zod@4.6.6)
+        version: 7.1.16(zod@4.6.6)
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -485,7 +485,7 @@ importers:
     dependencies:
       '@ai-sdk/openai-compatible':
         specifier: 'catalog:'
-        version: 3.0.102(zod@4.6.6)
+        version: 3.0.110(zod@4.6.6)
       '@temporalio/plugin':
         specifier: 'catalog:'
         version: 1.23.0
@@ -512,7 +512,7 @@ importers:
         version: link:../../packages/temporal
       ai:
         specifier: 'catalog:'
-        version: 7.1.3(zod@4.6.6)
+        version: 7.1.16(zod@4.6.6)
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -903,26 +903,26 @@ importers:
 
 packages:
 
-  '@ai-sdk/gateway@4.0.165':
-    resolution: {integrity: sha512-TSyR9i5clRBl2YWccwtfmyXaF89hwiy18lYXc491eWXuadEfqctdoBlPQlX/n9bVrR1zxIuDRFkA87Ul0cXBTw==}
+  '@ai-sdk/gateway@4.0.177':
+    resolution: {integrity: sha512-YAaawxERJ0VmMbvO7uXuRDSK7Eqq2KHprJ4TpHCjOvJmUeO32LbhLGz+751zb/CAbg+ZPic0JFiO1rFXg9kWQw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/openai-compatible@3.0.102':
-    resolution: {integrity: sha512-kgofyQEXlth/GIgDKKMRM/zTFllnliVv3aDuj2T6jLyqA4ptUdBoMlNAcv6uxD/91Ed8wObXQg1ey4BnnXOi8g==}
+  '@ai-sdk/openai-compatible@3.0.110':
+    resolution: {integrity: sha512-JmfNlIOGh4oeqTPdtu3ihybjso/42KMzUKxk5AZtT4RBSzvR7W2CX1ezlDVFtLvGCgDSvZqoU3sRmy0BK0tqzA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider-utils@5.0.90':
-    resolution: {integrity: sha512-09F//dlAwT+ButDMb4zRastvb1UOsTpZJqF8vlN4OSif12/nib624vhfGFrVqvsVeCBKAXkLYtYckEHXI/TqYQ==}
+  '@ai-sdk/provider-utils@5.0.97':
+    resolution: {integrity: sha512-SUBX9+v7SZf1M10u0SwppsEMxe9AMlD4pMlWwDrIjO8IMSuZ5z2ka+oEIXPBL4kVkJdjmIofWBcqOaloptkqIQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider@4.0.40':
-    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
+  '@ai-sdk/provider@4.0.43':
+    resolution: {integrity: sha512-DjOYOdZ3dzi5aexmgNpea2TXVOCFqgnfpMmOovSzo8QOXwVLHI4PiG6Xm6YPL283bcPzJ/lfv1QTtdD0HnzTmg==}
     engines: {node: '>=22'}
 
   '@ampproject/remapping@2.3.0':
@@ -3923,9 +3923,16 @@ packages:
   '@upsetjs/venn.js@2.0.0':
     resolution: {integrity: sha512-WbBhLrooyePuQ1VZxrJjtLvTc4NVfpOyKx0sKqioq9bX1C1m7Jgykkn8gLrtwumBioXIqam8DLxp88Adbue6Hw==}
 
-  '@vercel/oidc@3.2.0':
-    resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
-    engines: {node: '>= 20'}
+  '@vercel/cli-config@0.6.1':
+    resolution: {integrity: sha512-2hW9CjHi0Ry+94F6BKIqVJg3s5X9Pe80AOHns3lNHaM3R/GLh5xVsOi0sY2uo97Vd6F50OmKaYKYt12BdMF5Ww==}
+
+  '@vercel/cli-exec@2.0.2':
+    resolution: {integrity: sha512-aHF6cO0yruJlX3qAQ3PvPMmOE089gIeWCMFmfqSXOpFPtBaHkh8Tdf2+k7dFDW8qzjWNpG9i7vFNrsYO2m8ywA==}
+    engines: {node: '>= 22'}
+
+  '@vercel/oidc@6.0.4':
+    resolution: {integrity: sha512-hB5/ECra9GkJ4hVlw4aAglLe5B6HTMBcRAJqGUmWD3SoEuSksrKwjajAmnWguNPxMMioMuXN2H6rFlahV4AcaQ==}
+    engines: {node: '>= 22'}
 
   '@vitejs/plugin-react@4.3.4':
     resolution: {integrity: sha512-SCCPBJtYLdE8PX/7ZQAs1QAZ8Jqwih+0VBLum1EGqmCCQal+MIUqLCzj3ZUy8ufbC0cAM4LRlSTm7IQJwWT4ug==}
@@ -4138,8 +4145,8 @@ packages:
     resolution: {integrity: sha512-jRR5wdylq8CkOe6hei19GGZnxM6rBGwFl3Bg0YItGDimvjGtAvdZk4Pu6Cl4u4Igsws4a1fd1Vq3ezrhn4KmFw==}
     engines: {node: '>= 14'}
 
-  ai@7.1.3:
-    resolution: {integrity: sha512-xeSf2U5M50jpQ1DDQB2B9VHqjaJRoJLO/FYTFtNz5sNNSqDGSZnNYCrqQSFs6SRV9aCXemGH9qK9aZCGgka3Aw==}
+  ai@7.1.16:
+    resolution: {integrity: sha512-Ly2pQqRTezyn0zHYhcq6DzSUYjO72fBWf0Bb+N5xk5FG5CfSnFBdgmJzEYudPLeT0G/AgWc6gNBYSK2jFX5Hng==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -5619,6 +5626,10 @@ packages:
     resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
     engines: {node: '>=18.0.0'}
 
+  execa@5.1.1:
+    resolution: {integrity: sha512-8uSpZZocAZRBAPIEINJj3Lo9HyGitllczc27Eh5YYojjMFMn8yHMDMaUHE2Jqfq05D/wucwI4JGURyXt1vchyg==}
+    engines: {node: '>=10'}
+
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -5848,6 +5859,10 @@ packages:
   get-proto@1.0.1:
     resolution: {integrity: sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==}
     engines: {node: '>= 0.4'}
+
+  get-stream@6.0.1:
+    resolution: {integrity: sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==}
+    engines: {node: '>=10'}
 
   get-symbol-description@1.1.0:
     resolution: {integrity: sha512-w9UMqWwJxHNOvoNzSJ2oPF5wvYcvP7jUvYzhp67yEhTi17ZDBBC1z9pTdGuzjD+EFIqLSYRweZjqfiPzQ06Ebg==}
@@ -6118,6 +6133,10 @@ packages:
   human-id@4.2.2:
     resolution: {integrity: sha512-Z+8unD6em/MJwyrkWQ2M3wygRGI1+MztbutiNwk1DCuEPXOZRWGjtcMPZYP1exY9iNZMhd7ZOSMQSo9WYtiQRw==}
     hasBin: true
+
+  human-signals@2.1.0:
+    resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
+    engines: {node: '>=10.17.0'}
 
   husky@9.1.7:
     resolution: {integrity: sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==}
@@ -6410,6 +6429,10 @@ packages:
   is-shared-array-buffer@1.0.4:
     resolution: {integrity: sha512-ISWac8drv4ZGfwKl5slpHG9OwPNty4jOWPRIhBpxOoD+hqITiwuipOQ2bNthAzwA3B4fIjO4Nln74N0S9byq8A==}
     engines: {node: '>= 0.4'}
+
+  is-stream@2.0.1:
+    resolution: {integrity: sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg==}
+    engines: {node: '>=8'}
 
   is-string@1.1.1:
     resolution: {integrity: sha512-BtEeSsoaQjlSPBemMQIrY1MY0uM6vnS1g5fmufYOtnxLGUZM2178PKbhsk7Ffv58IX+ZtcvoGwccYsh0PglkAA==}
@@ -7021,6 +7044,10 @@ packages:
     resolution: {integrity: sha512-Lbgzdk0h4juoQ9fCKXW4by0UJqj+nOOrI9MJ1sSj4nI8aI2eo1qmvQEie4VD1glsS250n15LsWsYtCugiStS5A==}
     engines: {node: '>=18'}
 
+  mimic-fn@2.1.0:
+    resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
+    engines: {node: '>=6'}
+
   mimic-function@5.0.1:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==}
     engines: {node: '>=18'}
@@ -7207,6 +7234,10 @@ packages:
       react: ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
 
+  npm-run-path@4.0.1:
+    resolution: {integrity: sha512-S48WzZW777zhNIrn7gxOlISNAqi9ZC/uQFnRdbeIHhZhCA6UqpkOT8T1G7BvfdgP4Er8gF4sUbaS0i7QvIfCWw==}
+    engines: {node: '>=8'}
+
   nth-check@2.1.1:
     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
 
@@ -7270,6 +7301,10 @@ packages:
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
 
+  onetime@5.1.2:
+    resolution: {integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==}
+    engines: {node: '>=6'}
+
   onetime@7.0.0:
     resolution: {integrity: sha512-VXJjc87FScF88uafS3JllDgvAm+c/Slfz06lorj2uAY34rlUu0Nt+v8wreiImcrgAjjIHp1rXpTDlLOGw29WwQ==}
     engines: {node: '>=18'}
@@ -7295,6 +7330,10 @@ packages:
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
     engines: {node: '>= 0.8.0'}
+
+  os-paths@4.4.0:
+    resolution: {integrity: sha512-wrAwOeXp1RRMFfQY8Sy7VaGVmPocaLwSFOYCGKSyo8qmJ+/yaafCl5BCA1IQZWqFSRBrKDYFeR9d/VyQzfH/jg==}
+    engines: {node: '>= 6.0'}
 
   outdent@0.5.0:
     resolution: {integrity: sha512-/jHxFIzoMXdqPzTaCpFzAAWhpkSjZPF4Vsn6jAfNpmbH/ymsmd7Qc6VE9BGn0L6YMj6uwpQLxCECpus4ukKS9Q==}
@@ -8203,6 +8242,9 @@ packages:
   siginfo@2.0.0:
     resolution: {integrity: sha512-ybx0WO1/8bSBLEWXZvEd7gMW3Sn3JFlW3TvX1nREbDLRNQNaeNN8WK0meBwPdAaOI7TtRRRJn/Es1zhrrCHu7g==}
 
+  signal-exit@3.0.7:
+    resolution: {integrity: sha512-wnD2ZE+l+SPC/uoS0vXeE9L1+0wuaMqKlfz9AMUo38JsyLSBWSFcHR1Rri62LZc12vLr1gb3jl7iwQhgwpAbGQ==}
+
   signal-exit@4.1.0:
     resolution: {integrity: sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw==}
     engines: {node: '>=14'}
@@ -8394,6 +8436,10 @@ packages:
   strip-bom@3.0.0:
     resolution: {integrity: sha512-vavAMRXOgBVNF6nyEEmL3DBK19iRpDcoIwW+swQ+CbGiu7lju6t+JklA1MHweoWtadgt4ISVUsXLyDq34ddcwA==}
     engines: {node: '>=4'}
+
+  strip-final-newline@2.0.0:
+    resolution: {integrity: sha512-BrpvfNAE3dcvq7ll3xVumzjKjZQ5tI1sEUIKr3Uoks0XUl45St3FlatVqef9prk4jRDzhW6WZg+3bk93y6pLjA==}
+    engines: {node: '>=6'}
 
   strip-indent@4.0.0:
     resolution: {integrity: sha512-mnVSV2l+Zv6BLpSD/8V87CW/y9EmmbYzGCIavsnsI6/nwn26DwffM/yztm30Z/I2DY9wdS3vXVCMnHDgZaVNoA==}
@@ -9308,6 +9354,14 @@ packages:
     resolution: {integrity: sha512-g/eziiSUNBSsdDJtCLB8bdYEUMj4jR7AGeUo96p/3dTafgjHhpF4RiCFPiRILwjQoDXx5MqkBr4fwWtR3Ky4Wg==}
     engines: {node: '>=20'}
 
+  xdg-app-paths@5.1.0:
+    resolution: {integrity: sha512-RAQ3WkPf4KTU1A8RtFx3gWywzVKe00tfOPFfl2NDGqbIFENQO4kqAJp7mhQjNj/33W5x5hiWWUdyfPq/5SU3QA==}
+    engines: {node: '>=6'}
+
+  xdg-portable@7.3.0:
+    resolution: {integrity: sha512-sqMMuL1rc0FmMBOzCpd0yuy9trqF2yTTVe+E9ogwCSWQCdDEtQUwrZPT6AxqtsFGRNxycgncbP/xmOOSPw5ZUw==}
+    engines: {node: '>= 6.0'}
+
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
     engines: {node: '>=18'}
@@ -9450,28 +9504,28 @@ packages:
 
 snapshots:
 
-  '@ai-sdk/gateway@4.0.165(zod@4.6.6)':
+  '@ai-sdk/gateway@4.0.177(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.90(zod@4.6.6)
-      '@vercel/oidc': 3.2.0
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.97(zod@4.6.6)
+      '@vercel/oidc': 6.0.4
       zod: 4.6.6
 
-  '@ai-sdk/openai-compatible@3.0.102(zod@4.6.6)':
+  '@ai-sdk/openai-compatible@3.0.110(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.90(zod@4.6.6)
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.97(zod@4.6.6)
       zod: 4.6.6
 
-  '@ai-sdk/provider-utils@5.0.90(zod@4.6.6)':
+  '@ai-sdk/provider-utils@5.0.97(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider': 4.0.43
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.1
       zod: 4.6.6
 
-  '@ai-sdk/provider@4.0.40':
+  '@ai-sdk/provider@4.0.43':
     dependencies:
       json-schema: 0.4.0
 
@@ -12598,7 +12652,19 @@ snapshots:
       d3-selection: 3.0.1
       d3-transition: 3.0.2(d3-selection@3.0.1)
 
-  '@vercel/oidc@3.2.0': {}
+  '@vercel/cli-config@0.6.1':
+    dependencies:
+      xdg-app-paths: 5.1.0
+      zod: 4.6.6
+
+  '@vercel/cli-exec@2.0.2':
+    dependencies:
+      execa: 5.1.1
+
+  '@vercel/oidc@6.0.4':
+    dependencies:
+      '@vercel/cli-config': 0.6.1
+      '@vercel/cli-exec': 2.0.2
 
   '@vitejs/plugin-react@4.3.4(vite@6.4.6(@types/node@22.12.0)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
@@ -12903,11 +12969,11 @@ snapshots:
 
   agent-base@7.1.3: {}
 
-  ai@7.1.3(zod@4.6.6):
+  ai@7.1.16(zod@4.6.6):
     dependencies:
-      '@ai-sdk/gateway': 4.0.165(zod@4.6.6)
-      '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.90(zod@4.6.6)
+      '@ai-sdk/gateway': 4.0.177(zod@4.6.6)
+      '@ai-sdk/provider': 4.0.43
+      '@ai-sdk/provider-utils': 5.0.97(zod@4.6.6)
       zod: 4.6.6
 
   ajv-draft-04@1.0.0(ajv@8.18.0):
@@ -14671,6 +14737,18 @@ snapshots:
     dependencies:
       eventsource-parser: 3.1.1
 
+  execa@5.1.1:
+    dependencies:
+      cross-spawn: 7.1.2
+      get-stream: 6.0.1
+      human-signals: 2.1.0
+      is-stream: 2.0.1
+      merge-stream: 2.0.0
+      npm-run-path: 4.0.1
+      onetime: 5.1.2
+      signal-exit: 3.0.7
+      strip-final-newline: 2.0.0
+
   expect-type@1.4.0: {}
 
   expr-eval-fork@2.0.2: {}
@@ -14978,6 +15056,8 @@ snapshots:
     dependencies:
       dunder-proto: 1.0.1
       es-object-atoms: 1.1.2
+
+  get-stream@6.0.1: {}
 
   get-symbol-description@1.1.0:
     dependencies:
@@ -15391,6 +15471,8 @@ snapshots:
 
   human-id@4.2.2: {}
 
+  human-signals@2.1.0: {}
+
   husky@9.1.7: {}
 
   hyperdyperid@1.2.0: {}
@@ -15636,6 +15718,8 @@ snapshots:
   is-shared-array-buffer@1.0.4:
     dependencies:
       call-bound: 1.0.4
+
+  is-stream@2.0.1: {}
 
   is-string@1.1.1:
     dependencies:
@@ -16678,6 +16762,8 @@ snapshots:
     dependencies:
       mime-db: 1.54.0
 
+  mimic-fn@2.1.0: {}
+
   mimic-function@5.0.1: {}
 
   min-indent@1.0.1: {}
@@ -16822,6 +16908,10 @@ snapshots:
     transitivePeerDependencies:
       - csstype
 
+  npm-run-path@4.0.1:
+    dependencies:
+      path-key: 3.1.1
+
   nth-check@2.1.1:
     dependencies:
       boolbase: 1.0.0
@@ -16893,6 +16983,10 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
+  onetime@5.1.2:
+    dependencies:
+      mimic-fn: 2.1.0
+
   onetime@7.0.0:
     dependencies:
       mimic-function: 5.0.1
@@ -16933,6 +17027,8 @@ snapshots:
       prelude-ls: 1.2.1
       type-check: 0.4.0
       word-wrap: 1.2.5
+
+  os-paths@4.4.0: {}
 
   outdent@0.5.0: {}
 
@@ -18062,6 +18158,8 @@ snapshots:
 
   siginfo@2.0.0: {}
 
+  signal-exit@3.0.7: {}
+
   signal-exit@4.1.0: {}
 
   sisteransi@1.0.5: {}
@@ -18279,6 +18377,8 @@ snapshots:
       ansi-regex: 6.3.0
 
   strip-bom@3.0.0: {}
+
+  strip-final-newline@2.0.0: {}
 
   strip-indent@4.0.0:
     dependencies:
@@ -19323,6 +19423,14 @@ snapshots:
     dependencies:
       is-wsl: 3.1.1
       powershell-utils: 0.1.0
+
+  xdg-app-paths@5.1.0:
+    dependencies:
+      xdg-portable: 7.3.0
+
+  xdg-portable@7.3.0:
+    dependencies:
+      os-paths: 4.4.0
 
   xml-name-validator@5.0.0: {}
 
