@@ -26,7 +26,7 @@
     "ai": "catalog:",
     "dotenv": "^17.4.2",
     "postgres": "^3.4.11",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@types/node": "^22.12.0",
