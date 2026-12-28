@@ -321,6 +321,10 @@ jobs:
           parse
           export COMPOSE_FILE=docker-compose.yml
           parse
+          # The demo VM's own mode uses `!reset`, which the oldest supported Compose lacks;
+          # it runs on that VM alone, so only the runner's Compose has to read it.
+          export COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.shared-postgres.yml
+          docker compose config --quiet
 
   ui:
     name: UI + UI tokens lint + typecheck + test + build

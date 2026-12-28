@@ -495,8 +495,8 @@ docker exec ai-studio-app-db-1 pg_dump -U wb workflow_builder > backup.sql
 ```
 
 The public demo is deployed by the `Deploy AI Studio` GitHub Actions workflow:
-it builds and pushes both images to the registry, copies `docker-compose.yml`
-and `docker-compose.override.yml` from the repo to the VM, writes the VM's
+it builds and pushes both images to the registry, copies the three
+`docker-compose*.yml` files from the repo to the VM, writes the VM's
 `.env` in full from the repository secrets and variables (with the tags it just
 pushed as `RUNTIME_IMAGE` / `WEB_IMAGE`), and runs compose there. Because the
 tags live in `.env`, every later compose command on the VM
@@ -507,6 +507,13 @@ to `X-Forwarded-For` and proxies to `localhost:8080`. Repository variables of
 the same names override both. The VM's compose files and
 `.env` are both that copy — change them in the repo or the GitHub settings,
 never on the VM: the next deploy overwrites a hand edit.
+
+**Shared Postgres (public demo only).** The demo VM runs one Postgres on the host for all of
+its stacks. [`docker-compose.shared-postgres.yml`](docker-compose.shared-postgres.yml) drops
+`app-db` and `temporal-db` and points the apps and Temporal at that server. It applies only
+when `COMPOSE_FILE` names it; the workflow writes `COMPOSE_FILE` into the VM's `.env` from the
+`AI_STUDIO_COMPOSE_FILE` Actions variable, and an unset variable means the bundled databases.
+Backups then run on the host (`pg_dump ai_studio`), not through `docker exec`.
 
 <a id="contact-form"></a>
 
