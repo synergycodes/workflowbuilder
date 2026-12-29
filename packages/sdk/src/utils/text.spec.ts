@@ -21,6 +21,23 @@ describe('truncate', () => {
   it('should keep text within the limit', () => {
     expect(truncate('abc', 3)).toBe('abc');
   });
+
+  it('should omit a character split by the variable suggestion limit', () => {
+    const prefix = 'a'.repeat(14);
+
+    expect(truncate(`${prefix}😀xy`, 15)).toBe(`${prefix}...`);
+    expect(truncate(`${prefix}😀xy`, 16)).toBe(`${prefix}😀...`);
+    expect(truncate(`${prefix}😀xy`, 14)).toBe(`${prefix}...`);
+  });
+
+  it('should leave a complete pair at the limit unchanged', () => {
+    expect(truncate('ab😀', 4)).toBe('ab😀');
+    expect(truncate('😀x', 1)).toBe('...');
+  });
+
+  it('should cut plain non-Latin text at the limit', () => {
+    expect(truncate('привет мир', 5)).toBe('приве...');
+  });
 });
 
 describe('keyToLabel', () => {
