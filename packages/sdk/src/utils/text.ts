@@ -1,8 +1,16 @@
 export const capitalizeFirstLetter = (text: string | undefined = '') =>
   text ? text[0].toUpperCase() + text.slice(1) : text;
 
-export const truncate = (text: string, maxLength: number) =>
-  text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+export const truncate = (text: string, maxLength: number) => {
+  if (text.length > maxLength) {
+    const prefix = text.slice(0, maxLength);
+    const splitsPair = (text.codePointAt(prefix.length - 1) ?? 0) > 0xffff;
+
+    return `${splitsPair ? prefix.slice(0, -1) : prefix}...`;
+  }
+
+  return text;
+};
 
 /**
  * Digits stay in the word they touch (`2nd`, `line1`); separators and case changes split words.
